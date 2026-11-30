@@ -1,0 +1,17 @@
+{
+  "name": "Lubricants Reference — oils, greases and fittings",
+  "short_name": "Lube Ref",
+  "description": "UK industrial lubricant specs (CLP, HLP, NLGI), a WRAS and NSF H1 filter, grease compatibility, a bearing grease calculator, and a grease-fittings catalogue. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5f8",
+  "theme_color": "#0b5cad",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

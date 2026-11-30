@@ -1,0 +1,3546 @@
+/* =====================================================================
+ * lube-data.js  —  THE LUBRICANT AND FITTING DATA  (Lubricants Reference)
+ * ---------------------------------------------------------------------
+ * Pure data, no logic. Logic lives in lube-logic.js.
+ * Everything is inside ONE global object, LUBE_DATA, so this file can
+ * sit on the same page as Flange ID or Pipe Reference without clashes.
+ *
+ *   LUBE_DATA.sources       id -> { title, url, read, note? }
+ *   LUBE_DATA.terms         spec-decoder vocabulary (CLP, HLP, NLGI, …)
+ *   LUBE_DATA.isoVg         ISO 3448 grades (mid / min / max at 40 °C)
+ *   LUBE_DATA.saeGear       SAE J306 grades
+ *   LUBE_DATA.agma          historical AGMA 9005-D94 numbers -> ISO VG
+ *   LUBE_DATA.nlgi          consistency grades and penetration bands
+ *   LUBE_DATA.din51502      letters and temperature / water-resistance codes
+ *   LUBE_DATA.thickeners    ids used by the compatibility matrix
+ *   LUBE_DATA.compat        SKF thickener compatibility: + / test / -
+ *   LUBE_DATA.machines      plant types and the specs / products that suit them
+ *   LUBE_DATA.products      UK-available oils and greases, each cited
+ *   LUBE_DATA.wras          WRAS section 5160 listings (read 28 Nov 2026)
+ *   LUBE_DATA.fittings      grease nipples: threads, hex, tap / die, coupler
+ *   LUBE_DATA.calc          SKF quantity and interval constants
+ *
+ * DATA RULES
+ *   Only sourced values. Typical physical characteristics are taken from
+ *   the cited maker data sheet and are labelled "typical", not guarantees.
+ *   A product is flagged WRAS only if it appears in LUBE_DATA.wras.
+ *   A product is flagged NSF H1 only if the registration was read in the
+ *   NSF White Book extract of 28 Nov 2026.
+ *   Uncertain or approximate figures carry unverified: true and a reason.
+ * ===================================================================== */
+
+const LUBE_DATA = (() => {
+  const sources = {
+  "iso3448": {
+    "title": "ISO 3448 viscosity grades: mid-point equals the VG number in mm²/s at 40 °C, with a ±10% band (VG 2, 3, 5 and 7 use mid-points 2.2, 3.2, 4.6 and 6.8)",
+    "url": "https://www.werktuigbouw.nl/engineering-abc/abc/viscosity.htm",
+    "read": "30 Nov 2026",
+    "note": "Values match ISO 3448. The full ISO text is paywalled and was not read; the mid/min/max table is the widely published ISO 3448 set."
+  },
+  "agma9005": {
+    "title": "AGMA 9005-D94 lubricant numbers mapped to ISO VG; ANSI/AGMA 9005-E02 and 9005-F16 use ISO VG directly and dropped the old AGMA numbers for new specifications",
+    "url": "https://www.stle.org/files/TLTArchives/2024/07_July/Lubrication_Fundamentals.aspx",
+    "read": "30 Nov 2026"
+  },
+  "saeJ306": {
+    "title": "SAE J306 automotive gear-oil viscosity grades (viscosity at 100 °C and maximum temperature for 150 000 cP)",
+    "url": "https://viscol.com.tr/en/technical-support/technical-tables",
+    "read": "30 Nov 2026",
+    "note": "Secondary published table of SAE J306. The full SAE standard is paywalled and was not read."
+  },
+  "viscCross": {
+    "title": "Comparative ISO / AGMA / SAE viscosity chart — approximate only, because SAE grades are defined at 100 °C (or at a low-temperature cranking point) and ISO/AGMA at 40 °C",
+    "url": "https://cougar-lubricantsint.com/comparative-viscosity-classifications/",
+    "read": "30 Nov 2026"
+  },
+  "nlgi": {
+    "title": "NLGI consistency grades and worked-penetration bands (DIN ISO 2137 / ASTM D217), as published in the FUCHS DIN 51502 grease classification page",
+    "url": "https://www.fuchs.com/es/en/products/product-program/lubricating-greases/din-51502-classification-of-lubricating-greases/",
+    "read": "30 Nov 2026"
+  },
+  "din51502": {
+    "title": "DIN 51502 grease short codes (K, G, OG, M; P and F additives; NLGI number; upper-temperature / water-resistance letter; lower-temperature number). DIN 51825 is the requirement standard for K greases. FUCHS classification page.",
+    "url": "https://www.fuchs.com/es/en/products/product-program/lubricating-greases/din-51502-classification-of-lubricating-greases/",
+    "read": "30 Nov 2026",
+    "note": "DIN 51502:1990-08 has been reported as withdrawn and replaced in March 2026 by DIN 51502-1 to -8; the familiar short codes (e.g. KP2K-20) are still the ones printed on packs and data sheets."
+  },
+  "din51517": {
+    "title": "DIN 51517 industrial gear oils: C (Part 1), CL (Part 2), CLP (Part 3, EP). ISO 12925-1 types CKC / CKD are the ISO counterparts commonly cited on European data sheets.",
+    "url": "https://www.shell-livedocs.com/data/published/en-US/1a37aeea-2b28-4747-b62b-bb8fe8ade6b3.pdf",
+    "read": "30 Nov 2026",
+    "note": "The full DIN text is paywalled. The letter meanings are those used on current Shell, Mobil and Castrol CLP data sheets (ISO 12925-1 CKC/CKD and DIN 51517-3 CLP)."
+  },
+  "din51524": {
+    "title": "DIN 51524 hydraulic oils: HL (Part 1), HLP (Part 2, anti-wear), HVLP (Part 3, high viscosity index). ISO 11158 / ISO 6743-4 type HM ≈ HLP; type HV ≈ HVLP.",
+    "url": "https://www.shell-livedocs.com/data/published/en-US/501f7656-a31d-47e4-b853-8fd06ae0b72f.pdf",
+    "read": "30 Nov 2026"
+  },
+  "skfQty": {
+    "title": "SKF Rolling Bearings Catalogue PUB BU/P1 17000 EN (2018), section B.4: grease replenishment Gp = 0.005 D B (from the side) or 0.002 D B (through the ring); initial fill 40% / 20% of housing free volume; free-volume formula",
+    "url": "https://www.skf.com/us/products/rolling-bearings/principles-of-rolling-bearing-selection/bearing-selection-process/lubrication/determining-grease-quantities",
+    "read": "30 Nov 2026",
+    "note": "Figures and formulae also read from the SKF catalogue PDF (PUB BU/P1 17000) held locally, pages 112–115 of the printed book."
+  },
+  "skfInterval": {
+    "title": "SKF catalogue PUB BU/P1 17000 EN, Diagram 2 (relubrication interval tf at 70 °C vs ndm bf), Table 1 (bearing factor bf and ndm limits) and Table 2 (interval adjustments)",
+    "url": "https://www.skf.com/group/products/rolling-bearings/principles-of-rolling-bearing-selection/bearing-selection-process/lubrication/grease-life-and-relubrication",
+    "read": "30 Nov 2026",
+    "note": "Base hours are an approximate reading of Diagram 2, not a substitute for the SKF Bearing Calculator. Intervals above 30 000 h are not considered reliable (SKF)."
+  },
+  "skfCompat": {
+    "title": "SKF grease thickener compatibility chart (ASTM D6185 mechanical-stability method). + compatible, • test required, − incompatible. Footnote on LGHP 2 / LGHQ 2 di-urea vs common polyurea.",
+    "url": "https://www.skf.com/group/products/lubrication-management/lubricants/grease-compatibility",
+    "read": "30 Nov 2026"
+  },
+  "skfGreases": {
+    "title": "SKF Rolling Bearings Catalogue PUB BU/P1 17000 EN, 'Technical specifications for SKF greases' and the bearing grease selection chart (LGMT, LGEP, LGWA, LGFP, LGHP, etc.)",
+    "url": "https://www.skf.com/group/products/lubrication-management/lubricants",
+    "read": "30 Nov 2026"
+  },
+  "omalaS2GX220": {
+    "title": "Shell Omala S2 GX 220 technical data sheet v 2.8, 5 Dec 2025 (ISO 12925-1 CKC/CKD/CKSMP, DIN 51517-3 CLP, DIN 51517-4 CLPX, AGMA 9005-F16; typ. 220 / 19.4 mm²/s, VI 98, pour −18 °C)",
+    "url": "https://www.shell-livedocs.com/data/published/en-US/1a37aeea-2b28-4747-b62b-bb8fe8ade6b3.pdf",
+    "read": "30 Nov 2026"
+  },
+  "mobilgear600xp": {
+    "title": "Mobilgear 600 XP Series technical data sheet (ISO VG 68–320; 220 grade typ. 220 / 19.0 mm²/s, VI 97, pour −18 °C; DIN 51517-3)",
+    "url": "https://www.perma-tec.com/_Resources/Lubricants/Exxon%20Mobil/MOBILGEAR_600_XP_Series_TDS_en.pdf",
+    "read": "30 Nov 2026"
+  },
+  "alphaSP": {
+    "title": "Castrol Alpha SP Range product data sheet, 5 Jul 2019 (DIN 51517 Part 3 CLP, AGMA 9005-E02; SP 220 typ. 220 / 18.7 mm²/s, VI >95, pour −15 °C)",
+    "url": "https://www.castrol.com/content/dam/castrol/master-site/en/global-ia/home/africa/documents/industries/alpha-sp-range-pds.pdf",
+    "read": "30 Nov 2026"
+  },
+  "tellusS2MX46": {
+    "title": "Shell Tellus S2 MX 46 technical data sheet v 4.4, 18 Sep 2026 (ISO 11158 HM, DIN 51524 Part 2 HLP; typ. 46 / 6.9 mm²/s, VI 105, pour −30 °C)",
+    "url": "https://www.shell-livedocs.com/data/published/en-US/501f7656-a31d-47e4-b853-8fd06ae0b72f.pdf",
+    "read": "30 Nov 2026"
+  },
+  "hyspinAWS": {
+    "title": "Castrol Hyspin AWS Range product data sheet (DIN 51502 HLP, ISO 6743/4 HM, DIN 51524 Part 2; AWS 46 typ. 46 / 6.7 mm²/s, VI >95, pour −24 °C)",
+    "url": "https://www.castrol.com/content/dam/castrol/country-sites-new/en_us/united-states/home/documents/product/castrol-hyspin-aws-range-pds.pdf",
+    "read": "30 Nov 2026"
+  },
+  "gadusS2V220": {
+    "title": "Shell Gadus S2 V220 2 technical data sheet v 3.5 (lithium, mineral, NLGI 2, base-oil 220 / 19 cSt, dropping point 180 °C, recommended −20 to +130 °C). Formerly Alvania EP(LF) 2 / Retinax EP 2.",
+    "url": "https://www.shell-livedocs.com/data/published/en-GB/fd5727e0-bd2d-4010-bc95-caea782b222c.pdf",
+    "read": "30 Nov 2026"
+  },
+  "wrasDir": {
+    "title": "WRAS Approvals Directory, section 5160 Lubricants — 90 current listings scraped from official WRAS product pages on 28 Nov 2026",
+    "url": "https://www.wrasapprovals.co.uk/approvals-directory/",
+    "read": "28 Nov 2026",
+    "note": "Approvals expire. Always re-check the live directory before using a product on a potable-water fitting. Only products in this extract are flagged WRAS in the app."
+  },
+  "nsfWhite": {
+    "title": "NSF White Book (Nonfood Compounds Listing Directory), official listings current as of 28 Nov 2026, 00:15 Eastern Time",
+    "url": "https://info.nsf.org/USDA/Listings.asp",
+    "read": "28 Nov 2026",
+    "note": "NSF H1 means the product is registered for incidental food contact. That is not the same as a WRAS drinking-water approval."
+  },
+  "din71412": {
+    "title": "DIN 71412:1987 hydraulic (cone-type) lubricating nipples — Form A/B/C thread, length and hex-across-flats dimensions, as tabulated from the standard by Fasten.it",
+    "url": "https://www.fasten.it/en/norms/norm/din_71412",
+    "read": "30 Nov 2026",
+    "note": "The full DIN text is paywalled. Metric Form A/B/C figures used here are those published from the 1987 edition. Hex sizes for R 1/8, R 1/4 and M12 × 1.5 Form A are taken from a multi-catalogue compilation (see din71412hex)."
+  },
+  "din71412hex": {
+    "title": "DIN 71412 hex-across-flats by thread and head type, compiled from the DIN 71412 form tables, KIPP K1132, Würth and Kingfisher Lubrication catalogues",
+    "url": "https://vesselcore.eu/grease-nipple-identifier",
+    "read": "30 Nov 2026"
+  },
+  "iso7tap": {
+    "title": "BSPT (R / Rc, ISO 7-1) and BSPP (G, ISO 228-1) tap-drill sizes; metric fine tap drills following the D − P / DIN 336 workshop rule",
+    "url": "https://teravin.tools/charts/teravin-chart-01-tapping-drill-sizes.pdf",
+    "read": "30 Nov 2026"
+  },
+  "saeJ534": {
+    "title": "SAE J534 / automotive grease-fitting threads 1/4-28 SAE-LT (short taper into a 1/4-28 UNF hole) and 1/8-27 PTF (NPTF). Identification notes vs M6 × 1 and R 1/8.",
+    "url": "https://utilunit.com/grease-fittings/",
+    "read": "30 Nov 2026"
+  },
+  "unfTap": {
+    "title": "Unified UNF tap-drill practice: 1/4-28 UNF cutting-tap drill #3 (0.2130 in / 5.41 mm), commonly rounded to 5.4 mm",
+    "url": "https://teravin.tools/charts/teravin-chart-01-tapping-drill-sizes.pdf",
+    "read": "30 Nov 2026"
+  },
+  "nptTap": {
+    "title": "NPT tap-drill practice (ASME B1.20.1): 1/8-27 NPT drill R (8.61 mm / 0.339 in), commonly 8.7 mm; 1/4-18 NPT 11.36 mm (7/16 in)",
+    "url": "https://teravin.tools/charts/teravin-chart-01-tapping-drill-sizes.pdf",
+    "read": "30 Nov 2026"
+  },
+  "guidance": {
+    "title": "General field guidance only — not a substitute for the equipment maker's lubrication schedule or the current product data sheet",
+    "url": "",
+    "read": "30 Nov 2026"
+  }
+};
+
+  const terms = [
+  {
+    "id": "iso-vg",
+    "keys": [
+      "ISO VG",
+      "ISO VG",
+      "VG",
+      "ISO 3448"
+    ],
+    "title": "ISO VG (ISO 3448)",
+    "text": "International viscosity grade for industrial oils. The number is the mid-point kinematic viscosity in mm²/s (cSt) at 40 °C, and the oil must sit in a ±10% band around that mid-point (ISO VG 2, 3, 5 and 7 use mid-points 2.2, 3.2, 4.6 and 6.8). So ISO VG 46 means 41.4–50.6 cSt at 40 °C.",
+    "sources": [
+      "iso3448"
+    ]
+  },
+  {
+    "id": "clp",
+    "keys": [
+      "CLP"
+    ],
+    "title": "CLP (DIN 51517-3)",
+    "text": "The usual European designation for an industrial enclosed-gear oil. C = mineral-oil-type lubricating oil (DIN 51517 family), L = with additives for ageing resistance and corrosion protection, P = with extreme-pressure (EP) / anti-wear additives for mixed-friction conditions. The number is the ISO VG, so CLP 220 is a DIN 51517-3 gear oil of ISO VG 220. Data sheets often also cite ISO 12925-1 types CKC or CKD.",
+    "sources": [
+      "din51517"
+    ]
+  },
+  {
+    "id": "cl",
+    "keys": [
+      "CL"
+    ],
+    "title": "CL (DIN 51517-2)",
+    "text": "Gear oil with ageing and corrosion additives but without the EP (P) additives of a CLP. Less common than CLP for loaded industrial gearboxes.",
+    "sources": [
+      "din51517"
+    ]
+  },
+  {
+    "id": "clpx",
+    "keys": [
+      "CLPX",
+      "CLP-X"
+    ],
+    "title": "CLPX (DIN 51517-4)",
+    "text": "A higher-performance DIN 51517 classification cited on some modern gear-oil data sheets (for example Shell Omala S2 GX, which also claims DIN 51517-3 CLP). Check the data sheet for the exact claim.",
+    "sources": [
+      "omalaS2GX220",
+      "din51517"
+    ]
+  },
+  {
+    "id": "ckc",
+    "keys": [
+      "CKC",
+      "CKD",
+      "CKSMP",
+      "ISO 12925"
+    ],
+    "title": "ISO 12925-1 gear-oil types (CKC, CKD, CKSMP, …)",
+    "text": "ISO 12925-1 (and ISO 6743-6) classifies enclosed-gear lubricants. CKC and CKD are the types most often claimed by mineral CLP oils in the UK (CKD is the more severe specification). CKSMP is a micropitting-related type cited on some data sheets, including Shell Omala S2 GX.",
+    "sources": [
+      "din51517",
+      "omalaS2GX220"
+    ]
+  },
+  {
+    "id": "hlp",
+    "keys": [
+      "HLP"
+    ],
+    "title": "HLP (DIN 51524-2)",
+    "text": "The usual European anti-wear hydraulic oil. H = hydraulic, L = ageing and corrosion additives, P = anti-wear additives. The number is the ISO VG, so HLP 46 is the common workshop and plant hydraulic grade. The ISO equivalent is ISO 11158 / ISO 6743-4 type HM.",
+    "sources": [
+      "din51524"
+    ]
+  },
+  {
+    "id": "hl",
+    "keys": [
+      "HL"
+    ],
+    "title": "HL (DIN 51524-1)",
+    "text": "Hydraulic oil with rust and oxidation (R&O) inhibitors but without the anti-wear (P) additives of HLP. Used where anti-wear performance is not required.",
+    "sources": [
+      "din51524"
+    ]
+  },
+  {
+    "id": "hvlp",
+    "keys": [
+      "HVLP",
+      "HV"
+    ],
+    "title": "HVLP (DIN 51524-3) / ISO HV",
+    "text": "A high viscosity-index hydraulic oil (a 'multigrade') for plant that sees a wide temperature range, for example outdoor or mobile hydraulics. ISO 11158 / ISO 6743-4 type HV is the ISO counterpart. The number is still the ISO VG at 40 °C (e.g. HVLP 46).",
+    "sources": [
+      "din51524"
+    ]
+  },
+  {
+    "id": "hm",
+    "keys": [
+      "HM"
+    ],
+    "title": "HM (ISO 11158 / ISO 6743-4)",
+    "text": "ISO classification for anti-wear hydraulic fluids. In practice this is the ISO counterpart of DIN 51524-2 HLP. Shell Tellus S2 MX is specified as ISO HM and DIN HLP.",
+    "sources": [
+      "din51524",
+      "tellusS2MX46"
+    ]
+  },
+  {
+    "id": "ep",
+    "keys": [
+      "EP",
+      "EP2",
+      "EP 2",
+      "AW"
+    ],
+    "title": "EP and AW additives",
+    "text": "EP (extreme pressure) additives protect metal surfaces when the oil film is squeezed out under heavy or shock load — essential in most industrial gearboxes (the 'P' in CLP). AW (anti-wear) is the related term used for hydraulic oils (the 'P' in HLP). 'EP2' on a grease tin is informal shop language for an NLGI 2 grease with EP additives (a DIN 51825 KP2… grease), not a formal standard grade on its own.",
+    "sources": [
+      "din51517",
+      "din51524",
+      "din51502",
+      "nlgi"
+    ]
+  },
+  {
+    "id": "nlgi",
+    "keys": [
+      "NLGI",
+      "NLGI 2",
+      "NLGI2"
+    ],
+    "title": "NLGI grade",
+    "text": "Consistency (stiffness) of a grease, measured as worked penetration in 0.1 mm (ASTM D217 / ISO 2137). NLGI 2 (265–295) is the everyday multi-purpose bearing grease that suits a standard grease gun. Softer grades (1, 0, 00, 000) are used in centralised systems and some gearboxes; NLGI 3 is firmer and is sometimes specified for larger bearings or vertical shafts.",
+    "sources": [
+      "nlgi"
+    ]
+  },
+  {
+    "id": "din51502",
+    "keys": [
+      "KP2K",
+      "KP2K-20",
+      "KP2K-30",
+      "K2K-30",
+      "DIN 51502",
+      "DIN 51825"
+    ],
+    "title": "DIN 51502 / DIN 51825 grease code (e.g. KP2K-20)",
+    "text": "A compact German grease designation still printed on European cartridges. Example KP2K-20: K = grease for rolling and plain bearings (DIN 51825), P = EP / anti-wear additives, 2 = NLGI 2, K = upper operating temperature +120 °C with good water resistance, −20 = lower operating temperature −20 °C. Other first letters: G = enclosed-gear grease, OG = open gear, M = plain bearings and seals (less demanding than K). F after P means solid lubricants (graphite, MoS2). DIN 51825 is the requirement standard; DIN 51502 is the short-code system.",
+    "sources": [
+      "din51502",
+      "nlgi"
+    ]
+  },
+  {
+    "id": "h1",
+    "keys": [
+      "H1",
+      "NSF H1",
+      "food grade",
+      "food-grade",
+      "3H",
+      "HT1",
+      "H2"
+    ],
+    "title": "NSF H1 (and related food-grade codes)",
+    "text": "NSF H1 means the product is registered for incidental food contact — it may be used where a lubricant could accidentally touch food. It is not a drinking-water approval. H2 is for equipment with no food contact. 3H is for direct food-contact release agents. HT1 is for heat-transfer fluids in food plants. Always check the current NSF White Book registration number. H1 is not the same as WRAS.",
+    "sources": [
+      "nsfWhite"
+    ]
+  },
+  {
+    "id": "wras",
+    "keys": [
+      "WRAS",
+      "Reg 31",
+      "Regulation 31"
+    ],
+    "title": "WRAS approval",
+    "text": "A WRAS approval means a specific product has been assessed for use in contact with public water supplies in the UK, under a stated temperature limit, and has a listed approval number and expiry date. Only the approved product (and sometimes only a named grade) is covered — not a whole brand. NSF H1 food-grade registration is a different scheme and does not imply WRAS approval. Regulation 31 is the drinking-water approval scheme used in England and Wales for products in public water-supply systems; it is also not the same as WRAS. Always check the live WRAS directory: approvals expire.",
+    "sources": [
+      "wrasDir"
+    ]
+  },
+  {
+    "id": "pao",
+    "keys": [
+      "PAO",
+      "PAG",
+      "ester",
+      "synthetic"
+    ],
+    "title": "Base-oil types (mineral, PAO, PAG, ester, silicone)",
+    "text": "Mineral oils are the everyday industrial base. PAO (polyalphaolefin) synthetics generally offer wider temperature range and longer life and are usually mixable with mineral oils (still confirm). PAG (polyalkylene glycol) oils — often used in worm gears and some compressors — are not mixable with mineral or PAO oils; a thorough flush is required. Ester oils appear in some high-temperature or biodegradable products. Silicone greases and oils are common on drinking-water valves and elastomers (and many WRAS listings are silicones); they are not general bearing greases.",
+    "sources": [
+      "guidance"
+    ]
+  },
+  {
+    "id": "vdl",
+    "keys": [
+      "VDL",
+      "DIN 51506",
+      "VCL",
+      "VB"
+    ],
+    "title": "DIN 51506 compressor oils (VDL)",
+    "text": "DIN 51506 classifies oils for oil-lubricated air compressors. VDL is the grade commonly specified for reciprocating (piston) compressors and some rotary machines that see high air-discharge temperatures. Always follow the compressor maker's oil type and ISO VG — rotary-screw, vane and piston machines are not interchangeable.",
+    "sources": [
+      "guidance"
+    ]
+  },
+  {
+    "id": "vi",
+    "keys": [
+      "VI",
+      "viscosity index"
+    ],
+    "title": "Viscosity index (VI)",
+    "text": "A measure of how little the viscosity changes with temperature (ISO 2909). A higher VI oil thins out less as it heats up. Standard mineral industrial oils are often around VI 95–105; HVLP hydraulic oils are formulated for a higher VI.",
+    "sources": [
+      "iso3448",
+      "din51524"
+    ]
+  }
+];
+
+  const isoVg = [
+  {
+    "vg": 2,
+    "mid": 2.2,
+    "min": 1.98,
+    "max": 2.42
+  },
+  {
+    "vg": 3,
+    "mid": 3.2,
+    "min": 2.88,
+    "max": 3.52
+  },
+  {
+    "vg": 5,
+    "mid": 4.6,
+    "min": 4.14,
+    "max": 5.06
+  },
+  {
+    "vg": 7,
+    "mid": 6.8,
+    "min": 6.12,
+    "max": 7.48
+  },
+  {
+    "vg": 10,
+    "mid": 10,
+    "min": 9.0,
+    "max": 11.0
+  },
+  {
+    "vg": 15,
+    "mid": 15,
+    "min": 13.5,
+    "max": 16.5
+  },
+  {
+    "vg": 22,
+    "mid": 22,
+    "min": 19.8,
+    "max": 24.2
+  },
+  {
+    "vg": 32,
+    "mid": 32,
+    "min": 28.8,
+    "max": 35.2
+  },
+  {
+    "vg": 46,
+    "mid": 46,
+    "min": 41.4,
+    "max": 50.6
+  },
+  {
+    "vg": 68,
+    "mid": 68,
+    "min": 61.2,
+    "max": 74.8
+  },
+  {
+    "vg": 100,
+    "mid": 100,
+    "min": 90,
+    "max": 110
+  },
+  {
+    "vg": 150,
+    "mid": 150,
+    "min": 135,
+    "max": 165
+  },
+  {
+    "vg": 220,
+    "mid": 220,
+    "min": 198,
+    "max": 242
+  },
+  {
+    "vg": 320,
+    "mid": 320,
+    "min": 288,
+    "max": 352
+  },
+  {
+    "vg": 460,
+    "mid": 460,
+    "min": 414,
+    "max": 506
+  },
+  {
+    "vg": 680,
+    "mid": 680,
+    "min": 612,
+    "max": 748
+  },
+  {
+    "vg": 1000,
+    "mid": 1000,
+    "min": 900,
+    "max": 1100
+  },
+  {
+    "vg": 1500,
+    "mid": 1500,
+    "min": 1350,
+    "max": 1650
+  }
+];
+
+  const agma = [
+  {
+    "number": 0,
+    "isoVg": 32,
+    "ep": null
+  },
+  {
+    "number": 1,
+    "isoVg": 46,
+    "ep": null
+  },
+  {
+    "number": 2,
+    "isoVg": 68,
+    "ep": "2 EP"
+  },
+  {
+    "number": 3,
+    "isoVg": 100,
+    "ep": "3 EP"
+  },
+  {
+    "number": 4,
+    "isoVg": 150,
+    "ep": "4 EP"
+  },
+  {
+    "number": 5,
+    "isoVg": 220,
+    "ep": "5 EP"
+  },
+  {
+    "number": 6,
+    "isoVg": 320,
+    "ep": "6 EP"
+  },
+  {
+    "number": 7,
+    "isoVg": 460,
+    "ep": "7 EP"
+  },
+  {
+    "number": 8,
+    "isoVg": 680,
+    "ep": "8 EP"
+  },
+  {
+    "number": "8A",
+    "isoVg": 1000,
+    "ep": "8A EP"
+  }
+];
+
+  const saeGear = [
+  {
+    "grade": "70W",
+    "brookfieldMaxC": -55,
+    "vis100Min": 4.1,
+    "vis100Max": null
+  },
+  {
+    "grade": "75W",
+    "brookfieldMaxC": -40,
+    "vis100Min": 4.1,
+    "vis100Max": null
+  },
+  {
+    "grade": "80W",
+    "brookfieldMaxC": -26,
+    "vis100Min": 7.0,
+    "vis100Max": null
+  },
+  {
+    "grade": "85W",
+    "brookfieldMaxC": -12,
+    "vis100Min": 11.0,
+    "vis100Max": null
+  },
+  {
+    "grade": "80",
+    "brookfieldMaxC": null,
+    "vis100Min": 7.0,
+    "vis100Max": 11.0
+  },
+  {
+    "grade": "85",
+    "brookfieldMaxC": null,
+    "vis100Min": 11.0,
+    "vis100Max": 13.5
+  },
+  {
+    "grade": "90",
+    "brookfieldMaxC": null,
+    "vis100Min": 13.5,
+    "vis100Max": 18.5
+  },
+  {
+    "grade": "110",
+    "brookfieldMaxC": null,
+    "vis100Min": 18.5,
+    "vis100Max": 24.0,
+    "unverified": "110 is in later SAE J306 editions; confirm against the current standard if it matters."
+  },
+  {
+    "grade": "140",
+    "brookfieldMaxC": null,
+    "vis100Min": 24.0,
+    "vis100Max": 32.5
+  },
+  {
+    "grade": "190",
+    "brookfieldMaxC": null,
+    "vis100Min": 32.5,
+    "vis100Max": 41.0,
+    "unverified": "190 is in later SAE J306 editions; confirm against the current standard if it matters."
+  },
+  {
+    "grade": "250",
+    "brookfieldMaxC": null,
+    "vis100Min": 41.0,
+    "vis100Max": null
+  }
+];
+
+  const saeIsoApprox = [
+  {
+    "sae": "75W",
+    "isoApprox": [
+      22,
+      32
+    ],
+    "note": "W-grades are defined by low-temperature flow, not by a 40 °C viscosity. Overlap is rough."
+  },
+  {
+    "sae": "80W",
+    "isoApprox": [
+      46,
+      68,
+      100
+    ],
+    "note": "W-grades are defined by low-temperature flow, not by a 40 °C viscosity. Overlap is rough."
+  },
+  {
+    "sae": "85W",
+    "isoApprox": [
+      150
+    ],
+    "note": "W-grades are defined by low-temperature flow, not by a 40 °C viscosity. Overlap is rough."
+  },
+  {
+    "sae": "80",
+    "isoApprox": [
+      46,
+      68
+    ],
+    "note": "SAE 80 is 7–11 cSt at 100 °C."
+  },
+  {
+    "sae": "90",
+    "isoApprox": [
+      150,
+      220
+    ],
+    "note": "SAE 90 is 13.5–18.5 cSt at 100 °C. ISO 150 typ. ~14.5–14.7; ISO 220 typ. ~18.7–19.4 sits at the top of the SAE 90 band (Shell Omala S2 GX 220 is 19.4, just above 18.5)."
+  },
+  {
+    "sae": "140",
+    "isoApprox": [
+      320,
+      460
+    ],
+    "note": "SAE 140 is 24–32.5 cSt at 100 °C. ISO 320 typ. ~24.0–24.1; ISO 460 typ. ~30.5."
+  },
+  {
+    "sae": "250",
+    "isoApprox": [
+      1000,
+      1500
+    ],
+    "note": "Very approximate."
+  }
+];
+
+  const nlgi = [
+  {
+    "grade": "000",
+    "penMin": 445,
+    "penMax": 475,
+    "feel": "Very fluid",
+    "use": "Centralised systems and enclosed gears that specify a fluid grease."
+  },
+  {
+    "grade": "00",
+    "penMin": 400,
+    "penMax": 430,
+    "feel": "Fluid",
+    "use": "Centralised systems and some gearbox greases."
+  },
+  {
+    "grade": "0",
+    "penMin": 355,
+    "penMax": 385,
+    "feel": "Semi-fluid",
+    "use": "Centralised lubrication and cold-weather grease systems."
+  },
+  {
+    "grade": "1",
+    "penMin": 310,
+    "penMax": 340,
+    "feel": "Very soft",
+    "use": "Centralised systems and low-temperature or oscillating bearings."
+  },
+  {
+    "grade": "2",
+    "penMin": 265,
+    "penMax": 295,
+    "feel": "Soft",
+    "use": "The usual multi-purpose rolling-bearing grease in industry."
+  },
+  {
+    "grade": "3",
+    "penMin": 220,
+    "penMax": 250,
+    "feel": "Firm",
+    "use": "Larger bearings, vertical shafts, or where a stiffer grease is specified (e.g. SKF LGMT 3)."
+  },
+  {
+    "grade": "4",
+    "penMin": 175,
+    "penMax": 205,
+    "feel": "Moderately hard",
+    "use": "Special applications; not a general bearing grease."
+  },
+  {
+    "grade": "5",
+    "penMin": 130,
+    "penMax": 160,
+    "feel": "Hard",
+    "use": "Rare in modern plant."
+  },
+  {
+    "grade": "6",
+    "penMin": 85,
+    "penMax": 115,
+    "feel": "Very hard (block grease)",
+    "use": "Block or brick greases; not for a grease gun."
+  }
+];
+
+  const din51502temp = [
+  {
+    "letter": "C",
+    "maxC": 60,
+    "water": "Good water resistance (DIN 51807-1 rating 0-40 or 1-40)"
+  },
+  {
+    "letter": "D",
+    "maxC": 60,
+    "water": "Poorer water resistance (rating 2-40 or 3-40)"
+  },
+  {
+    "letter": "E",
+    "maxC": 80,
+    "water": "Good water resistance (0-40 or 1-40)"
+  },
+  {
+    "letter": "F",
+    "maxC": 80,
+    "water": "Poorer water resistance (2-40 or 3-40)"
+  },
+  {
+    "letter": "G",
+    "maxC": 100,
+    "water": "Good water resistance (0-40 or 1-40)"
+  },
+  {
+    "letter": "H",
+    "maxC": 100,
+    "water": "Poorer water resistance (2-40 or 3-40)"
+  },
+  {
+    "letter": "K",
+    "maxC": 120,
+    "water": "Good water resistance (0-40 or 1-40)"
+  },
+  {
+    "letter": "M",
+    "maxC": 120,
+    "water": "Poorer water resistance (2-40 or 3-40)"
+  },
+  {
+    "letter": "N",
+    "maxC": 140,
+    "water": "Water behaviour by agreement"
+  },
+  {
+    "letter": "P",
+    "maxC": 160,
+    "water": "Water behaviour by agreement"
+  },
+  {
+    "letter": "R",
+    "maxC": 180,
+    "water": "Water behaviour by agreement"
+  },
+  {
+    "letter": "S",
+    "maxC": 200,
+    "water": "Water behaviour by agreement"
+  },
+  {
+    "letter": "T",
+    "maxC": 220,
+    "water": "Water behaviour by agreement"
+  },
+  {
+    "letter": "U",
+    "maxC": 240,
+    "water": "Upper temperature above 240 °C; water behaviour by agreement"
+  }
+];
+
+  const thickeners = [
+  {
+    "id": "lithium",
+    "name": "Lithium soap",
+    "note": "The most common multi-purpose industrial thickener (e.g. Shell Gadus S2 V220, SKF LGMT 2, LGEP 2)."
+  },
+  {
+    "id": "calcium",
+    "name": "Calcium soap",
+    "note": "Good water resistance; traditionally limited high-temperature capability."
+  },
+  {
+    "id": "sodium",
+    "name": "Sodium soap",
+    "note": "Older type; poor water resistance. Rare in new UK plant greases."
+  },
+  {
+    "id": "lithiumComplex",
+    "name": "Lithium complex",
+    "note": "Higher dropping point than plain lithium (e.g. SKF LGWA 2, Mobilgrease XHP). A common 'upgraded' EP grease."
+  },
+  {
+    "id": "calciumComplex",
+    "name": "Calcium complex",
+    "note": "Good water and temperature resistance."
+  },
+  {
+    "id": "sodiumComplex",
+    "name": "Sodium complex",
+    "note": "Uncommon in current UK general-purpose greases."
+  },
+  {
+    "id": "bariumComplex",
+    "name": "Barium complex",
+    "note": "Specialist; check safety data (barium)."
+  },
+  {
+    "id": "aluminiumComplex",
+    "name": "Aluminium complex",
+    "note": "Often used in food-grade greases (e.g. SKF LGFP 2)."
+  },
+  {
+    "id": "clay",
+    "name": "Clay (bentonite)",
+    "note": "Non-melt thickener for high temperature. Compatibility with soap greases is poor — clean out fully."
+  },
+  {
+    "id": "polyurea",
+    "name": "Common polyurea",
+    "note": "Often used in electric-motor greases. SKF's chart treats 'common polyurea' as incompatible with lithium complex. See the LGHP 2 footnote."
+  },
+  {
+    "id": "calciumSulfonate",
+    "name": "Calcium sulphonate complex",
+    "note": "Good in wet, heavily loaded or vibrating applications. Generally a compatible thickener on the SKF chart."
+  }
+];
+
+  const compatIds = [
+  "lithium",
+  "calcium",
+  "sodium",
+  "lithiumComplex",
+  "calciumComplex",
+  "sodiumComplex",
+  "bariumComplex",
+  "aluminiumComplex",
+  "clay",
+  "polyurea",
+  "calciumSulfonate"
+];
+
+  const compat = {
+  "lithium": {
+    "lithium": "+",
+    "calcium": "test",
+    "sodium": "-",
+    "lithiumComplex": "+",
+    "calciumComplex": "-",
+    "sodiumComplex": "test",
+    "bariumComplex": "test",
+    "aluminiumComplex": "-",
+    "clay": "test",
+    "polyurea": "test",
+    "calciumSulfonate": "+"
+  },
+  "calcium": {
+    "lithium": "test",
+    "calcium": "+",
+    "sodium": "test",
+    "lithiumComplex": "+",
+    "calciumComplex": "-",
+    "sodiumComplex": "test",
+    "bariumComplex": "test",
+    "aluminiumComplex": "-",
+    "clay": "test",
+    "polyurea": "test",
+    "calciumSulfonate": "+"
+  },
+  "sodium": {
+    "lithium": "-",
+    "calcium": "test",
+    "sodium": "+",
+    "lithiumComplex": "test",
+    "calciumComplex": "test",
+    "sodiumComplex": "+",
+    "bariumComplex": "+",
+    "aluminiumComplex": "-",
+    "clay": "test",
+    "polyurea": "test",
+    "calciumSulfonate": "-"
+  },
+  "lithiumComplex": {
+    "lithium": "+",
+    "calcium": "+",
+    "sodium": "test",
+    "lithiumComplex": "+",
+    "calciumComplex": "+",
+    "sodiumComplex": "test",
+    "bariumComplex": "test",
+    "aluminiumComplex": "+",
+    "clay": "-",
+    "polyurea": "-",
+    "calciumSulfonate": "+"
+  },
+  "calciumComplex": {
+    "lithium": "-",
+    "calcium": "-",
+    "sodium": "test",
+    "lithiumComplex": "+",
+    "calciumComplex": "+",
+    "sodiumComplex": "test",
+    "bariumComplex": "-",
+    "aluminiumComplex": "test",
+    "clay": "test",
+    "polyurea": "+",
+    "calciumSulfonate": "+"
+  },
+  "sodiumComplex": {
+    "lithium": "test",
+    "calcium": "test",
+    "sodium": "+",
+    "lithiumComplex": "test",
+    "calciumComplex": "test",
+    "sodiumComplex": "+",
+    "bariumComplex": "+",
+    "aluminiumComplex": "-",
+    "clay": "-",
+    "polyurea": "test",
+    "calciumSulfonate": "test"
+  },
+  "bariumComplex": {
+    "lithium": "test",
+    "calcium": "test",
+    "sodium": "+",
+    "lithiumComplex": "test",
+    "calciumComplex": "-",
+    "sodiumComplex": "+",
+    "bariumComplex": "+",
+    "aluminiumComplex": "+",
+    "clay": "test",
+    "polyurea": "test",
+    "calciumSulfonate": "test"
+  },
+  "aluminiumComplex": {
+    "lithium": "-",
+    "calcium": "-",
+    "sodium": "-",
+    "lithiumComplex": "+",
+    "calciumComplex": "test",
+    "sodiumComplex": "-",
+    "bariumComplex": "+",
+    "aluminiumComplex": "+",
+    "clay": "-",
+    "polyurea": "test",
+    "calciumSulfonate": "-"
+  },
+  "clay": {
+    "lithium": "test",
+    "calcium": "test",
+    "sodium": "test",
+    "lithiumComplex": "-",
+    "calciumComplex": "test",
+    "sodiumComplex": "-",
+    "bariumComplex": "test",
+    "aluminiumComplex": "-",
+    "clay": "+",
+    "polyurea": "test",
+    "calciumSulfonate": "-"
+  },
+  "polyurea": {
+    "lithium": "test",
+    "calcium": "test",
+    "sodium": "test",
+    "lithiumComplex": "-",
+    "calciumComplex": "+",
+    "sodiumComplex": "test",
+    "bariumComplex": "test",
+    "aluminiumComplex": "test",
+    "clay": "test",
+    "polyurea": "+",
+    "calciumSulfonate": "+"
+  },
+  "calciumSulfonate": {
+    "lithium": "+",
+    "calcium": "+",
+    "sodium": "-",
+    "lithiumComplex": "+",
+    "calciumComplex": "+",
+    "sodiumComplex": "test",
+    "bariumComplex": "test",
+    "aluminiumComplex": "-",
+    "clay": "-",
+    "polyurea": "+",
+    "calciumSulfonate": "+"
+  }
+};
+
+  const products = [
+  {
+    "id": "omala-s2-gx-220",
+    "brand": "Shell",
+    "name": "Omala S2 GX 220",
+    "kind": "gear-oil",
+    "isoVg": 220,
+    "nlgi": null,
+    "din": [
+      "CLP 220",
+      "CLPX"
+    ],
+    "isoSpec": [
+      "ISO 12925-1 CKC",
+      "ISO 12925-1 CKD",
+      "ISO 12925-1 CKSMP",
+      "AGMA 9005-F16"
+    ],
+    "thickener": null,
+    "baseOil": "mineral",
+    "vis40": 220,
+    "vis100": 19.4,
+    "vi": 98,
+    "pourC": -18,
+    "flashC": 240,
+    "flashNote": "COC, greater than 240 °C",
+    "density15": 899,
+    "densityUnit": "kg/m3",
+    "tempMin": null,
+    "tempMax": 100,
+    "tempNote": "Data sheet cites extended oil life at bulk oil temperatures up to 100 °C.",
+    "wras": null,
+    "nsf": null,
+    "use": "Enclosed industrial gearboxes with steel-on-steel spur, helical or planetary gears, including highly loaded splash or forced-circulation systems. Also used for some oil-lubricated bearings. Not the Shell recommendation for worm wheels (see Omala S4 WE / S1 W / Morlina S4 B on the same data sheet).",
+    "sources": [
+      "omalaS2GX220"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "mobilgear-600-xp-220",
+    "brand": "Mobil",
+    "name": "Mobilgear 600 XP 220",
+    "kind": "gear-oil",
+    "isoVg": 220,
+    "nlgi": null,
+    "din": [
+      "CLP 220"
+    ],
+    "isoSpec": [
+      "DIN 51517-3"
+    ],
+    "thickener": null,
+    "baseOil": "mineral",
+    "vis40": 220,
+    "vis100": 19.0,
+    "vi": 97,
+    "pourC": -18,
+    "flashC": 240,
+    "density15": 890,
+    "densityUnit": "kg/m3",
+    "densityNote": "Data sheet 0.89 kg/l at 15.6 °C.",
+    "tempMin": null,
+    "tempMax": null,
+    "wras": null,
+    "nsf": null,
+    "use": "Enclosed industrial gearboxes requiring a DIN 51517-3 CLP ISO VG 220 oil. Typical UK counterpart to CLP 220 specifications.",
+    "sources": [
+      "mobilgear600xp"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "alpha-sp-220",
+    "brand": "Castrol",
+    "name": "Alpha SP 220",
+    "kind": "gear-oil",
+    "isoVg": 220,
+    "nlgi": null,
+    "din": [
+      "CLP 220"
+    ],
+    "isoSpec": [
+      "DIN 51517 Part 3",
+      "AGMA 9005-E02"
+    ],
+    "thickener": null,
+    "baseOil": "mineral",
+    "vis40": 220,
+    "vis100": 18.7,
+    "vi": 95,
+    "viNote": "Data sheet VI >95.",
+    "pourC": -15,
+    "flashC": 225,
+    "density15": 890,
+    "densityUnit": "kg/m3",
+    "tempMin": null,
+    "tempMax": null,
+    "wras": null,
+    "nsf": null,
+    "use": "Enclosed industrial gears requiring a CLP 220 oil. The Alpha SP range is classified DIN 51517 Part 3 CLP; the 2019 data sheet also cites Siemens MD Rev 13 for Flender units on VG 150–680.",
+    "sources": [
+      "alphaSP"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "tellus-s2-mx-46",
+    "brand": "Shell",
+    "name": "Tellus S2 MX 46",
+    "kind": "hydraulic-oil",
+    "isoVg": 46,
+    "nlgi": null,
+    "din": [
+      "HLP 46"
+    ],
+    "isoSpec": [
+      "ISO 11158 HM",
+      "DIN 51524 Part 2 HLP"
+    ],
+    "thickener": null,
+    "baseOil": "mineral",
+    "vis40": 46,
+    "vis100": 6.9,
+    "vi": 105,
+    "pourC": -30,
+    "flashC": 230,
+    "density15": 856,
+    "densityUnit": "kg/m3",
+    "densityNote": "Data sheet 0.856 kg/l at 15 °C.",
+    "tempMin": null,
+    "tempMax": null,
+    "wras": null,
+    "nsf": null,
+    "use": "Industrial hydraulic systems that specify an ISO HM / DIN HLP 46 anti-wear oil. Compatible with most other mineral hydraulic oils; do not mix with environmentally acceptable or fire-resistant fluids (Shell data sheet).",
+    "sources": [
+      "tellusS2MX46"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "hyspin-aws-46",
+    "brand": "Castrol",
+    "name": "Hyspin AWS 46",
+    "kind": "hydraulic-oil",
+    "isoVg": 46,
+    "nlgi": null,
+    "din": [
+      "HLP 46"
+    ],
+    "isoSpec": [
+      "DIN 51524 Part 2",
+      "ISO 11158 HM",
+      "ISO 6743/4 HM"
+    ],
+    "thickener": null,
+    "baseOil": "mineral",
+    "vis40": 46,
+    "vis100": 6.7,
+    "vi": 95,
+    "viNote": "Data sheet VI >95.",
+    "pourC": -24,
+    "flashC": 215,
+    "density15": 880,
+    "densityUnit": "kg/m3",
+    "densityNote": "Data sheet 0.880 g/ml at 15 °C.",
+    "tempMin": null,
+    "tempMax": null,
+    "wras": null,
+    "nsf": null,
+    "use": "Industrial hydraulic systems requiring anti-wear HLP / HM 46, including systems with lightly loaded gears, variable-speed units and bearings (Castrol data sheet).",
+    "sources": [
+      "hyspinAWS"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "gadus-s2-v220-2",
+    "brand": "Shell",
+    "name": "Gadus S2 V220 2",
+    "kind": "bearing-grease",
+    "isoVg": null,
+    "nlgi": "2",
+    "din": [],
+    "isoSpec": [],
+    "thickener": "lithium",
+    "baseOil": "mineral",
+    "vis40": 220,
+    "vis100": 19,
+    "vi": null,
+    "pourC": null,
+    "flashC": null,
+    "dropPointC": 180,
+    "penetration": "265-295",
+    "fourBallWeldKg": 315,
+    "tempMin": -20,
+    "tempMax": 130,
+    "wras": null,
+    "nsf": null,
+    "use": "Multi-purpose EP grease for heavy-duty plain and rolling bearings, including shock load and wet conditions. Formerly sold as Shell Alvania EP(LF) 2 and Shell Retinax EP 2. Keep away from hydraulic-brake rubber components (Shell data sheet).",
+    "sources": [
+      "gadusS2V220"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "skf-lgmt-2",
+    "brand": "SKF",
+    "name": "LGMT 2",
+    "kind": "bearing-grease",
+    "isoVg": null,
+    "nlgi": "2",
+    "din": [
+      "K2K-30"
+    ],
+    "isoSpec": [
+      "DIN 51825 K2K-30"
+    ],
+    "thickener": "lithium",
+    "baseOil": "mineral",
+    "vis40": 110,
+    "vis100": null,
+    "dropPointC": 180,
+    "dropPointNote": "DIN ISO 2176, greater than 180 °C.",
+    "tempMin": -30,
+    "tempMax": 120,
+    "wras": null,
+    "nsf": null,
+    "use": "SKF general-purpose industrial and automotive grease. Catalogue examples: conveyors, fans and small electric motors. Medium temperature / medium speed on the SKF selection chart.",
+    "sources": [
+      "skfGreases"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "skf-lgmt-3",
+    "brand": "SKF",
+    "name": "LGMT 3",
+    "kind": "bearing-grease",
+    "isoVg": null,
+    "nlgi": "3",
+    "din": [
+      "K3K-30"
+    ],
+    "isoSpec": [
+      "DIN 51825 K3K-30"
+    ],
+    "thickener": "lithium",
+    "baseOil": "mineral",
+    "vis40": 125,
+    "dropPointC": 180,
+    "dropPointNote": "DIN ISO 2176, greater than 180 °C.",
+    "tempMin": -30,
+    "tempMax": 120,
+    "wras": null,
+    "nsf": null,
+    "use": "Firmlier general-purpose SKF grease (NLGI 3). Catalogue examples: bearings with bore over 100 mm, vertical shafts or outer-ring rotation, and vehicle wheel bearings.",
+    "sources": [
+      "skfGreases"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "skf-lgep-2",
+    "brand": "SKF",
+    "name": "LGEP 2",
+    "kind": "bearing-grease",
+    "isoVg": null,
+    "nlgi": "2",
+    "din": [
+      "KP2G-20"
+    ],
+    "isoSpec": [
+      "DIN 51825 KP2G-20"
+    ],
+    "thickener": "lithium",
+    "baseOil": "mineral",
+    "vis40": 200,
+    "dropPointC": 180,
+    "dropPointNote": "DIN ISO 2176, greater than 180 °C.",
+    "tempMin": -20,
+    "tempMax": 110,
+    "wras": null,
+    "nsf": null,
+    "use": "SKF extreme-pressure grease for heavy machinery and vibrating screens, forming and press sections, and steel-industry work-roll bearings. High load, low-to-medium speed on the SKF chart.",
+    "sources": [
+      "skfGreases"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "skf-lgwa-2",
+    "brand": "SKF",
+    "name": "LGWA 2",
+    "kind": "bearing-grease",
+    "isoVg": null,
+    "nlgi": "2",
+    "din": [
+      "KP2N-30"
+    ],
+    "isoSpec": [
+      "DIN 51825 KP2N-30"
+    ],
+    "thickener": "lithiumComplex",
+    "baseOil": "mineral",
+    "vis40": 185,
+    "dropPointC": 250,
+    "dropPointNote": "DIN ISO 2176, greater than 250 °C.",
+    "tempMin": -30,
+    "tempMax": 140,
+    "wras": null,
+    "nsf": null,
+    "use": "Wide-temperature EP lithium-complex grease. Catalogue examples include vehicle wheel bearings and washing machines. Low-to-high speed on the SKF chart.",
+    "sources": [
+      "skfGreases"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "skf-lghp-2",
+    "brand": "SKF",
+    "name": "LGHP 2",
+    "kind": "motor-grease",
+    "isoVg": null,
+    "nlgi": "2-3",
+    "din": [
+      "K2N-40"
+    ],
+    "isoSpec": [
+      "DIN 51825 K2N-40"
+    ],
+    "thickener": "diurea",
+    "thickenerNote": "Di-urea, not 'common polyurea'. SKF has tested LGHP 2 as compatible with lithium and lithium-complex greases, unlike common polyurea on the compatibility chart.",
+    "baseOil": "mineral",
+    "vis40": 96,
+    "vis100": 10.5,
+    "dropPointC": 240,
+    "dropPointNote": "DIN ISO 2176, greater than 240 °C.",
+    "penetration": "245-275",
+    "tempMin": -40,
+    "tempMax": 150,
+    "wras": null,
+    "nsf": null,
+    "use": "SKF high-performance, high-temperature bearing grease, widely used for electric-motor bearings. Blue in colour in the SKF table.",
+    "sources": [
+      "skfGreases",
+      "skfCompat"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "skf-lgfp-2",
+    "brand": "SKF",
+    "name": "LGFP 2",
+    "kind": "food-grease",
+    "isoVg": null,
+    "nlgi": "2",
+    "din": [
+      "K2G-20"
+    ],
+    "isoSpec": [
+      "DIN 51825 K2G-20"
+    ],
+    "thickener": "aluminiumComplex",
+    "baseOil": "medical white oil",
+    "vis40": 150,
+    "dropPointC": 250,
+    "dropPointNote": "DIN ISO 2176, greater than 250 °C.",
+    "tempMin": -20,
+    "tempMax": 110,
+    "wras": null,
+    "nsf": null,
+    "nsfNote": "SKF describes this as a food-compatible grease. An NSF registration number was not found under the exact name 'LGFP 2' in the 28 Nov 2026 White Book extract, so it is not flagged H1 here. Confirm the current NSF listing before use in a food plant.",
+    "foodCompatible": true,
+    "use": "SKF food-compatible grease (aluminium complex / medical white oil). Catalogue example: wrapping machines. Treat as a food-plant candidate only after checking the current NSF listing — it is not WRAS-listed in the 28 Nov 2026 extract.",
+    "sources": [
+      "skfGreases",
+      "nsfWhite",
+      "wrasDir"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "cassida-gl-220",
+    "brand": "Fuchs Cassida",
+    "name": "Cassida Fluid GL 220",
+    "kind": "gear-oil",
+    "isoVg": 220,
+    "nlgi": null,
+    "din": [],
+    "isoSpec": [],
+    "thickener": null,
+    "baseOil": null,
+    "baseOilNote": "Food-grade gear oil; see the current Fuchs Cassida data sheet for the base-oil type.",
+    "wras": null,
+    "nsf": {
+      "num": "144690",
+      "categories": [
+        "H1",
+        "21469"
+      ],
+      "holder": "Fuchs Lubricants Germany GmbH",
+      "also": "Also listed as 144843 (Bremer & Leguil GmbH)."
+    },
+    "use": "NSF H1 gear oil, ISO VG 220, for enclosed gears in food and beverage plants where incidental food contact is possible. Not WRAS-listed in the 28 Nov 2026 extract — H1 is not a drinking-water approval.",
+    "sources": [
+      "nsfWhite",
+      "wrasDir"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "cassida-hf-46",
+    "brand": "Fuchs Cassida",
+    "name": "Cassida Fluid HF 46",
+    "kind": "hydraulic-oil",
+    "isoVg": 46,
+    "nlgi": null,
+    "din": [],
+    "isoSpec": [],
+    "thickener": null,
+    "baseOil": null,
+    "wras": null,
+    "nsf": {
+      "num": "144698",
+      "categories": [
+        "H1",
+        "21469"
+      ],
+      "holder": "Fuchs Lubricants Germany GmbH",
+      "also": "Also listed as 144855 (Bremer & Leguil GmbH)."
+    },
+    "use": "NSF H1 hydraulic oil, ISO VG 46, for food-plant hydraulics. Not WRAS-listed in the 28 Nov 2026 extract.",
+    "sources": [
+      "nsfWhite",
+      "wrasDir"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "cassida-rls-2",
+    "brand": "Fuchs Cassida",
+    "name": "Cassida Grease RLS 2",
+    "kind": "food-grease",
+    "isoVg": null,
+    "nlgi": "2",
+    "din": [],
+    "isoSpec": [],
+    "thickener": null,
+    "baseOil": null,
+    "wras": null,
+    "nsf": {
+      "num": "144707",
+      "categories": [
+        "H1",
+        "21469"
+      ],
+      "holder": "Fuchs Lubricants Germany GmbH",
+      "also": "Also listed as 144874 (Bremer & Leguil GmbH)."
+    },
+    "use": "NSF H1 NLGI 2 grease for food-plant bearings. Not WRAS-listed in the 28 Nov 2026 extract.",
+    "sources": [
+      "nsfWhite",
+      "wrasDir"
+    ],
+    "ukCommon": true,
+    "foodCompatible": true
+  },
+  {
+    "id": "cassida-md-2",
+    "brand": "Fuchs Cassida",
+    "name": "Cassida Grease MD 2",
+    "kind": "valve-grease",
+    "isoVg": null,
+    "nlgi": "2",
+    "din": [],
+    "isoSpec": [],
+    "thickener": null,
+    "baseOil": "silicone",
+    "wras": {
+      "num": "251055028",
+      "exp": "31/10/2030",
+      "holder": "FUCHS LUBRICANTS GERMANY GmbH.",
+      "desc": "White coloured (opaque), silicone grease. For use with water up to 85 °C."
+    },
+    "nsf": {
+      "num": "144806",
+      "categories": [
+        "H1"
+      ],
+      "holder": "Fuchs Lubricants Germany GmbH",
+      "also": "Also listed as 144885 (Bremer & Leguil GmbH)."
+    },
+    "tempMaxWaterC": 85,
+    "use": "One of the few products in this catalogue that is both NSF H1 and WRAS-approved (approval 251055028, water up to 85 °C, expires 31 Oct 2030). WRAS describes it as a white opaque silicone grease. Suitable where a food-grade or drinking-water-contact grease is required, subject to the current listings and the maker's data sheet.",
+    "sources": [
+      "wrasDir",
+      "nsfWhite"
+    ],
+    "ukCommon": true,
+    "foodCompatible": true
+  },
+  {
+    "id": "optileb-gt-220",
+    "brand": "Castrol",
+    "name": "Optileb GT 220",
+    "kind": "gear-oil",
+    "isoVg": 220,
+    "nlgi": null,
+    "din": [],
+    "isoSpec": [],
+    "wras": null,
+    "nsf": {
+      "num": "134148",
+      "categories": [
+        "H1"
+      ],
+      "holder": null
+    },
+    "use": "NSF H1 gear oil, ISO VG 220, Castrol's food-grade counterpart to a CLP 220 industrial gear oil. Not WRAS-listed in the 28 Nov 2026 extract.",
+    "sources": [
+      "nsfWhite",
+      "wrasDir"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "optileb-hy-46",
+    "brand": "Castrol",
+    "name": "Optileb HY 46",
+    "kind": "hydraulic-oil",
+    "isoVg": 46,
+    "nlgi": null,
+    "din": [],
+    "isoSpec": [],
+    "wras": null,
+    "nsf": {
+      "num": "134152",
+      "categories": [
+        "H1"
+      ],
+      "holder": null
+    },
+    "use": "NSF H1 hydraulic oil, ISO VG 46. Not WRAS-listed in the 28 Nov 2026 extract.",
+    "sources": [
+      "nsfWhite",
+      "wrasDir"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "optileb-gr-823-2",
+    "brand": "Castrol",
+    "name": "Optileb GR 823-2",
+    "kind": "food-grease",
+    "isoVg": null,
+    "nlgi": "2",
+    "din": [],
+    "isoSpec": [],
+    "wras": null,
+    "nsf": {
+      "num": "125521",
+      "categories": [
+        "H1"
+      ],
+      "holder": null
+    },
+    "use": "NSF H1 NLGI 2 food-grade grease. Not WRAS-listed in the 28 Nov 2026 extract.",
+    "sources": [
+      "nsfWhite",
+      "wrasDir"
+    ],
+    "ukCommon": true,
+    "foodCompatible": true
+  },
+  {
+    "id": "shc-cibus-220",
+    "brand": "Mobil",
+    "name": "SHC Cibus 220",
+    "kind": "gear-oil",
+    "isoVg": 220,
+    "nlgi": null,
+    "din": [],
+    "isoSpec": [],
+    "wras": null,
+    "nsf": {
+      "num": "141503",
+      "categories": [
+        "H1",
+        "21469"
+      ],
+      "holder": null
+    },
+    "use": "NSF H1 ISO VG 220 oil in Mobil's food-grade SHC Cibus range (used for gears and other ISO VG 220 duties in food plants — confirm the current data sheet for the exact application). Not WRAS-listed in the 28 Nov 2026 extract.",
+    "sources": [
+      "nsfWhite",
+      "wrasDir"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "shc-cibus-46",
+    "brand": "Mobil",
+    "name": "SHC Cibus 46",
+    "kind": "hydraulic-oil",
+    "isoVg": 46,
+    "nlgi": null,
+    "din": [],
+    "isoSpec": [],
+    "wras": null,
+    "nsf": {
+      "num": "141498",
+      "categories": [
+        "H1",
+        "21469"
+      ],
+      "holder": null
+    },
+    "use": "NSF H1 ISO VG 46 oil in Mobil's food-grade SHC Cibus range. Not WRAS-listed in the 28 Nov 2026 extract.",
+    "sources": [
+      "nsfWhite",
+      "wrasDir"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "foodlube-hi-torque-220",
+    "brand": "Rocol",
+    "name": "FOODLUBE Hi-Torque 220",
+    "kind": "gear-oil",
+    "isoVg": 220,
+    "nlgi": null,
+    "wras": null,
+    "nsf": {
+      "num": "144615",
+      "categories": [
+        "H1"
+      ],
+      "holder": null,
+      "also": "Also listed as FOODLUBE® Hi-Torque 220, 122185-range under Rocol Lubricants in some White Book entries."
+    },
+    "use": "UK-made Rocol NSF H1 gear oil, ISO VG 220. Not WRAS-listed in the 28 Nov 2026 extract (Rocol's WRAS listings are SAPPHIRE Aqua-Sil / Aqua Hi-Load and SAPPHIRE Endure).",
+    "sources": [
+      "nsfWhite",
+      "wrasDir"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "foodlube-hi-power-46",
+    "brand": "Rocol",
+    "name": "FOODLUBE Hi-Power 46",
+    "kind": "hydraulic-oil",
+    "isoVg": 46,
+    "nlgi": null,
+    "wras": null,
+    "nsf": {
+      "num": "144610",
+      "categories": [
+        "H1"
+      ],
+      "holder": null
+    },
+    "use": "Rocol NSF H1 hydraulic / circulating oil, ISO VG 46. Not WRAS-listed in the 28 Nov 2026 extract.",
+    "sources": [
+      "nsfWhite",
+      "wrasDir"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "foodlube-universal-2",
+    "brand": "Rocol",
+    "name": "FOODLUBE Universal 2",
+    "kind": "food-grease",
+    "isoVg": null,
+    "nlgi": "2",
+    "wras": null,
+    "nsf": {
+      "num": "160806",
+      "categories": [
+        "H1",
+        "21469"
+      ],
+      "holder": "ITW CHEMICAL PRODUCTS LTDA",
+      "note": "White Book entry read under ROCOL FOODLUBE UNIVERSAL 2. Confirm the current UK listing number on the NSF site or the Rocol data sheet before audit use."
+    },
+    "use": "Rocol NSF H1 multi-purpose NLGI 2 food grease, widely stocked in the UK. Not WRAS-listed in the 28 Nov 2026 extract.",
+    "sources": [
+      "nsfWhite",
+      "wrasDir"
+    ],
+    "ukCommon": true,
+    "foodCompatible": true
+  },
+  {
+    "id": "sapphire-aqua-sil",
+    "brand": "Rocol",
+    "name": "SAPPHIRE Aqua-Sil (and Aqua Hi-Load)",
+    "kind": "valve-grease",
+    "isoVg": null,
+    "nlgi": null,
+    "thickener": null,
+    "baseOil": "silicone",
+    "wras": {
+      "num": "2208582",
+      "exp": "31/08/2027",
+      "holder": "ROCOL, A Division of ITW Limited",
+      "desc": "'Sapphire Aqua Sil' (translucent, white) and 'Sapphire Aqua Hi Load' (grey). Silicone oil based lubricants. For use with water up to 85 °C."
+    },
+    "nsf": null,
+    "tempMaxWaterC": 85,
+    "use": "WRAS-approved Rocol silicone lubricants for water-industry fittings, water up to 85 °C (approval 2208582, expires 31 Aug 2027). Aqua-Sil is the white translucent grade; Aqua Hi-Load is the grey grade on the same approval. Not found as NSF H1 under these names in the 28 Nov 2026 extract.",
+    "sources": [
+      "wrasDir",
+      "nsfWhite"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "sapphire-endure",
+    "brand": "Rocol",
+    "name": "SAPPHIRE Endure Bearing Grease",
+    "kind": "bearing-grease",
+    "isoVg": null,
+    "nlgi": null,
+    "wras": {
+      "num": "240855032",
+      "exp": "31/08/2029",
+      "holder": "ITW Rocol",
+      "desc": "White coloured grease. For use with water up to 85 °C."
+    },
+    "nsf": null,
+    "tempMaxWaterC": 85,
+    "use": "WRAS-approved Rocol bearing grease (approval 240855032, water up to 85 °C, expires 31 Aug 2029). Check the current Rocol data sheet for NLGI grade, thickener and whether it is also NSF registered — it was not flagged H1 from the 28 Nov 2026 White Book extract under this exact name.",
+    "sources": [
+      "wrasDir",
+      "nsfWhite"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "molykote-111",
+    "brand": "MOLYKOTE (DuPont)",
+    "name": "MOLYKOTE 111 (and 7508)",
+    "kind": "valve-grease",
+    "isoVg": null,
+    "nlgi": null,
+    "thickener": null,
+    "baseOil": "silicone",
+    "wras": {
+      "num": "2208504",
+      "exp": "31/08/2027",
+      "holder": "DuPont Specialty Products GmbH",
+      "desc": "Molykote 111 & Molykote 7508. Translucent white silicone greases. For use with water up to 85 °C."
+    },
+    "nsf": null,
+    "nsfNote": "A White Book H1 entry under the exact name 'Molykote 111' was not identified in the 28 Nov 2026 extract, so it is not flagged H1 here. It is widely used on potable-water valves and elastomers; confirm any NSF or EN 14814 claim on the current DuPont TDS.",
+    "tempMaxWaterC": 85,
+    "use": "The classic WRAS-approved silicone valve and tap grease in UK water work (approval 2208504, with Molykote 7508, water up to 85 °C, expires 31 Aug 2027). For seals, O-rings, tap and valve stems — not a substitute for a rolling-bearing EP grease.",
+    "sources": [
+      "wrasDir",
+      "nsfWhite"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "molykote-g5511",
+    "brand": "MOLYKOTE",
+    "name": "MOLYKOTE G-5511",
+    "kind": "valve-grease",
+    "isoVg": null,
+    "nlgi": null,
+    "baseOil": "silicone",
+    "wras": {
+      "num": "250755020",
+      "exp": "31/07/2030",
+      "holder": "Specialty Electronic Materials Switzerland GmbH.",
+      "desc": "White coloured (opaque), silicone based grease. For use with water up to 85 °C."
+    },
+    "nsf": null,
+    "tempMaxWaterC": 85,
+    "use": "WRAS-approved silicone grease (approval 250755020, water up to 85 °C, expires 31 Jul 2030).",
+    "sources": [
+      "wrasDir"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "unisilkon-l250l",
+    "brand": "Klüber",
+    "name": "UNISILKON L 250 L",
+    "kind": "valve-grease",
+    "isoVg": null,
+    "nlgi": null,
+    "baseOil": "silicone",
+    "wras": {
+      "num": "250355003",
+      "exp": "31/03/2030",
+      "holder": "Klüber Lubrication München GmbH & Co. KG",
+      "desc": "White coloured (opaque) lubricant grease. For use with water up to 85 °C."
+    },
+    "nsf": null,
+    "tempMaxWaterC": 85,
+    "use": "WRAS-approved Klüber silicone grease (approval 250355003, water up to 85 °C, expires 31 Mar 2030). Klüber also has several other Unisilkon and Klüberbeta WRAS listings in section 5160 — see the WRAS directory tab.",
+    "sources": [
+      "wrasDir"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "protean-silicone",
+    "brand": "Tygris / Protean",
+    "name": "PROTEAN Silicone Paste",
+    "kind": "valve-grease",
+    "isoVg": null,
+    "nlgi": null,
+    "baseOil": "silicone",
+    "wras": {
+      "num": "2302561",
+      "exp": "29/02/2028",
+      "holder": "Tygris Ltd.",
+      "desc": "White coloured (translucent) silicone grease. For use with water up to 65 °C."
+    },
+    "nsf": null,
+    "tempMaxWaterC": 65,
+    "use": "WRAS-approved silicone paste (approval 2302561, water up to 65 °C — note the lower water-temperature limit than many 85 °C approvals — expires 29 Feb 2028). The wider Protean range is NSF H1 for food plant (Classic 2, Gear 220, etc.) but those food grades are separate listings, not this WRAS paste.",
+    "sources": [
+      "wrasDir",
+      "nsfWhite"
+    ],
+    "ukCommon": true
+  },
+  {
+    "id": "protean-classic-2",
+    "brand": "Tygris / Protean",
+    "name": "PROTEAN Classic 2",
+    "kind": "food-grease",
+    "isoVg": null,
+    "nlgi": "2",
+    "wras": null,
+    "nsf": {
+      "num": "154136",
+      "categories": [
+        "H1"
+      ],
+      "holder": "TYGRIS Ltd."
+    },
+    "use": "UK NSF H1 NLGI 2 food grease. Not WRAS-listed in the 28 Nov 2026 extract (the WRAS Tygris product is PROTEAN Silicone Paste).",
+    "sources": [
+      "nsfWhite",
+      "wrasDir"
+    ],
+    "ukCommon": true,
+    "foodCompatible": true
+  },
+  {
+    "id": "protean-gear-220",
+    "brand": "Tygris / Protean",
+    "name": "PROTEAN Gear 220",
+    "kind": "gear-oil",
+    "isoVg": 220,
+    "nlgi": null,
+    "wras": null,
+    "nsf": {
+      "num": "162771",
+      "categories": [
+        "H1"
+      ],
+      "holder": "TYGRIS Ltd."
+    },
+    "use": "UK NSF H1 ISO VG 220 gear oil. Not WRAS-listed in the 28 Nov 2026 extract.",
+    "sources": [
+      "nsfWhite",
+      "wrasDir"
+    ],
+    "ukCommon": true
+  }
+];
+
+  const machines = [
+  {
+    "id": "bearings",
+    "name": "Rolling bearings (general)",
+    "group": "Bearings",
+    "blurb": "Most industrial rolling bearings are grease-lubricated with an NLGI 2 lithium or lithium-complex EP grease. Oil is used when the relubrication interval would be too short, when heat must be carried away, or when the housing is designed for an oil bath or circulation system.",
+    "typical": [
+      "NLGI 2 lithium EP grease (a DIN 51825 KP2K-20 or similar) for everyday duties",
+      "A firmer NLGI 3 grease (e.g. SKF LGMT 3) for some larger bores or vertical shafts",
+      "A heavier EP grease (e.g. SKF LGEP 2) for shock load, vibration or very heavy load"
+    ],
+    "products": [
+      "gadus-s2-v220-2",
+      "skf-lgmt-2",
+      "skf-lgep-2",
+      "skf-lgwa-2"
+    ],
+    "foodProducts": [
+      "cassida-rls-2",
+      "foodlube-universal-2",
+      "optileb-gr-823-2",
+      "protean-classic-2",
+      "skf-lgfp-2"
+    ],
+    "wrasProducts": [
+      "sapphire-endure",
+      "cassida-md-2"
+    ],
+    "notes": [
+      "Use the grease calculator for a starting replenishment quantity (SKF Gp = 0.005 × D × B grams from the side).",
+      "Do not mix incompatible thickeners — check the compatibility chart and clean out as much old grease as you can.",
+      "WRAS-approved greases for drinking-water fittings are usually silicones and are not automatic substitutes for an EP bearing grease. Only use a WRAS product in a bearing if the maker states that duty."
+    ],
+    "sources": [
+      "skfGreases",
+      "skfQty",
+      "gadusS2V220",
+      "skfCompat",
+      "guidance"
+    ]
+  },
+  {
+    "id": "motor-bearings",
+    "name": "Electric motor bearings",
+    "group": "Bearings",
+    "blurb": "Motor bearings often run faster and warmer than general machine bearings and are commonly specified with a high-performance grease (polyurea or di-urea, or a wide-temperature lithium complex). Many motors arrive pre-greased; over-greasing is a frequent cause of failure.",
+    "typical": [
+      "A high-performance motor grease such as SKF LGHP 2 (di-urea, −40 to +150 °C)",
+      "SKF LGMT 2 is listed by SKF for small electric motors on lighter duty",
+      "Follow the motor maker's grease and interval — sealed motors are often lubricated for life"
+    ],
+    "products": [
+      "skf-lghp-2",
+      "skf-lgmt-2",
+      "skf-lgwa-2"
+    ],
+    "foodProducts": [
+      "cassida-rls-2",
+      "foodlube-universal-2",
+      "optileb-gr-823-2"
+    ],
+    "wrasProducts": [],
+    "notes": [
+      "SKF LGHP 2 is a di-urea grease, not 'common polyurea'. SKF has tested it as compatible with lithium and lithium-complex greases.",
+      "If you change thickener type, clean the bearing out. Common polyurea and lithium complex are incompatible on the SKF chart."
+    ],
+    "sources": [
+      "skfGreases",
+      "skfCompat",
+      "guidance"
+    ]
+  },
+  {
+    "id": "gearbox-enclosed",
+    "name": "Enclosed gearboxes (spur, helical, bevel, planetary)",
+    "group": "Gears",
+    "blurb": "The everyday UK industrial specification is a DIN 51517-3 CLP gear oil, with the ISO VG taken from the gearbox maker's plate. CLP 220 (ISO VG 220) is a very common mid-range grade for medium-speed industrial boxes; lighter boxes may specify 150 or 68, slower or heavier boxes 320 or 460.",
+    "typical": [
+      "CLP 220 (DIN 51517-3 / ISO 12925-1 CKC or CKD, ISO VG 220) — the usual starting point if the plate says CLP 220 or AGMA 5 EP",
+      "CLP 150 or CLP 320 where the maker specifies those grades",
+      "A PAO synthetic (e.g. a 'S4' / SHC-type gear oil) when the maker specifies a synthetic or the temperature range is wide"
+    ],
+    "products": [
+      "omala-s2-gx-220",
+      "mobilgear-600-xp-220",
+      "alpha-sp-220"
+    ],
+    "foodProducts": [
+      "cassida-gl-220",
+      "optileb-gt-220",
+      "shc-cibus-220",
+      "foodlube-hi-torque-220",
+      "protean-gear-220"
+    ],
+    "wrasProducts": [],
+    "notes": [
+      "These mineral CLP 220 oils are not WRAS- or NSF H1-listed. On food or potable-water plant use a listed H1 gear oil of the same ISO VG, or a WRAS product only if one is specified for that gearbox (unusual).",
+      "Shell's Omala S2 GX data sheet points worm wheels to different products (Omala S4 WE, Morlina S4 B, Omala S1 W) — see the worm-gear section.",
+      "Do not assume ISO VG 220 and SAE 90 are identical; they only roughly overlap. Use the grade the gearbox plate states."
+    ],
+    "sources": [
+      "omalaS2GX220",
+      "mobilgear600xp",
+      "alphaSP",
+      "din51517",
+      "guidance"
+    ]
+  },
+  {
+    "id": "gearbox-worm",
+    "name": "Worm gearboxes",
+    "group": "Gears",
+    "blurb": "Worm gears (steel worm, bronze wheel) have sliding contact and often need a different oil from a spur or helical box of the same size. Some makers specify a compounded or PAG synthetic oil rather than a standard EP CLP. EP additives can be discouraged for some bronze wheels — follow the gearbox plate.",
+    "typical": [
+      "The oil written on the gearbox plate or in the maker's manual — do not assume CLP 220 is correct",
+      "Where a mineral residual or 'compounded' worm oil is specified, use that type (e.g. the Shell Omala S1 W / Morlina family cited on the Omala S2 GX sheet)",
+      "Where a PAG synthetic is specified, use a PAG — PAG is not mixable with mineral or PAO oils"
+    ],
+    "products": [],
+    "foodProducts": [
+      "cassida-gl-220",
+      "optileb-gt-220"
+    ],
+    "wrasProducts": [],
+    "notes": [
+      "No worm-specific oil was given typ. physical data from a data sheet in this first issue, so this section lists the rule and the food-grade ISO VG 220 options only. Confirm the exact product against the gearbox maker and the oil data sheet.",
+      "AGMA 9005 historically used a 'C' (compounded) designation for some worm oils; later editions moved to ISO VG and changed the worm-gear advice. Use the current maker specification."
+    ],
+    "sources": [
+      "omalaS2GX220",
+      "agma9005",
+      "guidance"
+    ]
+  },
+  {
+    "id": "compressor-screw",
+    "name": "Rotary-screw compressors",
+    "group": "Compressors",
+    "blurb": "Oil-flooded rotary-screw compressors usually specify a dedicated compressor oil (often ISO VG 46 or 68), not a CLP gear oil or an HLP hydraulic oil. The wrong oil wrecks separators and warranties. Oil-free screws do not use oil in the compression chamber.",
+    "typical": [
+      "The compressor maker's named oil, commonly ISO VG 46 or 68 compressor fluid",
+      "Do not substitute a hydraulic HLP 46 or an engine oil unless the maker expressly allows it"
+    ],
+    "products": [],
+    "foodProducts": [
+      "cassida-hf-46",
+      "optileb-hy-46",
+      "foodlube-hi-power-46"
+    ],
+    "wrasProducts": [],
+    "notes": [
+      "Typical mineral screw-compressor oils (for example the Shell Corena S3 R series) were not given typ. figures from a data sheet in this first issue, so they are not listed as products yet. Use the maker's oil.",
+      "Food-plant air systems that can contaminate product need an NSF H1 compressor or hydraulic-type oil of the specified ISO VG — and that is still not a WRAS approval."
+    ],
+    "sources": [
+      "guidance",
+      "nsfWhite"
+    ]
+  },
+  {
+    "id": "compressor-vane",
+    "name": "Rotary-vane compressors",
+    "group": "Compressors",
+    "blurb": "Vane compressors are sensitive to the oil's lubricity and viscosity — makers often specify a particular vane oil (sometimes ISO VG 100 or a branded fluid). Using a general hydraulic oil can stick or wear the vanes.",
+    "typical": [
+      "Only the oil named by the compressor maker"
+    ],
+    "products": [],
+    "foodProducts": [],
+    "wrasProducts": [],
+    "notes": [
+      "No generic 'vane oil' is listed here, because substitution is a common cause of vane damage. Check the maker's plate and data sheet."
+    ],
+    "sources": [
+      "guidance"
+    ]
+  },
+  {
+    "id": "compressor-piston",
+    "name": "Reciprocating (piston) compressors",
+    "group": "Compressors",
+    "blurb": "Oil-lubricated piston compressors typically specify a DIN 51506 VDL oil, often ISO VG 100, because the oil sees a hot discharge valve. This is a different product from a screw-compressor oil or an engine oil, even if the viscosity number looks familiar.",
+    "typical": [
+      "DIN 51506 VDL, often ISO VG 100, or the named compressor oil on the plate"
+    ],
+    "products": [],
+    "foodProducts": [],
+    "wrasProducts": [],
+    "notes": [
+      "Typical VDL 100 products (for example the Shell Corena S2 P series) will be added once a current data sheet has been read. Follow the maker in the meantime."
+    ],
+    "sources": [
+      "guidance"
+    ]
+  },
+  {
+    "id": "pumps-general",
+    "name": "Pumps — bearings and frames (non-potable)",
+    "group": "Pumps",
+    "blurb": "Most centrifugal and many positive-displacement pump frames use either an NLGI 2 bearing grease or an oil bath of the grade on the pump plate. Treat this as a bearing or gearbox decision, not a special 'pump oil', unless the maker says otherwise.",
+    "typical": [
+      "NLGI 2 lithium EP grease for grease-lubricated pump bearings",
+      "The oil grade stamped on the bearing frame or in the manual for oil-bath designs"
+    ],
+    "products": [
+      "gadus-s2-v220-2",
+      "skf-lgmt-2",
+      "skf-lgep-2"
+    ],
+    "foodProducts": [
+      "cassida-rls-2",
+      "foodlube-universal-2",
+      "optileb-gr-823-2"
+    ],
+    "wrasProducts": [],
+    "notes": [
+      "If the pumped fluid is drinking water, or a seal leak could reach the water, see 'Pumps and valves on potable water' — a general EP grease is usually not WRAS-approved."
+    ],
+    "sources": [
+      "gadusS2V220",
+      "skfGreases",
+      "guidance"
+    ]
+  },
+  {
+    "id": "pumps-potable",
+    "name": "Pumps and valves on potable water",
+    "group": "Pumps",
+    "blurb": "Where a lubricant can touch drinking water — pump seals, valve stems, hydrant fittings, tap spindles, pipe joints — use a product that is currently WRAS-approved for that duty and temperature. NSF H1 food-grade registration alone is not a WRAS approval.",
+    "typical": [
+      "A current WRAS section 5160 lubricant, within its listed water-temperature limit (often 23 °C, 65 °C or 85 °C)",
+      "MOLYKOTE 111 is the widely used UK silicone valve grease (WRAS 2208504, water up to 85 °C, expires 31 Aug 2027)"
+    ],
+    "products": [
+      "molykote-111",
+      "molykote-g5511",
+      "sapphire-aqua-sil",
+      "unisilkon-l250l",
+      "cassida-md-2",
+      "sapphire-endure",
+      "protean-silicone"
+    ],
+    "foodProducts": [
+      "cassida-md-2"
+    ],
+    "wrasProducts": [
+      "molykote-111",
+      "molykote-g5511",
+      "sapphire-aqua-sil",
+      "unisilkon-l250l",
+      "cassida-md-2",
+      "sapphire-endure",
+      "protean-silicone"
+    ],
+    "notes": [
+      "Check the approval number and expiry in the WRAS tab before use. The listing is the product as named, not the whole brand.",
+      "Most WRAS lubricants are silicones or assembly gels for fittings. They are not automatic substitutes for gearbox CLP oils or EP bearing greases.",
+      "Cassida Grease MD 2 is both WRAS-approved and NSF H1 in the extracts used for this app.",
+      "Barrier fluids for seal systems are a separate duty (one WRAS example is Royal Purple Barrier Fluid FDA 22, listed to Bedford Pumps). Use only the fluid the seal maker names."
+    ],
+    "sources": [
+      "wrasDir",
+      "nsfWhite",
+      "guidance"
+    ]
+  },
+  {
+    "id": "hydraulics",
+    "name": "Hydraulic systems",
+    "group": "Hydraulics",
+    "blurb": "The everyday UK industrial grade is a DIN 51524-2 HLP anti-wear hydraulic oil, most often ISO VG 46 (HLP 46). Outdoor or mobile plant may specify HVLP (high viscosity index) of the same VG. Cleanliness and the right viscosity matter as much as the brand.",
+    "typical": [
+      "HLP 46 (DIN 51524-2 / ISO 11158 HM) for most indoor industrial systems",
+      "HLP 32 or HLP 68 where the maker or the climate calls for a lighter or heavier grade",
+      "HVLP 46 (DIN 51524-3 / ISO HV) when a high viscosity-index oil is specified"
+    ],
+    "products": [
+      "tellus-s2-mx-46",
+      "hyspin-aws-46"
+    ],
+    "foodProducts": [
+      "cassida-hf-46",
+      "optileb-hy-46",
+      "shc-cibus-46",
+      "foodlube-hi-power-46"
+    ],
+    "wrasProducts": [],
+    "notes": [
+      "Do not mix mineral hydraulic oil with fire-resistant or environmentally acceptable fluids unless the data sheet allows it.",
+      "These mineral HLP 46 oils are not WRAS- or NSF H1-listed. Use an H1 hydraulic oil of the same ISO VG on food plant."
+    ],
+    "sources": [
+      "tellusS2MX46",
+      "hyspinAWS",
+      "din51524",
+      "guidance"
+    ]
+  },
+  {
+    "id": "chains",
+    "name": "Drive chains",
+    "group": "Other",
+    "blurb": "Open drive chains need an adhesive chain oil or a dry-film lubricant, not a bearing grease packed into the rollers and then slung off. Food plants should use an NSF H1 chain oil.",
+    "typical": [
+      "A dedicated chain oil of the viscosity the maker specifies",
+      "NSF H1 chain oil on food plant (many Cassida, FOODLUBE and Protean chain oils are H1-listed)"
+    ],
+    "products": [],
+    "foodProducts": [
+      "foodlube-hi-torque-220"
+    ],
+    "wrasProducts": [],
+    "notes": [
+      "Named industrial chain oils will be added once data sheets have been read. FOODLUBE Hi-Torque 220 is an H1 gear/chain-type oil; confirm the data sheet for chain use."
+    ],
+    "sources": [
+      "nsfWhite",
+      "guidance"
+    ]
+  },
+  {
+    "id": "pneumatic",
+    "name": "Pneumatic tools and airlines",
+    "group": "Other",
+    "blurb": "Airline lubricators and pneumatic tools use a light, typically ISO VG 22 or 32, airline oil. Hydraulic HLP 46 is usually too heavy. Food plants should use an NSF H1 airline oil.",
+    "typical": [
+      "The airline oil specified by the tool or FRL maker, often ISO VG 22 or 32"
+    ],
+    "products": [],
+    "foodProducts": [],
+    "wrasProducts": [],
+    "notes": [
+      "No typ.-specified airline oil is listed in this first issue. Protean Airline Oil is NSF H1 (White Book 162787) if you need a food-grade starting point — confirm the current data sheet."
+    ],
+    "sources": [
+      "nsfWhite",
+      "guidance"
+    ]
+  }
+];
+
+  const fittingTypes = [
+  {
+    "id": "hyd-a",
+    "name": "Hydraulic nipple, straight (DIN 71412 Form A)",
+    "standard": "DIN 71412 Form A",
+    "coupler": "hydraulic",
+    "use": "The standard industrial grease point on UK and European plant. A four-jaw hydraulic coupler on a grease gun snaps onto the cone head. All DIN 71412 heads, regardless of thread, take this same coupler.",
+    "sources": [
+      "din71412",
+      "din71412hex"
+    ]
+  },
+  {
+    "id": "hyd-b",
+    "name": "Hydraulic nipple, 45° (DIN 71412 Form B)",
+    "standard": "DIN 71412 Form B",
+    "coupler": "hydraulic",
+    "use": "Same head and coupler as Form A, with a 45° angle for points that a straight gun cannot reach.",
+    "sources": [
+      "din71412",
+      "din71412hex"
+    ]
+  },
+  {
+    "id": "hyd-c",
+    "name": "Hydraulic nipple, 90° (DIN 71412 Form C)",
+    "standard": "DIN 71412 Form C",
+    "coupler": "hydraulic",
+    "use": "Same head and coupler as Form A, bent 90° for tight access.",
+    "sources": [
+      "din71412",
+      "din71412hex"
+    ]
+  },
+  {
+    "id": "button",
+    "name": "Button-head nipple (DIN 3404)",
+    "standard": "DIN 3404",
+    "coupler": "button",
+    "use": "Larger flat head for a button-head coupler. Used where a high volume of grease is delivered or a hydraulic head would be damaged in a dirty or knocked environment. Will not accept a standard hydraulic coupler.",
+    "sources": [
+      "guidance"
+    ],
+    "unverified": "Type and application confirmed from common UK merchant practice; detailed DIN 3404 dimensions were not read from the standard in this issue, so no thread table is given beyond 'see the merchant drawing'."
+  },
+  {
+    "id": "flush",
+    "name": "Flush / recessed nipple",
+    "standard": null,
+    "coupler": "flush",
+    "use": "Sits level with or below the housing so it cannot be sheared off. Needs a flush-type coupler, not a standard hydraulic coupler.",
+    "sources": [
+      "guidance"
+    ],
+    "unverified": "Several flush designs exist (merchant-specific). Identify the head before ordering a coupler."
+  },
+  {
+    "id": "drive-in",
+    "name": "Drive-in (hammer-in) nipple",
+    "standard": null,
+    "coupler": "hydraulic",
+    "use": "A hydraulic head on a plain shank, driven into a drilled hole in a thin housing when you cannot tap a thread. The hole size must match the shank; this is not a substitute for a tapped hole in thick material.",
+    "sources": [
+      "saeJ534",
+      "guidance"
+    ]
+  }
+];
+
+  const threads = [
+  {
+    "id": "m6x1",
+    "label": "M6 × 1",
+    "family": "metric",
+    "standard": "DIN 71412 / ISO metric fine",
+    "majorMm": 6.0,
+    "pitchMm": 1.0,
+    "tpi": null,
+    "hexA": 7,
+    "hexB": 9,
+    "hexC": 9,
+    "L1": 5.5,
+    "LA": 15,
+    "tap": "M6 × 1",
+    "die": "M6 × 1",
+    "drillMm": 5.0,
+    "drillNote": "DIN 336 / D − P for a cutting tap.",
+    "forms": [
+      "A",
+      "B",
+      "C"
+    ],
+    "use": "Small housings, instruments, and many European machines. Very close to 1/4-28 UNF — do not force one into the other or you will strip the thread.",
+    "conflictWith": [
+      "unf14"
+    ],
+    "sources": [
+      "din71412",
+      "din71412hex",
+      "iso7tap",
+      "saeJ534"
+    ]
+  },
+  {
+    "id": "m8x1",
+    "label": "M8 × 1",
+    "family": "metric",
+    "standard": "DIN 71412 / ISO metric fine",
+    "majorMm": 8.0,
+    "pitchMm": 1.0,
+    "tpi": null,
+    "hexA": 9,
+    "hexB": 9,
+    "hexC": 9,
+    "L1": 5.5,
+    "LA": 15,
+    "tap": "M8 × 1",
+    "die": "M8 × 1",
+    "drillMm": 7.0,
+    "drillNote": "DIN 336 / D − P for a cutting tap.",
+    "forms": [
+      "A",
+      "B",
+      "C"
+    ],
+    "use": "A very common European grease-nipple thread on pumps, motors and gearboxes.",
+    "sources": [
+      "din71412",
+      "din71412hex",
+      "iso7tap"
+    ]
+  },
+  {
+    "id": "m8x125",
+    "label": "M8 × 1.25",
+    "family": "metric",
+    "standard": "DIN 71412 / ISO metric coarse",
+    "majorMm": 8.0,
+    "pitchMm": 1.25,
+    "tpi": null,
+    "hexA": 9,
+    "hexB": 9,
+    "hexC": null,
+    "hexCNote": "Catalogues disagree on the Form C hex (9 or 10 mm).",
+    "L1": 5.5,
+    "LA": 15,
+    "tap": "M8 × 1.25",
+    "die": "M8 × 1.25",
+    "drillMm": 6.8,
+    "drillNote": "D − P = 6.75 mm; 6.8 mm is the usual drill.",
+    "forms": [
+      "A",
+      "B",
+      "C"
+    ],
+    "use": "Less common than M8 × 1. Check the pitch: 1.25 mm is the coarse ISO pitch for M8.",
+    "sources": [
+      "din71412",
+      "din71412hex",
+      "iso7tap"
+    ]
+  },
+  {
+    "id": "m10x1",
+    "label": "M10 × 1",
+    "family": "metric",
+    "standard": "DIN 71412 / ISO metric fine",
+    "majorMm": 10.0,
+    "pitchMm": 1.0,
+    "tpi": null,
+    "hexA": 11,
+    "hexB": 11,
+    "hexC": 11,
+    "L1": 5.5,
+    "LA": 15,
+    "tap": "M10 × 1",
+    "die": "M10 × 1",
+    "drillMm": 9.0,
+    "drillNote": "DIN 336 / D − P for a cutting tap.",
+    "forms": [
+      "A",
+      "B",
+      "C"
+    ],
+    "use": "Common on larger European housings. Diameter is close to R 1/8 (major ≈ 9.7 mm) — use the pitch to tell them apart (1 mm vs 28 TPI).",
+    "conflictWith": [
+      "r18"
+    ],
+    "sources": [
+      "din71412",
+      "din71412hex",
+      "iso7tap"
+    ]
+  },
+  {
+    "id": "m10x15",
+    "label": "M10 × 1.5",
+    "family": "metric",
+    "standard": "DIN 71412 / ISO metric coarse",
+    "majorMm": 10.0,
+    "pitchMm": 1.5,
+    "tpi": null,
+    "hexA": 11,
+    "hexB": 11,
+    "hexC": 11,
+    "L1": 5.5,
+    "LA": 15,
+    "tap": "M10 × 1.5",
+    "die": "M10 × 1.5",
+    "drillMm": 8.5,
+    "drillNote": "DIN 336 / D − P for a cutting tap.",
+    "forms": [
+      "A",
+      "B",
+      "C"
+    ],
+    "use": "The coarse M10 pitch. Confirm with a thread gauge; do not assume M10 is always × 1.",
+    "sources": [
+      "din71412",
+      "din71412hex",
+      "iso7tap"
+    ]
+  },
+  {
+    "id": "m12x15",
+    "label": "M12 × 1.5",
+    "family": "metric",
+    "standard": "DIN 71412 / ISO metric fine",
+    "majorMm": 12.0,
+    "pitchMm": 1.5,
+    "tpi": null,
+    "hexA": 14,
+    "hexB": null,
+    "hexC": null,
+    "L1": null,
+    "LA": null,
+    "dimNote": "Form A hex 14 mm is from the multi-catalogue compilation. Thread length was not taken from the DIN extract used here.",
+    "tap": "M12 × 1.5",
+    "die": "M12 × 1.5",
+    "drillMm": 10.5,
+    "drillNote": "DIN 336 / D − P for a cutting tap.",
+    "forms": [
+      "A"
+    ],
+    "use": "Larger housings. Form B and C are not confirmed for this thread in the compilation used here.",
+    "sources": [
+      "din71412hex",
+      "iso7tap"
+    ]
+  },
+  {
+    "id": "r18",
+    "label": "R 1/8 (BSPT)",
+    "family": "bspt",
+    "standard": "DIN 71412 / ISO 7-1 (R / Rc 1/8)",
+    "majorMm": 9.728,
+    "pitchMm": 0.907,
+    "tpi": 28,
+    "hexA": 11,
+    "hexB": 11,
+    "hexC": 11,
+    "L1": null,
+    "LA": null,
+    "dimNote": "Hex sizes from the multi-catalogue compilation. Thread is a 1-in-16 taper, 55° Whitworth form.",
+    "tap": "Rc 1/8 (1/8 BSPT taper tap)",
+    "die": "R 1/8 (1/8 BSPT die)",
+    "drillMm": 8.4,
+    "drillNote": "Usual cutting-tap drill for Rc 1/8 (ISO 7-1).",
+    "forms": [
+      "A",
+      "B",
+      "C"
+    ],
+    "use": "The most common pipe-thread grease nipple on UK and Commonwealth plant. Tapered 55° thread; it is not the same as 1/8 NPT (60°, 27 TPI) or M10 × 1.",
+    "conflictWith": [
+      "m10x1",
+      "npt18"
+    ],
+    "sources": [
+      "din71412hex",
+      "iso7tap"
+    ]
+  },
+  {
+    "id": "r14",
+    "label": "R 1/4 (BSPT)",
+    "family": "bspt",
+    "standard": "DIN 71412 / ISO 7-1 (R / Rc 1/4)",
+    "majorMm": 13.157,
+    "pitchMm": 1.337,
+    "tpi": 19,
+    "hexA": 14,
+    "hexB": null,
+    "hexC": null,
+    "L1": null,
+    "LA": null,
+    "dimNote": "Form A hex 14 mm from the multi-catalogue compilation. Form B/C were not confirmed there for R 1/4.",
+    "tap": "Rc 1/4 (1/4 BSPT taper tap)",
+    "die": "R 1/4 (1/4 BSPT die)",
+    "drillMm": 11.2,
+    "drillNote": "Usual cutting-tap drill for Rc 1/4 (ISO 7-1).",
+    "forms": [
+      "A"
+    ],
+    "use": "Larger UK/Commonwealth grease points. 19 TPI, 55° taper — not interchangeable with 1/4 NPT (18 TPI, 60°).",
+    "conflictWith": [
+      "npt14"
+    ],
+    "sources": [
+      "din71412hex",
+      "iso7tap"
+    ]
+  },
+  {
+    "id": "unf14",
+    "label": "1/4-28 UNF (SAE-LT)",
+    "family": "unf",
+    "standard": "SAE J534 (SAE-LT short taper)",
+    "majorMm": 6.35,
+    "pitchMm": 0.907,
+    "tpi": 28,
+    "hexA": null,
+    "hexB": null,
+    "hexC": null,
+    "L1": null,
+    "LA": null,
+    "tap": "1/4-28 UNF",
+    "die": "1/4-28 UNF",
+    "drillMm": 5.41,
+    "drillNote": "Cutting-tap drill #3 (0.2130 in / 5.41 mm). The SAE-LT nipple is a short taper that seals in a straight 1/4-28 UNF hole, so a standard UNF tap is used for repairs.",
+    "forms": [
+      "A",
+      "B",
+      "C"
+    ],
+    "use": "The standard automotive and North-American industrial grease-fitting thread. Very close to M6 × 1 (6.0 mm, 1 mm pitch vs 6.35 mm, 0.91 mm pitch). Forcing the wrong one strips the hole.",
+    "conflictWith": [
+      "m6x1"
+    ],
+    "sources": [
+      "saeJ534",
+      "unfTap"
+    ]
+  },
+  {
+    "id": "npt18",
+    "label": "1/8-27 NPT",
+    "family": "npt",
+    "standard": "SAE J534 / ASME B1.20.1",
+    "majorMm": 10.287,
+    "pitchMm": null,
+    "tpi": 27,
+    "majorNote": "Nominal 1/8 NPT outside diameter is about 10.3 mm (0.405 in).",
+    "hexA": null,
+    "hexB": null,
+    "hexC": null,
+    "tap": "1/8-27 NPT",
+    "die": "1/8-27 NPT",
+    "drillMm": 8.61,
+    "drillNote": "Letter-R drill (0.339 in / 8.61 mm); 8.7 mm is often used.",
+    "forms": [
+      "A",
+      "B",
+      "C"
+    ],
+    "use": "US pipe-taper grease fittings. 27 TPI and a 60° thread angle — not interchangeable with R 1/8 BSPT (28 TPI, 55°).",
+    "conflictWith": [
+      "r18"
+    ],
+    "sources": [
+      "saeJ534",
+      "nptTap"
+    ]
+  },
+  {
+    "id": "npt14",
+    "label": "1/4-18 NPT",
+    "family": "npt",
+    "standard": "ASME B1.20.1",
+    "majorMm": 13.716,
+    "pitchMm": null,
+    "tpi": 18,
+    "hexA": null,
+    "hexB": null,
+    "hexC": null,
+    "tap": "1/4-18 NPT",
+    "die": "1/4-18 NPT",
+    "drillMm": 11.36,
+    "drillNote": "7/16 in (11.36 mm) is the usual drill (ASME B1.20.1 practice).",
+    "forms": [
+      "A"
+    ],
+    "use": "Larger US pipe-taper grease fittings. Not interchangeable with R 1/4 BSPT (19 TPI, 55°).",
+    "conflictWith": [
+      "r14"
+    ],
+    "sources": [
+      "nptTap",
+      "saeJ534"
+    ]
+  }
+];
+
+  const calc = {
+  "gpSide": 0.005,
+  "gpCentre": 0.002,
+  "initialFillSide": 0.4,
+  "initialFillCentre": 0.2,
+  "lowSpeedFill": [
+    0.7,
+    1.0
+  ],
+  "freeVolumeNote": "For a metallic cage, SKF gives V (cm³) = (π/4) * B * (D² − d²) * 10⁻³ − M / 7.8 * 10⁻³, with B, D, d in mm and M (bearing mass) in kg. For a standard grease, mass in grams ≈ 0.9 × V; for a fluorinated grease, ≈ 2 × V. Non-metallic cages: the formula slightly overestimates V.",
+  "tfCapH": 30000,
+  "tfBaseTempC": 70,
+  "tfHalfStepC": 15,
+  "tfDoubleOnceC": 15,
+  "bearingFactors": [
+    {
+      "id": "dgb",
+      "name": "Deep groove ball",
+      "bf": 1,
+      "ndm": [
+        500000,
+        400000,
+        300000
+      ]
+    },
+    {
+      "id": "acbb",
+      "name": "Angular contact ball",
+      "bf": 1,
+      "ndm": [
+        500000,
+        400000,
+        300000
+      ]
+    },
+    {
+      "id": "sabb",
+      "name": "Self-aligning ball",
+      "bf": 1,
+      "ndm": [
+        500000,
+        400000,
+        300000
+      ]
+    },
+    {
+      "id": "crb-nl",
+      "name": "Cylindrical roller, non-locating",
+      "bf": 1.5,
+      "ndm": [
+        450000,
+        300000,
+        150000
+      ]
+    },
+    {
+      "id": "crb-loc-alt",
+      "name": "Cylindrical roller, locating, no or light alternating axial load",
+      "bf": 2,
+      "ndm": [
+        300000,
+        200000,
+        100000
+      ]
+    },
+    {
+      "id": "crb-loc-ax",
+      "name": "Cylindrical roller, locating, constant light axial load",
+      "bf": 4,
+      "ndm": [
+        200000,
+        120000,
+        60000
+      ]
+    },
+    {
+      "id": "crb-full",
+      "name": "Cylindrical roller, full complement (no cage)",
+      "bf": 4,
+      "ndm": [
+        null,
+        null,
+        20000
+      ],
+      "noExtend": true
+    },
+    {
+      "id": "needle",
+      "name": "Needle roller, with cage",
+      "bf": 3,
+      "ndm": [
+        350000,
+        200000,
+        100000
+      ]
+    },
+    {
+      "id": "taper",
+      "name": "Tapered roller (use T for width)",
+      "bf": 2,
+      "ndm": [
+        350000,
+        300000,
+        200000
+      ],
+      "widthIsT": true
+    },
+    {
+      "id": "srb-213",
+      "name": "Spherical roller, Fa/Fr ≤ e, dm ≤ 800 mm, series 213/222/238/239",
+      "bf": 2,
+      "ndm": [
+        350000,
+        200000,
+        100000
+      ]
+    },
+    {
+      "id": "srb-223",
+      "name": "Spherical roller, Fa/Fr ≤ e, dm ≤ 800 mm, series 223/230/231/232/240/248/249",
+      "bf": 2,
+      "ndm": [
+        250000,
+        150000,
+        80000
+      ]
+    },
+    {
+      "id": "srb-241",
+      "name": "Spherical roller, Fa/Fr ≤ e, dm ≤ 800 mm, series 241",
+      "bf": 2,
+      "ndm": [
+        150000,
+        80000,
+        50000
+      ]
+    },
+    {
+      "id": "thrust",
+      "name": "Thrust bearing (use height H for width; do not extend the interval below 70 °C)",
+      "bf": null,
+      "ndm": null,
+      "useH": true,
+      "noExtend": true,
+      "unverified": "Table 1 in the SKF catalogue continues with further spherical-roller and thrust cases. This first issue only encodes the rows fully read above; for thrust and other spherical-roller cases use the SKF Bearing Calculator or the catalogue diagram."
+    }
+  ],
+  "diagram2": {
+    "note": "Approximate reading of SKF PUB BU/P1 17000 Diagram 2 (tf at 70 °C, good-quality lithium soap mineral grease, rotating inner ring, horizontal shaft, clean conditions). Not a substitute for the printed diagram or the SKF Bearing Calculator. Treat as guidance and cap at 30 000 h.",
+    "unverified": true,
+    "cp15": [
+      [
+        0,
+        32000
+      ],
+      [
+        200000,
+        12500
+      ],
+      [
+        400000,
+        5200
+      ],
+      [
+        600000,
+        1700
+      ],
+      [
+        800000,
+        420
+      ]
+    ],
+    "cp8": [
+      [
+        0,
+        13500
+      ],
+      [
+        200000,
+        5000
+      ],
+      [
+        400000,
+        1750
+      ],
+      [
+        600000,
+        520
+      ],
+      [
+        800000,
+        150
+      ]
+    ],
+    "cp4": [
+      [
+        0,
+        6200
+      ],
+      [
+        200000,
+        2100
+      ],
+      [
+        400000,
+        700
+      ],
+      [
+        600000,
+        220
+      ],
+      [
+        750000,
+        100
+      ]
+    ]
+  }
+};
+
+  const wras = [
+  {
+    "num": "2208589",
+    "holder": "Arctic Hayes Ltd.",
+    "desc": "'Silicone Greases PH041, 665016-TUB, 665016, PHCB041, 665017 & ASG50'. White coloured silicone greases. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "31/08/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "260255025",
+    "holder": "Bedford Pumps Ltd",
+    "desc": "'Royal Purple Barrier Fluid FDA 22 - BBF 3.02'. Clear, uncoloured lubricating oil. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "28/02/2031",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "260855045",
+    "holder": "Bison International",
+    "desc": "'Griffon Blue Gel'. Blue coloured lubricant. Apply as per manufacturer's instructions. No cure required. For use with water up to 23°C.",
+    "exp": "31/08/2031",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2208523",
+    "holder": "BRB International",
+    "desc": "'Silicopaste 312500'. White coloured silicone grease. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "31/08/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2302504",
+    "holder": "Brett Martin Plumbing & Drainage",
+    "desc": "'Brett Martin B9333 & B9444'. Blue coloured lubricant. Apply as per manufacturer's instructions. No cure required. For use with water up to 23°C.",
+    "exp": "29/02/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2302551",
+    "holder": "Brugarolas SA",
+    "desc": "'G. BESLUX BESSIL 6001'. White coloured, opaque silicone grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "29/02/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250855023",
+    "holder": "Brugarolas SA",
+    "desc": "'G. Beslux Bessil EH-3'. White coloured silicone grease. For use with water up to 85°C.",
+    "exp": "31/08/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2208547",
+    "holder": "Carl Bechem GmbH",
+    "desc": "'Berulub FO 34'. White coloured lubricant. For use with water up to 85°C.",
+    "exp": "31/08/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "240455044",
+    "holder": "Carl Bechem GmbH",
+    "desc": "'Berulub FU 5'. White coloured (opaque) lubricant. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "30/04/2029",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "240555018",
+    "holder": "Carl Bechem GmbH",
+    "desc": "'Berulub Sihaf 1'. White coloured lubricant.  Apply as per manufacturer's instructions. No cure required. For use with water up to 85°C.",
+    "exp": "31/05/2029",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250655019",
+    "holder": "Carl Bechem GmbH",
+    "desc": "'Berulub Sihaf 2'. White coloured lubricant. Apply as per manufacturer's instructions. No cure required. For use with water up to 85°C.",
+    "exp": "30/06/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250955038",
+    "holder": "Carl Bechem GmbH",
+    "desc": "'Berulub Sihaf 2-2'. White coloured lubricant. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "30/09/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250455023",
+    "holder": "Carl Bechem GmbH",
+    "desc": "'Berusil CDG 352'. White coloured lubricant. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "30/04/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "251055059",
+    "holder": "Carl Bechem GmbH",
+    "desc": "'Berusil SM 2000'. Clear, liquid lubricant. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "31/10/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2209519",
+    "holder": "Carl Bechem GmbH",
+    "desc": "'Berusoft 30'. White coloured lubricant. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "30/09/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "251255017",
+    "holder": "CHT UK Bridgwater Limited",
+    "desc": "'SG M494'. White coloured (opaque) silicone grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "31/12/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "240755061",
+    "holder": "Compagnia Italiana Lubrificanti Spa",
+    "desc": "'MOLYguard HVG'. Clear silicone lubricant. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "31/07/2029",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250955026",
+    "holder": "Dongguan Baoxing Lubricating Oil Co., Ltd.",
+    "desc": "'BX-455'. White coloured (opaque) Silicone grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "30/09/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2208504",
+    "holder": "DuPont Specialty Products GmbH",
+    "desc": "'Molykote® 111 & Molykote® 7508'. Translucent white silicone greases. For use with water up to 85°C.",
+    "exp": "31/08/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2201513",
+    "holder": "E. Martin & Co. Silicones",
+    "desc": "'PlumbSil & PlumbSil HT'. Colourless silicone greases. Apply as per manufacturer's instructions dated 18th Jan 2022. For use with water up to 65°C.",
+    "exp": "31/01/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2208599",
+    "holder": "Everbuild Building Products Ltd- a Sika Company",
+    "desc": "'Everbuild Plumber's P12 Silicone Grease (Barcode: 5055492703842)'. White coloured silicone grease. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "31/08/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "260355037",
+    "holder": "FAPA S.A.S.",
+    "desc": "'Grasso L. 100 Lubricating Grease'. White coloured grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "31/03/2031",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250655028",
+    "holder": "FAPA S.A.S.",
+    "desc": "'SILICOMPOUND FCA 125'. White coloured lubricant. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "30/06/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2302505",
+    "holder": "FloPlast Limited",
+    "desc": "'FloPlast SG800'. Blue coloured lubricant. Apply as per manufacturer's instructions. No cure required. For use with water up to 23°C.",
+    "exp": "29/02/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250555017",
+    "holder": "Fluortek AB",
+    "desc": "'PTFE grease TP58'. White coloured PTFE grease/lubricant. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "31/05/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250955074",
+    "holder": "Flühs Drehtechnik GmbH",
+    "desc": "'F10 Grease'. White coloured lubricant. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "30/09/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "251055028",
+    "holder": "FUCHS LUBRICANTS GERMANY GmbH.",
+    "desc": "'Cassida Grease MD 2'. White coloured (opaque), silicone grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "31/10/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "240555051",
+    "holder": "Georg Fischer Piping Systems Ltd.",
+    "desc": "'WACKER® AK 350'. Colourless, transparent lubricant. For use with water up to 60°C.",
+    "exp": "31/05/2029",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "260355009",
+    "holder": "Global Lubricants",
+    "desc": "'Silvina Grease'. Off-white coloured (opaque) silicone greases. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "31/03/2031",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2208522",
+    "holder": "Grease Branch, Sinopec Lubricant Co,. Ltd.",
+    "desc": "'Sinopec Drinking Water Pipeline Sealing Lubricant (Product Code: 523478)'. White coloured lubricant. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "31/08/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250255040",
+    "holder": "Grease Branch, Sinopec Lubricant Co,. Ltd.",
+    "desc": "'Sinopec Water Pipeline Joint Lubricant (Si) (product code: 509164)'. Clear, translucent silicone base lubricant. Apply as per manufacturer's instructions. No cure required. For use with water up to 23°C.",
+    "exp": "28/02/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "251155068",
+    "holder": "Guangdong Zhuoyue New Materials Technology Co., Ltd.",
+    "desc": "'PT-100' Grease. White coloured (opaque), non-miscible grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "30/11/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "240955069",
+    "holder": "H.BLOCH a.s.",
+    "desc": "'Bonline LY S 5000'. Colourless, translucent silicone oil. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "30/09/2029",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2309529",
+    "holder": "Hefei Bozhi Sealing Material Co., Ltd.",
+    "desc": "'Pan-Century Water Soluble Lubricating Oil'. Yellow coloured lubricating oil. Apply as per manufacturer's instructions For use with water up to 23°C.",
+    "exp": "30/09/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "240955061",
+    "holder": "Holdwell Components Private Ltd.",
+    "desc": "'HW Lubrex/009'. Amber coloured (translucent) lubricant. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "30/09/2029",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2201534",
+    "holder": "IKV Tribology Ltd.",
+    "desc": "'IKV Tribosil MHL 40'. Clear silicone liquid lubricant. Apply as per manufacturer's technical data sheet. No cure required. For use with water up to 85°C.",
+    "exp": "31/01/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "240855032",
+    "holder": "ITW Rocol",
+    "desc": "'SAPPHIRE Endure Bearing Grease'. White coloured grease. For use with water up to 85°C.",
+    "exp": "31/08/2029",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2208609",
+    "holder": "Kingfisher International Products Ltd",
+    "desc": "'Flomasta Silicone Grease (Product Number 684RM)'. White coloured silicone grease. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "31/08/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2311503",
+    "holder": "Klüber Lubrication München GmbH & Co. KG",
+    "desc": "'Klüberbeta VR 67-17002'. Cream coloured silicone grease intended for use as a lubricant. For use with water up to 85°C.",
+    "exp": "30/11/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "240755063",
+    "holder": "Klüber Lubrication München GmbH & Co. KG",
+    "desc": "'Klüberbeta VR 67-3500'. Cream coloured silicone grease intended for use as a lubricant. For use with water up to 85°C.",
+    "exp": "31/07/2029",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250355002",
+    "holder": "Klüber Lubrication München GmbH & Co. KG",
+    "desc": "'Syntheso LM 220'. White coloured (opaque) lubricant grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "31/03/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250355003",
+    "holder": "Klüber Lubrication München GmbH & Co. KG",
+    "desc": "'UNISILKON L 250 L'. White coloured (opaque) lubricant grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "31/03/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250355004",
+    "holder": "Klüber Lubrication München GmbH & Co. KG",
+    "desc": "'UNISILKON L 641'. White coloured (opaque) lubricant grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "31/03/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250155064",
+    "holder": "Klüber Lubrication München GmbH & Co. KG",
+    "desc": "'UNISILKON TK 002/1000'. Clear lubricant, to be applied as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "31/01/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2311504",
+    "holder": "Klüber Lubrication München GmbH & Co. KG",
+    "desc": "'Unisilkon L200'. White coloured silicone grease intended for use as a lubricant. For use with water up to 85°C.",
+    "exp": "30/11/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250255003",
+    "holder": "Klüber Lubrication München GmbH & Co. KG",
+    "desc": "'Unisilkon TK 002/500'. Colourless lubricating oil. Apply as per manufacturer's data sheet. For use with water up to 60°C.",
+    "exp": "28/02/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2202515",
+    "holder": "Klüber Lubrication München GmbH & Co. KG",
+    "desc": "'Unisilkon M2000'. Clear, colourless silicone lubricant aerosol. For use with water up to 23°C.",
+    "exp": "28/02/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2212507",
+    "holder": "Klüber Lubrication München GmbH & Co. KG",
+    "desc": "'Kluberbeta VR 87-883'.  White coloured silicone grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "31/12/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250755041",
+    "holder": "Kuhbier Lubrication+Packaging GmbH & Co. KG",
+    "desc": "'Neutrex'. White coloured (opaque), water based lubricant. For use with water up to 23°C.",
+    "exp": "31/07/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250755004",
+    "holder": "Loxeal Srl",
+    "desc": "'Loxeal Olio 1000'. Clear, silicone oil based lubricant. For use with water up to 70°C.",
+    "exp": "31/07/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "241055012",
+    "holder": "Lubricant Consult GmbH",
+    "desc": "'Turmsilon GL 320-G'. White coloured silicone grease/lubricant. For use with water up to 85°C.",
+    "exp": "31/10/2029",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2312501",
+    "holder": "MacDermid Enthone Ltd.",
+    "desc": "'Vinoleo SO350'. White coloured (translucent), silicone oil lubricant. For use with water up to 85°C.",
+    "exp": "31/12/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "240555010",
+    "holder": "MacDermid Enthone Ltd.",
+    "desc": "'Vinoleo SS'. Colourless lubricant to be applied in accordance with manufacturer's TDS reference '163460 version 2'. For use with water up to 85°C.",
+    "exp": "31/05/2029",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2307505",
+    "holder": "MacDermid Ltd.",
+    "desc": "'Vinoleo 77/14'. Amber coloured, soap based lubricant. Apply as per manufacturer's instructions. For use with water up to 23°C.",
+    "exp": "31/07/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2306508",
+    "holder": "Macon Research S.R.L.",
+    "desc": "'GPB2, GPB3, GPB4 & GPB6'. White coloured, liquid lubricants. For use with water up to 85°C.",
+    "exp": "30/06/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "260655011",
+    "holder": "MACON RESEARCH S.R.L.",
+    "desc": "'MACONFLUID GP 052'. Colourless liquid oil. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "30/06/2031",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "260955015",
+    "holder": "Metalube Group Ltd.",
+    "desc": "'Arvina SG3'. White coloured (opaque), silicone oil based lubricant. Apply as per manufacturer's technical data sheet. For use with water up to 85°C.",
+    "exp": "30/09/2031",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "260355008",
+    "holder": "New Tech Lubes Ltd",
+    "desc": "'FS Sill Tech '. Off-white coloured (opaque) silicone grease. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "31/03/2031",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "240655034",
+    "holder": "ODSi Lubricant Technology Co.,Ltd",
+    "desc": "'ODSi-PUMP111'. White coloured silicone grease. For use with water up to 85°C.",
+    "exp": "30/06/2029",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "240655035",
+    "holder": "ODSi Lubricant Technology Co.,Ltd",
+    "desc": "'ODSi-PUMP227'. White coloured fluorinated polymer grease. For use with water up to 85°C.",
+    "exp": "30/06/2029",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "251055006",
+    "holder": "Pennwhite Ltd",
+    "desc": "'Greasil 4000'. White coloured silicone grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "31/10/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "260355030",
+    "holder": "Polypipe Limited (Trading as Polypipe Building Products)",
+    "desc": "'SG100'. Off-white coloured (opaque) silicone grease. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "31/03/2031",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2211519",
+    "holder": "Polypipe Limited (trading as Polypipe Building Products)",
+    "desc": "'SG300'. Clear (colourless) silicone spray lubricant. Apply as per manufacturer's datasheet 'issue 1' dated January 2022. For use with water up to 85°C.",
+    "exp": "30/11/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "260355031",
+    "holder": "Polypipe Limited (Trading as Polypipe Building Products)",
+    "desc": "'SIL500'. Off-white coloured (opaque) silicone grease. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "31/03/2031",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2302508",
+    "holder": "Proventus UK Ltd.",
+    "desc": "'Profood High Temp 2'. white coloured (translucent) silicone grease. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "29/02/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2302575",
+    "holder": "Regin Products Limited",
+    "desc": "'REGZ40 & REGZ41'. white coloured (translucent) silicone grease. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "29/02/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2208582",
+    "holder": "ROCOL, A Division of ITW Limited",
+    "desc": "'Sapphire Aqua Sil' (translucent, white coloured) & 'Sapphire Aqua Hi Load' (grey coloured).  Silicone oil based lubricants. Apply as per manufacturer's technical data sheet. For use with water up to 85°C.",
+    "exp": "31/08/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "260355001",
+    "holder": "Rutpen Ltd.",
+    "desc": "'RP380s & RP361'. Off-white coloured (opaque) silicone greases. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "31/03/2031",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2302567",
+    "holder": "Saint-Gobain PAM Canalisation",
+    "desc": "'BLUPAM'. Blue coloured lubricant. Apply as per manufacturer's instructions. No cure required. For use with water up to 23°C.",
+    "exp": "29/02/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2211516",
+    "holder": "Sanglier Ltd",
+    "desc": "'Sanglier SIlicone Spray (1-1)'. Clear (colourless) silicone spray lubricant. Apply as per manufacturer's TDS 'issue 1' dated 28/01/2022. For use with water up to 85°C.",
+    "exp": "30/11/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2302574",
+    "holder": "Sealants International Ltd.",
+    "desc": "'Silicone Grease WA'. white coloured (translucent) silicone grease. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "29/02/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "241055045",
+    "holder": "SHENZHEN EUBO NEW MATERIAL TECHNOLOGY CO.,LTD",
+    "desc": "'T100M'. White coloured (translucent) grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "31/10/2029",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2212566",
+    "holder": "Shenzhen Runwanxin Lubricating Material Co., Ltd.",
+    "desc": "'SYL-8668'. White coloured (opaque) grease. For use with water up to 70°C.",
+    "exp": "31/12/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2311508",
+    "holder": "Shenzhen Sunyouhe Lubricate Material Co.,Ltd",
+    "desc": "'SYH-PH215'. White coloured grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "30/11/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250755020",
+    "holder": "Specialty Electronic Materials Switzerland GmbH.",
+    "desc": "'Molykote® G-5511'. White coloured (opaque), silicone based grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "31/07/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2307544",
+    "holder": "STL Trading Company t/a ProSolve",
+    "desc": "'ProSolve Pipe Jointing Lubricant'. Amber coloured, soap based lubricant. Apply as per manufacturer's instructions. For use with water up to 23°C.",
+    "exp": "31/07/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2208500",
+    "holder": "Superior Seals Ltd.",
+    "desc": "'S350 Silicone Fluid'. Colourless (transparent) silicone lubricant. Apply as per manufacturer's instructions for use 'LDAP-009', issue 1 dated May 2021. For use with water up to 85°C.",
+    "exp": "31/08/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "241255074",
+    "holder": "Tecnolubeseal S.p.A",
+    "desc": "'7740 WPG'. White coloured, silicone based lubricant. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "31/12/2029",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2209552",
+    "holder": "Tecnolubeseal S.p.A",
+    "desc": "'Carbonfluortec 9720'. White coloured (opaque) lubricant. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "30/09/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "260355068",
+    "holder": "The Highbourne Group, City Plumbing Supplies",
+    "desc": "'665017/CPS' & '304763 - Tradesave'. Off-white coloured (opaque) silicone greases. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "31/03/2031",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2203503",
+    "holder": "Thomas Grozier and Son Pty. Ltd.",
+    "desc": "'BK Standard Lubricant'. Clear (colourless), translucent, soap based lubricant paste. For use with water up to 60°C.",
+    "exp": "31/03/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2302561",
+    "holder": "Tygris Ltd.",
+    "desc": "'PROTEAN Silicone Paste'. white coloured (translucent) silicone grease. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "29/02/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2206514",
+    "holder": "Unipak A/S",
+    "desc": "'Glidex Silicone Paste'. White coloured lubricant. For use with water up to 60°C.",
+    "exp": "30/06/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2206513",
+    "holder": "Unipak A/S",
+    "desc": "'Glidex Tap Lubricant'. White coloured silicone lubricant. For use with water up to 60°C.",
+    "exp": "30/06/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2302571",
+    "holder": "Unipak A/S",
+    "desc": "'Unipak Glidex Blue Gel'. Blue coloured lubricant. Apply as per manufacturer's instructions. No cure required. For use with water up to 23°C.",
+    "exp": "29/02/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2308516",
+    "holder": "Vanzon (Sino Hong Kong) Co. Ltd.",
+    "desc": "'Rubber Lub-A3'. Orange/amber coloured lubricant. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "31/08/2028",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2211549",
+    "holder": "Victaulic Europe BV",
+    "desc": "'Victaulic Lubricant'. Beige coloured lubricant. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+    "exp": "30/11/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "250755061",
+    "holder": "VIP Polymers Ltd.",
+    "desc": "'VPL500T/VPL500B VIP Seal Lubricant'. White coloured (opaque), water based lubricant. For use with water up to 23°C.",
+    "exp": "31/07/2030",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "2208590",
+    "holder": "Wolseley UK Ltd.",
+    "desc": "'F15220 Center Silicone Lubricant'. White coloured silicone grease. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+    "exp": "31/08/2027",
+    "sec": "5160 Lubricants"
+  },
+  {
+    "num": "251055009",
+    "holder": "Xinxing Ductile Iron pipes Co., Ltd.",
+    "desc": "'SH Special Seal grease'. Opaque, white coloured silicone grease. Apply as per manufacturer's instructions. No cure required. For use with water up to 65°C.",
+    "exp": "31/10/2030",
+    "sec": "5160 Lubricants"
+  }
+];
+
+  const wrasRead = "28 Nov 2026";
+  const nsfRead = "28 Nov 2026, 00:15 Eastern Time";
+
+  return { sources, terms, isoVg, agma, saeGear, saeIsoApprox, nlgi, din51502temp,
+    thickeners, compatIds, compat, products, machines, fittingTypes, threads, calc,
+    wras, wrasRead, nsfRead };
+})();
+
+if (typeof module !== "undefined") module.exports = { LUBE_DATA };

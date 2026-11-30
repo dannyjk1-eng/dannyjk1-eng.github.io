@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lubricants Reference</title>
+<meta name="theme-color" content="#0b5cad">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lube Ref">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<!--
+  Lubricants Reference — index.html
+  ---------------------------------------------------------------
+  The screen only. Data: lube-data.js (LUBE_DATA).
+  Logic: lube-logic.js (LubeLogic). Drawings: lube-drawing.js (LubeDrawing).
+  Everything is scoped under .lr-app / lr- ids so it can share a page later.
+-->
+<style>
+  .lr-app {
+    --bg: #f3f5f8; --card: #fff; --ink: #1d2733; --muted: #5d6b7a; --line: #dde3ea;
+    --brand: #0b5cad; --good: #1a8a4a; --close: #c98a00; --bad: #c0392b; --flag: #a05a00;
+    --wras: #0b5cad; --h1: #6b3fa0;
+  }
+  .lr-app, .lr-app * { box-sizing: border-box; }
+  .lr-app [hidden] { display: none !important; }
+  body.lr-app { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  .lr-app header { background: var(--brand); color: #fff; padding: 14px 16px; }
+  .lr-app header h1 { margin: 0; font-size: 1.3rem; }
+  .lr-app header p { margin: 2px 0 0; opacity: .85; font-size: .9rem; }
+  .lr-app .lr-bar, .lr-app .lr-modes { max-width: 1100px; margin: 12px auto 0; padding: 0 12px; }
+  .lr-app .lr-main { max-width: 1100px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+  .lr-app .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .lr-app h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .lr-app h3 { font-size: .95rem; margin: 12px 0 6px; }
+  .lr-app .field { margin-bottom: 10px; }
+  .lr-app .field label { display: block; font-weight: 600; font-size: .9rem; }
+  .lr-app .field .hint { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .lr-app .field input, .lr-app .field select, .lr-app .field textarea {
+    width: 100%; padding: 9px 10px; font-size: 1rem; border: 1px solid #b9c3cf; border-radius: 7px; background: #fff;
+  }
+  .lr-app .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .lr-app .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  @media (max-width: 640px) { .lr-app .row3 { grid-template-columns: 1fr 1fr; } }
+  .lr-app .seg { display: flex; flex-wrap: wrap; border: 1px solid #b9c3cf; border-radius: 7px; overflow: hidden; background: #fff; }
+  .lr-app .seg button { flex: 1 1 auto; padding: 8px 10px; border: 0; border-right: 1px solid #b9c3cf; background: #fff; font-size: .86rem; cursor: pointer; color: var(--ink); font-weight: 600; }
+  .lr-app .seg button:last-child { border-right: 0; }
+  .lr-app .seg button.on { background: var(--brand); color: #fff; }
+  .lr-app .toggle { display: flex; align-items: flex-start; gap: 10px; background: #eef5fb; border: 1px solid #c5d8ea; border-radius: 10px; padding: 10px 12px; }
+  .lr-app .toggle input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+  .lr-app .toggle strong { display: block; }
+  .lr-app .toggle .hint { color: var(--muted); font-size: .8rem; margin-top: 2px; }
+  .lr-app .badge { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .02em; padding: 2px 6px; border-radius: 999px; margin: 0 4px 4px 0; vertical-align: middle; }
+  .lr-app .badge-wras { background: #d9e8f7; color: var(--wras); }
+  .lr-app .badge-h1 { background: #ede4f7; color: var(--h1); }
+  .lr-app .badge-food { background: #f3e6c8; color: var(--flag); }
+  .lr-app .badge-warn { background: #f8e6d4; color: var(--flag); }
+  .lr-app .ok { color: var(--good); font-weight: 700; }
+  .lr-app .no { color: var(--bad); font-weight: 700; }
+  .lr-app .maybe { color: var(--close); font-weight: 700; }
+  .lr-app table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  .lr-app th, .lr-app td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .lr-app th { font-size: .78rem; color: var(--muted); font-weight: 700; }
+  .lr-app .prod { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
+  .lr-app .prod h3 { margin: 0 0 4px; }
+  .lr-app .muted, .lr-app .note { color: var(--muted); font-size: .85rem; }
+  .lr-app .warn { background: #fff6e8; border: 1px solid #ead2a8; border-radius: 8px; padding: 8px 10px; font-size: .85rem; margin: 8px 0; }
+  .lr-app .draw { width: 180px; max-width: 100%; margin: 0 auto; }
+  .lr-app .draw-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+  .lr-app footer { max-width: 1100px; margin: 0 auto; padding: 8px 14px 30px; font-size: .78rem; color: var(--muted); }
+  .lr-app ul.plain { margin: 6px 0; padding-left: 18px; }
+  .lr-app .src { font-size: .75rem; color: var(--muted); }
+  .lr-app .src a { color: var(--brand); }
+  .lr-app .compat { width: 100%; font-size: .72rem; border-collapse: collapse; }
+  .lr-app .compat th, .lr-app .compat td { border: 1px solid var(--line); padding: 3px 4px; text-align: center; }
+  .lr-app .compat th { writing-mode: horizontal-tb; font-weight: 600; }
+  .lr-app .c-yes { background: #d7eedd; color: #146334; font-weight: 700; }
+  .lr-app .c-no { background: #f7d4d0; color: #8e1e16; font-weight: 700; }
+  .lr-app .c-test { background: #f7ebc8; color: #7a5a00; font-weight: 700; }
+  .lr-app .empty { color: var(--muted); font-style: italic; }
+</style>
+</head>
+<body class="lr-app">
+<header>
+  <h1>Lubricants Reference</h1>
+  <p>Oils, greases and fittings for the field — UK plant, with WRAS and food-grade flags.</p>
+</header>
+
+<div class="lr-bar">
+  <label class="toggle">
+    <input type="checkbox" id="lr-wrasFood">
+    <span>
+      <strong>WRAS / food-grade only</strong>
+      <span class="hint">Hides ordinary industrial oils and greases. What’s left is either WRAS-approved for drinking-water contact, or NSF H1 for incidental food contact — these are not the same thing. Badges show which.</span>
+    </span>
+  </label>
+</div>
+
+<nav class="lr-modes">
+  <div class="seg" id="lr-modeSeg">
+    <button type="button" data-mode="machine" class="on">⚙️ Machine</button>
+    <button type="button" data-mode="decode">🔤 Decode</button>
+    <button type="button" data-mode="charts">📊 Charts</button>
+    <button type="button" data-mode="calc">🧮 Calculator</button>
+    <button type="button" data-mode="fittings">🔩 Fittings</button>
+    <button type="button" data-mode="catalogue">📖 Catalogue</button>
+    <button type="button" data-mode="wras">🚰 WRAS list</button>
+  </div>
+</nav>
+
+<main class="lr-main" id="lr-main"></main>
+
+<footer>
+  For guidance only. Follow the equipment maker’s lubrication schedule and the current product data sheet before you fill, top up or change a lubricant.
+  A WRAS approval is not an NSF H1 registration, and neither is a Regulation 31 approval. Listings expire — check the live
+  <a href="https://www.wrasapprovals.co.uk/approvals-directory/">WRAS directory</a> and
+  <a href="https://info.nsf.org/USDA/Listings.asp">NSF White Book</a> before use on potable water or food plant.
+  Typical physical characteristics are taken from the cited data sheets and are not guarantees.
+  Interval hours are an approximate reading of SKF Diagram 2, not a substitute for the SKF Bearing Calculator.
+</footer>
+
+<script src="lube-data.js"></script>
+<script src="lube-logic.js"></script>
+<script src="lube-drawing.js"></script>
+<script>
+const LubeUI = (() => {
+  const L = LubeLogic;
+  const D = L.D;
+  const main = document.getElementById('lr-main');
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+  const state = {
+    mode: localStorage.getItem('lubeRef.mode') || 'machine',
+    wrasFood: localStorage.getItem('lubeRef.wrasFood') === '1',
+    machine: localStorage.getItem('lubeRef.machine') || 'bearings',
+    decode: '',
+    catQ: '',
+    wrasQ: '',
+    fitQ: '',
+    fitType: 'hyd-a',
+    thickA: 'lithium',
+    thickB: 'lithiumComplex',
+  };
+
+  function save() {
+    localStorage.setItem('lubeRef.mode', state.mode);
+    localStorage.setItem('lubeRef.wrasFood', state.wrasFood ? '1' : '0');
+    localStorage.setItem('lubeRef.machine', state.machine);
+  }
+
+  function srcLinks(ids) {
+    return (ids || []).map((id) => {
+      const s = D.sources[id];
+      if (!s) return esc(id);
+      if (s.url) return '<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title)+'</a>';
+      return esc(s.title);
+    }).join('; ');
+  }
+
+  function badgeHtml(p) {
+    return L.badges(p).map((b) => {
+      const cls = b.kind === 'wras' ? 'badge-wras' : b.kind === 'h1' ? 'badge-h1' : 'badge-food';
+      let t = esc(b.label);
+      if (b.exp) t += ' (exp. ' + esc(b.exp) + ')';
+      if (b.water) t += ' ≤' + b.water + ' °C water';
+      return '<span class="badge '+cls+'">'+t+'</span>';
+    }).join(' ');
+  }
+
+  function productCard(p, compact) {
+    const bits = [];
+    if (p.din && p.din.length) bits.push(p.din.join(', '));
+    if (p.isoVg) bits.push('ISO VG ' + p.isoVg);
+    if (p.nlgi) bits.push('NLGI ' + p.nlgi);
+    if (p.thickener && L.THICK[p.thickener]) bits.push(L.THICK[p.thickener].name);
+    else if (p.baseOil) bits.push(p.baseOil);
+    const typ = [];
+    if (p.vis40 != null) typ.push('typ. ' + p.vis40 + ' cSt at 40 °C' + (p.vis100 != null ? ', ' + p.vis100 + ' at 100 °C' : ''));
+    if (p.vi != null) typ.push('VI ' + (p.viNote ? esc(p.viNote) : p.vi));
+    if (p.pourC != null) typ.push('pour ' + p.pourC + ' °C');
+    if (p.dropPointC != null) typ.push('dropping point ' + (p.dropPointNote ? '≥' + p.dropPointC + ' °C' : p.dropPointC + ' °C'));
+    if (p.tempMin != null || p.tempMax != null) typ.push('operating ' + (p.tempMin != null ? p.tempMin : '?') + ' to ' + (p.tempMax != null ? p.tempMax : '?') + ' °C');
+    return '<article class="prod" data-id="'+esc(p.id)+'">' +
+      '<h3>'+esc(p.brand)+' '+esc(p.name)+' '+badgeHtml(p)+'</h3>' +
+      (bits.length ? '<div class="note">'+esc(bits.join(' · '))+'</div>' : '') +
+      (p.use && !compact ? '<p style="margin:6px 0 0">'+esc(p.use)+'</p>' : '') +
+      (typ.length && !compact ? '<p class="note" style="margin:6px 0 0">'+esc(typ.join(' · '))+'</p>' : '') +
+      (p.nsfNote && !compact ? '<p class="warn">'+esc(p.nsfNote)+'</p>' : '') +
+      (!compact ? '<p class="src">'+srcLinks(p.sources)+'</p>' : '') +
+    '</article>';
+  }
+
+  /* ----- views ----- */
+  function viewMachine() {
+    const m = L.MACHINES[state.machine] || D.machines[0];
+    const opts = D.machines.map((x) => {
+      const last = D.machines.findIndex((y) => y.group === x.group && D.machines.filter((z) => z.group === x.group).pop() === x);
+      return '<option value="'+esc(x.id)+'"'+(x.id===m.id?' selected':'')+'>'+esc(x.group)+' — '+esc(x.name)+'</option>';
+    }).join('');
+    const prods = L.productsForMachine(m, { wrasFood: state.wrasFood });
+    const hiddenNote = state.wrasFood && (m.products || []).length
+      ? '<p class="warn">Ordinary industrial products for this machine are hidden by the WRAS / food-grade filter. Turn the filter off to see CLP, HLP and standard EP greases.</p>'
+      : '';
+    return '<section class="card"><h2>What are you lubricating?</h2>' +
+      '<div class="field"><label for="lr-machine">Machine type</label>' +
+      '<select id="lr-machine">'+opts+'</select></div>' +
+      '<p>'+esc(m.blurb)+'</p>' +
+      '<h3>Typical specification</h3><ul class="plain">'+m.typical.map((t)=>'<li>'+esc(t)+'</li>').join('')+'</ul>' +
+      hiddenNote +
+      '<h3>'+(state.wrasFood ? 'WRAS-approved or NSF H1 products' : 'Common UK products')+'</h3>' +
+      (prods.length ? prods.map((p)=>productCard(p)).join('') : '<p class="empty">No listed product in this first issue matches the current filter. Use the typical specification and confirm against the maker’s data sheet.</p>') +
+      (m.notes && m.notes.length ? '<h3>Notes</h3><ul class="plain">'+m.notes.map((t)=>'<li>'+esc(t)+'</li>').join('')+'</ul>' : '') +
+      '<p class="src">'+srcLinks(m.sources)+'</p>' +
+    '</section>';
+  }
+
+  function viewDecode() {
+    const r = L.decode(state.decode);
+    const hits = r.hits.map((h) => '<div class="prod"><h3>'+esc(h.title)+'</h3><p style="margin:4px 0 0">'+esc(h.detail)+'</p>' +
+      (h.term ? '<p class="note">'+esc(h.term.text)+'</p>' : '') +
+      (h.term ? '<p class="src">'+srcLinks(h.term.sources)+'</p>' : '') + '</div>').join('');
+    const related = (r.related || []).filter((p) => !state.wrasFood || L.isWrasOrFood(p));
+    return '<section class="card"><h2>Decode a specification</h2>' +
+      '<div class="field"><label for="lr-decode">Type a code — e.g. CLP 220, HLP 46, KP2K-20, NLGI 2, EP2, ISO VG 68, AGMA 5 EP, SAE 90, NSF H1</label>' +
+      '<input id="lr-decode" type="search" value="'+esc(state.decode)+'" placeholder="CLP 220" autocomplete="off"></div>' +
+      (state.decode && !r.hits.length ? '<p class="empty">Nothing recognised in that text. Try a grade such as CLP 220 or HLP 46.</p>' : hits) +
+      (related.length ? '<h3>Matching ISO VG products</h3>'+related.map((p)=>productCard(p,true)).join('') : '') +
+    '</section>';
+  }
+
+  function viewCharts() {
+    const rows = D.isoVg.map((g) => {
+      const ag = L.agmaForIso(g.vg).map((a) => 'AGMA ' + a.number + (a.ep ? ' / ' + a.ep : '')).join(', ') || '—';
+      const sae = L.saeForIso(g.vg).map((a) => 'SAE ' + a.sae).join(', ') || '—';
+      return '<tr><td>ISO VG '+g.vg+'</td><td>'+g.mid+'</td><td>'+g.min+'–'+g.max+'</td><td>'+esc(ag)+'</td><td>'+esc(sae)+'</td></tr>';
+    }).join('');
+    const saeRows = D.saeGear.map((s) => {
+      const vis = s.vis100Max != null ? s.vis100Min + '–' + s.vis100Max : '≥ ' + s.vis100Min;
+      const low = s.brookfieldMaxC != null ? s.brookfieldMaxC + ' °C' : '—';
+      return '<tr><td>SAE '+esc(s.grade)+'</td><td>'+esc(vis)+'</td><td>'+low+'</td><td>'+(s.unverified ? '⚠ '+esc(s.unverified) : '')+'</td></tr>';
+    }).join('');
+    const thickOpts = (sel) => D.thickeners.map((t) => '<option value="'+t.id+'"'+(t.id===sel?' selected':'')+'>'+esc(t.name)+'</option>').join('') +
+      '<option value="diurea"'+(sel==='diurea'?' selected':'')+'>Di-urea (SKF LGHP 2 footnote)</option>';
+    const pair = L.compat(state.thickA, state.thickB);
+    const cls = pair.result === '+' ? 'ok' : pair.result === '-' ? 'no' : 'maybe';
+    const head = '<th></th>' + D.thickeners.map((t) => '<th title="'+esc(t.name)+'">'+esc(t.name.replace(' complex',' cpx').replace('Calcium sulphonate','Ca sulf.').replace('Aluminium','Al').replace('Common polyurea','Polyurea').replace('Clay (bentonite)','Clay'))+'</th>').join('');
+    const body = D.compatIds.map((a) => {
+      const name = (L.THICK[a] || {}).name || a;
+      const tds = D.compatIds.map((b) => {
+        const r = D.compat[a][b];
+        const c = r === '+' ? 'c-yes' : r === '-' ? 'c-no' : 'c-test';
+        const lab = r === '+' ? '+' : r === '-' ? '−' : '•';
+        return '<td class="'+c+'">'+lab+'</td>';
+      }).join('');
+      return '<tr><th>'+esc(name)+'</th>'+tds+'</tr>';
+    }).join('');
+    const nlgi = D.nlgi.map((n) => '<tr><td>NLGI '+n.grade+'</td><td>'+n.penMin+'–'+n.penMax+'</td><td>'+esc(n.feel)+'</td><td>'+esc(n.use)+'</td></tr>').join('');
+    return '<section class="card"><h2>Viscosity cross-reference</h2>' +
+      '<p class="note">ISO VG bands are ISO 3448 (cSt at 40 °C). AGMA 9005-D94 numbers map onto those bands; later AGMA editions use ISO VG directly. SAE J306 gear grades are defined at 100 °C (or at a low-temperature pumpability limit), so the SAE column is approximate and depends on viscosity index.</p>' +
+      '<div style="overflow:auto"><table><thead><tr><th>Grade</th><th>Mid</th><th>Band at 40 °C</th><th>AGMA (historical)</th><th>SAE gear (approx.)</th></tr></thead><tbody>'+rows+'</tbody></table></div>' +
+      '<p class="src">'+srcLinks(['iso3448','agma9005','viscCross','saeJ306'])+'</p>' +
+      '<h3>SAE J306 gear-oil grades</h3>' +
+      '<div style="overflow:auto"><table><thead><tr><th>SAE</th><th>cSt at 100 °C</th><th>Max. temp. for 150 000 cP</th><th></th></tr></thead><tbody>'+saeRows+'</tbody></table></div>' +
+    '</section>' +
+    '<section class="card"><h2>Can I mix these greases?</h2>' +
+      '<p class="note">Thickener compatibility from the SKF chart (ASTM D6185 mechanical stability). “Compatible” is not a performance guarantee for the mixture. Remove as much of the old grease as you can and shorten the first intervals. In case of doubt, clean out completely.</p>' +
+      '<div class="row2"><div class="field"><label for="lr-thickA">Grease in the machine now</label><select id="lr-thickA">'+thickOpts(state.thickA)+'</select></div>' +
+      '<div class="field"><label for="lr-thickB">Grease you want to put in</label><select id="lr-thickB">'+thickOpts(state.thickB)+'</select></div></div>' +
+      '<p class="'+cls+'" style="font-size:1.1rem">'+esc(pair.label)+'</p><p>'+esc(pair.note)+'</p>' +
+      '<div style="overflow:auto;margin-top:10px"><table class="compat"><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table></div>' +
+      '<p class="note">+ compatible · • test required · − incompatible. SKF LGHP 2 / LGHQ 2 are di-urea greases, tested by SKF as compatible with lithium and lithium complex — use the di-urea option above, not the common-polyurea row.</p>' +
+      '<p class="src">'+srcLinks(['skfCompat'])+'</p>' +
+    '</section>' +
+    '<section class="card"><h2>NLGI consistency</h2>' +
+      '<div style="overflow:auto"><table><thead><tr><th>Grade</th><th>Worked penetration (0.1 mm)</th><th></th><th>Typical use</th></tr></thead><tbody>'+nlgi+'</tbody></table></div>' +
+      '<p class="src">'+srcLinks(['nlgi'])+'</p></section>';
+  }
+
+  function viewCalc() {
+    return '<section class="card"><h2>Grease quantity</h2>' +
+      '<p class="note">SKF replenishment quantity. From the side of the bearing: Gp = 0.005 × D × B grams. Through a hole in the inner or outer ring: Gp = 0.002 × D × B. For tapered rollers use the total width T; for thrust bearings use the height H. D and B in millimetres.</p>' +
+      '<div class="row3">' +
+      '<div class="field"><label for="lr-qD">Outside diameter D (mm)</label><input id="lr-qD" type="number" inputmode="decimal" min="1" step="0.1" placeholder="52"></div>' +
+      '<div class="field"><label for="lr-qB">Width B / T / H (mm)</label><input id="lr-qB" type="number" inputmode="decimal" min="1" step="0.1" placeholder="15"></div>' +
+      '<div class="field"><label for="lr-qMethod">Relubrication method</label><select id="lr-qMethod"><option value="side">From the side (× 0.005)</option><option value="centre">Through the ring (× 0.002)</option></select></div>' +
+      '</div>' +
+      '<details><summary>Optional: free volume in the bearing</summary>' +
+      '<div class="row2" style="margin-top:8px"><div class="field"><label for="lr-qd">Bore d (mm)</label><input id="lr-qd" type="number" inputmode="decimal" min="0" step="0.1"></div>' +
+      '<div class="field"><label for="lr-qM">Bearing mass M (kg)</label><input id="lr-qM" type="number" inputmode="decimal" min="0" step="0.001"></div></div>' +
+      '<p class="hint">SKF initial fill of the housing is typically 40% of free volume (side) or 20% (through the ring). At very low speed, when protection against contaminants matters, SKF recommends filling 70–100% of the housing.</p></details>' +
+      '<div id="lr-qtyOut" class="prod" style="margin-top:8px" hidden></div>' +
+      '<p class="src">'+srcLinks(['skfQty'])+'</p></section>' +
+      '<section class="card"><h2>Relubrication interval (approximate)</h2>' +
+      '<p class="warn">The base hours are an approximate reading of SKF Diagram 2 (good-quality lithium soap mineral grease, 70 °C, rotating inner ring, horizontal shaft, clean conditions), then adjusted per SKF Table 2. They are not a substitute for the SKF Bearing Calculator or the printed catalogue. Intervals above 30 000 h are capped.</p>' +
+      '<div class="row3">' +
+      '<div class="field"><label for="lr-iN">Speed n (r/min)</label><input id="lr-iN" type="number" inputmode="decimal" min="1" step="1" placeholder="1500"></div>' +
+      '<div class="field"><label for="lr-id">Bore d (mm)</label><input id="lr-id" type="number" inputmode="decimal" min="1" step="0.1" placeholder="25"></div>' +
+      '<div class="field"><label for="lr-iD">Outside diameter D (mm)</label><input id="lr-iD" type="number" inputmode="decimal" min="1" step="0.1" placeholder="52"></div>' +
+      '</div>' +
+      '<div class="field"><label for="lr-iType">Bearing type</label><select id="lr-iType">'+
+        D.calc.bearingFactors.filter((b)=>b.bf!=null).map((b)=>'<option value="'+b.id+'">'+esc(b.name)+' (bf '+b.bf+')</option>').join('') +
+      '</select></div>' +
+      '<div class="row2"><div class="field"><label for="lr-iLoad">Load ratio C/P</label><select id="lr-iLoad"><option value="cp15">Light — C/P ≥ 15</option><option value="cp8">Normal — C/P ≈ 8</option><option value="cp4">Heavy — C/P ≈ 4</option></select></div>' +
+      '<div class="field"><label for="lr-iTemp">Operating temperature (°C)</label><input id="lr-iTemp" type="number" inputmode="decimal" step="1" value="70"></div></div>' +
+      '<label class="toggle" style="margin-bottom:8px"><input type="checkbox" id="lr-iVert"><span>Vertical shaft (halves the interval)</span></label>' +
+      '<label class="toggle" style="margin-bottom:8px"><input type="checkbox" id="lr-iCage"><span>Cylindrical roller with a J / JA / JB / MA / MB / ML / MP / PHA cage (halves the interval)</span></label>' +
+      '<div id="lr-intOut" class="prod" hidden></div>' +
+      '<p class="src">'+srcLinks(['skfInterval'])+'</p></section>';
+  }
+
+  function viewFittings() {
+    const types = D.fittingTypes.map((t) => '<option value="'+t.id+'"'+(t.id===state.fitType?' selected':'')+'>'+esc(t.name)+'</option>').join('');
+    const typ = D.fittingTypes.find((t) => t.id === state.fitType) || D.fittingTypes[0];
+    const threads = L.searchThreads(state.fitQ);
+    const rows = threads.map((t) => {
+      const hex = [t.hexA != null ? 'A '+t.hexA : null, t.hexB != null ? 'B '+t.hexB : null, t.hexC != null ? 'C '+t.hexC : null].filter(Boolean).join(', ');
+      const warn = (t.conflictWith || []).map((id) => {
+        const o = L.THREADS[id]; return o ? o.label : id;
+      }).join(', ');
+      return '<tr><td><strong>'+esc(t.label)+'</strong><div class="note">'+esc(t.standard)+'</div></td>' +
+        '<td>'+esc(t.tap)+'<div class="note">Die: '+esc(t.die)+'</div></td>' +
+        '<td>'+(t.drillMm != null ? t.drillMm + ' mm' : '—')+'<div class="note">'+esc(t.drillNote||'')+'</div></td>' +
+        '<td>'+(hex || '—')+'</td>' +
+        '<td>'+(warn ? '<span class="badge badge-warn">Not '+esc(warn)+'</span>' : '')+'</td></tr>';
+    }).join('');
+    return '<section class="card"><h2>Grease fittings</h2>' +
+      '<div class="field"><label for="lr-fitType">Head type</label><select id="lr-fitType">'+types+'</select>' +
+      '<div class="hint">'+esc(typ.use)+(typ.unverified ? ' ⚠ '+typ.unverified : '')+'</div></div>' +
+      '<div class="draw">'+LubeDrawing.forType(typ.id)+'</div><p class="note" style="text-align:center">'+esc(typ.name)+'. '+(typ.coupler==='hydraulic'?'Standard 4-jaw hydraulic coupler.': typ.coupler==='button'?'Needs a button-head coupler, not a hydraulic one.': typ.coupler==='flush'?'Needs a flush coupler.':'')+'</p>' +
+      '<p class="src">'+srcLinks(typ.sources)+'</p></section>' +
+      '<section class="card"><h2>Threads, taps and dies</h2>' +
+      '<p class="note">You tap the housing (internal thread) and usually buy the nipple ready-made. A die is only needed if you are cutting a male thread. Hydraulic heads all take the same 4-jaw coupler regardless of thread; button-head and flush heads do not.</p>' +
+      '<div class="field"><label for="lr-fitQ">Search a thread (M8, R 1/8, 1/4-28, NPT…)</label>' +
+      '<input id="lr-fitQ" type="search" value="'+esc(state.fitQ)+'" placeholder="M8 × 1" autocomplete="off"></div>' +
+      '<div style="overflow:auto"><table><thead><tr><th>Thread</th><th>Tap / die</th><th>Tap drill</th><th>Hex A/B/C (mm)</th><th>Do not confuse with</th></tr></thead><tbody>'+
+      (rows || '<tr><td colspan="5" class="empty">No threads match.</td></tr>')+'</tbody></table></div>' +
+      '<p class="warn">M6 × 1 and 1/4-28 UNF are very close and will strip if forced. M10 × 1 is close in diameter to R 1/8; use the pitch to tell them apart. R (BSPT, 55°, 28 or 19 TPI) is not interchangeable with NPT (60°, 27 or 18 TPI).</p>' +
+      '<p class="src">'+srcLinks(['din71412','din71412hex','iso7tap','saeJ534','unfTap','nptTap'])+'</p></section>';
+  }
+
+  function viewCatalogue() {
+    const prods = L.filterProducts({ wrasFood: state.wrasFood, q: state.catQ });
+    return '<section class="card"><h2>Product catalogue</h2>' +
+      '<p class="note">UK-available oils and greases whose data sheets or current WRAS / NSF listings were read for this app. Typical figures are from the cited data sheet. A product is flagged WRAS or NSF H1 only when that listing was in the 28 Nov 2026 extracts.</p>' +
+      '<div class="field"><label for="lr-catQ">Search</label>' +
+      '<input id="lr-catQ" type="search" value="'+esc(state.catQ)+'" placeholder="CLP 220, Gadus, Molykote, H1…" autocomplete="off"></div>' +
+      '<p class="note">'+prods.length+' product'+(prods.length===1?'':'s')+(state.wrasFood?' matching the WRAS / food-grade filter':'')+'.</p>' +
+      (prods.length ? prods.map((p)=>productCard(p)).join('') : '<p class="empty">No products match.</p>') +
+    '</section>';
+  }
+
+  function viewWras() {
+    const rows = L.searchWras(state.wrasQ);
+    const body = rows.map((w) => {
+      const dead = L.wrasExpired(w);
+      return '<tr'+(dead ? ' style="opacity:.65"' : '')+'>' +
+        '<td>'+esc(w.num)+(dead ? ' <span class="badge badge-warn">expired</span>' : '')+'</td>' +
+        '<td>'+esc(w.exp)+'</td>' +
+        '<td>'+esc(w.holder)+'</td>' +
+        '<td>'+esc(w.desc)+'</td></tr>';
+    }).join('');
+    return '<section class="card"><h2>WRAS section 5160 — lubricants</h2>' +
+      '<p class="note">All '+D.wras.length+' lubricant approvals copied from the WRAS directory on '+esc(D.wrasRead)+'. This is a snapshot, not the live register. Check the official directory before use; approvals expire. NSF H1 products that are not in this list are not WRAS-approved in this snapshot.</p>' +
+      '<div class="field"><label for="lr-wrasQ">Search by product, holder or approval number</label>' +
+      '<input id="lr-wrasQ" type="search" value="'+esc(state.wrasQ)+'" placeholder="Molykote, Rocol, 2208504…" autocomplete="off"></div>' +
+      '<p class="note">'+rows.length+' listing'+(rows.length===1?'':'s')+'.</p>' +
+      '<div style="overflow:auto"><table><thead><tr><th>Approval</th><th>Expires</th><th>Holder</th><th>Product</th></tr></thead><tbody>'+
+      (body || '<tr><td colspan="4" class="empty">No listings match.</td></tr>')+'</tbody></table></div>' +
+      '<p class="src">'+srcLinks(['wrasDir'])+'</p></section>';
+  }
+
+  const views = { machine: viewMachine, decode: viewDecode, charts: viewCharts, calc: viewCalc, fittings: viewFittings, catalogue: viewCatalogue, wras: viewWras };
+
+  function render() {
+    main.innerHTML = (views[state.mode] || viewMachine)();
+    document.querySelectorAll('#lr-modeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === state.mode));
+    $('lr-wrasFood').checked = state.wrasFood;
+    bind();
+  }
+
+  function qtyRun() {
+    const r = L.greaseQty({ Dmm: $('lr-qD').value, Bmm: $('lr-qB').value, method: $('lr-qMethod').value, dmm: $('lr-qd') && $('lr-qd').value, massKg: $('lr-qM') && $('lr-qM').value });
+    const box = $('lr-qtyOut');
+    if (!box) return;
+    if (!r.ok) { box.hidden = !($('lr-qD').value || $('lr-qB').value); box.innerHTML = r.ok ? '' : '<span class="empty">'+esc(r.error)+'</span>'; return; }
+    box.hidden = false;
+    box.innerHTML = '<h3>Replenish with <span class="ok">'+r.gp+' g</span></h3><p>'+esc(r.formula)+'</p>' +
+      '<p class="note">Typical initial fill of the housing: ' + Math.round(r.fillFrac*100) + '% of free volume for this method.</p>' +
+      (r.freeVolumeCm3 != null ? '<p>Approximate free volume in the bearing (metallic cage): '+r.freeVolumeCm3+' cm³, about '+r.standardGreaseG+' g of a standard grease (× 0.9).</p>' : '');
+  }
+  function intRun() {
+    const r = L.greaseInterval({ n: $('lr-iN').value, d: $('lr-id').value, D: $('lr-iD').value, typeId: $('lr-iType').value, load: $('lr-iLoad').value, tempC: $('lr-iTemp').value, vertical: $('lr-iVert').checked, crbSpecialCage: $('lr-iCage').checked });
+    const box = $('lr-intOut');
+    if (!box) return;
+    if (!r.ok) { box.hidden = !($('lr-iN').value || $('lr-id').value || $('lr-iD').value); box.innerHTML = '<span class="empty">'+esc(r.error)+'</span>'; return; }
+    box.hidden = false;
+    box.innerHTML = '<h3>About <span class="ok">'+r.tf.toLocaleString('en-GB')+' hours</span></h3>' +
+      '<p class="note">dm = '+r.dm+' mm · n × dm = '+r.ndm.toLocaleString('en-GB')+' · n dm bf = '+r.ndmBf.toLocaleString('en-GB')+' · base (70 °C) ≈ '+r.tfBase.toLocaleString('en-GB')+' h · adjustment factor × '+r.factor+'.</p>' +
+      (r.warnings || []).map((w)=>'<p class="warn">'+esc(w)+'</p>').join('') +
+      '<p class="note">'+esc(r.note)+'</p>';
+  }
+
+  function bind() {
+    const msel = $('lr-machine'); if (msel) msel.onchange = () => { state.machine = msel.value; save(); render(); };
+    const dec = $('lr-decode'); if (dec) dec.oninput = () => { state.decode = dec.value; /* live, cheap */ const html = viewDecode(); /* keep focus */ const start = dec.selectionStart; main.innerHTML = html; bind(); const n = $('lr-decode'); if (n) { n.focus(); n.setSelectionRange(start, start); } };
+    const ca = $('lr-thickA'), cb = $('lr-thickB');
+    if (ca) ca.onchange = () => { state.thickA = ca.value; render(); };
+    if (cb) cb.onchange = () => { state.thickB = cb.value; render(); };
+    ['lr-qD','lr-qB','lr-qMethod','lr-qd','lr-qM'].forEach((id) => { const el = $(id); if (el) el.addEventListener('input', qtyRun); if (el) el.addEventListener('change', qtyRun); });
+    ['lr-iN','lr-id','lr-iD','lr-iType','lr-iLoad','lr-iTemp','lr-iVert','lr-iCage'].forEach((id) => { const el = $(id); if (el) el.addEventListener('input', intRun); if (el) el.addEventListener('change', intRun); });
+    const ft = $('lr-fitType'); if (ft) ft.onchange = () => { state.fitType = ft.value; render(); };
+    const fq = $('lr-fitQ'); if (fq) fq.oninput = () => { state.fitQ = fq.value; const start = fq.selectionStart; main.innerHTML = viewFittings(); bind(); const n = $('lr-fitQ'); if (n) { n.focus(); n.setSelectionRange(start, start); } };
+    const cq = $('lr-catQ'); if (cq) cq.oninput = () => { state.catQ = cq.value; const start = cq.selectionStart; main.innerHTML = viewCatalogue(); bind(); const n = $('lr-catQ'); if (n) { n.focus(); n.setSelectionRange(start, start); } };
+    const wq = $('lr-wrasQ'); if (wq) wq.oninput = () => { state.wrasQ = wq.value; const start = wq.selectionStart; main.innerHTML = viewWras(); bind(); const n = $('lr-wrasQ'); if (n) { n.focus(); n.setSelectionRange(start, start); } };
+  }
+
+  document.getElementById('lr-modeSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-mode]'); if (!b) return;
+    state.mode = b.dataset.mode; save(); render();
+  });
+  document.getElementById('lr-wrasFood').addEventListener('change', (e) => {
+    state.wrasFood = e.target.checked; save(); render();
+  });
+
+  render();
+  return { state, render };
+})();
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* not critical */ });
+}
+</script>
+</body>
+</html>
