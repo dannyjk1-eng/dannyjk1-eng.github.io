@@ -4,7 +4,7 @@
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
  * Only touches caches named 'tech-tools-*', and never handles /flange/, /pipes/, /lube/ or /bearings/.
  */
-const CACHE = 'tech-tools-v3';
+const CACHE = 'tech-tools-v4';
 const FILES = [
   './', './index.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png',

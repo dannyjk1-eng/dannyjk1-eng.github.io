@@ -2,7 +2,7 @@
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
  * Only touches caches named 'lube-ref-*' so it never deletes Flange ID or Pipe Ref.
  */
-const CACHE = 'lube-ref-v2';
+const CACHE = 'lube-ref-v3';
 const FILES = [
   './', './index.html', './manifest.json',
   './lube-data.js', './lube-logic.js', './lube-drawing.js',

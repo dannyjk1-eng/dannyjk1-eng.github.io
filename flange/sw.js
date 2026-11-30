@@ -3,7 +3,7 @@
  * below. After that it answers from that saved copy, so no signal is needed.
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
  */
-const CACHE = 'flange-id-v3';
+const CACHE = 'flange-id-v4';
 const FILES = [
   './', './index.html', './manifest.json',
   './flange-data.js', './flange-logic.js', './flange-drawing.js', './flange-browse.js',
