@@ -2,7 +2,7 @@
   "id": "/tools/",
   "name": "Technician Tools",
   "short_name": "Tech Tools",
-  "description": "A home-screen menu for the field reference apps: Flange ID and Pipe Reference.",
+  "description": "A home-screen menu for the field reference apps: Flange ID, Pipe Reference and Lubricants Reference.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

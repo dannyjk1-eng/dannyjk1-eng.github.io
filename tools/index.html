@@ -17,8 +17,9 @@
   ---------------------------------------------------------------
   A plain page with one big card per app. Its manifest and service
   worker are limited to this folder, so they never take over:
-      /flange/   Flange ID        (its own manifest + service worker)
-      /pipes/    Pipe Reference   (its own manifest + service worker)
+      /flange/   Flange ID               (its own manifest + service worker)
+      /pipes/    Pipe Reference          (its own manifest + service worker)
+      /lube/     Lubricants Reference    (its own manifest + service worker)
   The site root (/) redirects here. The root sw.js is only a clean-up
   worker for old Flange ID installs and is not registered by this page.
 -->
@@ -68,12 +69,21 @@
     </div>
   </a>
 
+  <a class="tool" href="../lube/">
+    <img src="icons/lube-192.png" alt="" width="76" height="76">
+    <div>
+      <h2>Lubricants Reference</h2>
+      <p>Oils and greases by machine type, what the specs mean (CLP, HLP, NLGI), a WRAS / food-grade filter, and a catalogue of grease fittings.</p>
+      <span class="go">Open Lubricants Reference →</span>
+    </div>
+  </a>
+
   <div class="card">
     <h3>Put this menu, or an app, on your home screen</h3>
-    <p style="margin:0">Each one installs on its own, so you can have three separate icons:</p>
+    <p style="margin:0">Each one installs on its own, so you can have four separate icons:</p>
     <ol>
       <li><b>This menu (Technician Tools):</b> on Android (Chrome) tap ⋮, then <b>Install app</b>. On iPhone (Safari) tap Share, then <b>Add to Home Screen</b>.</li>
-      <li><b>Flange ID</b> and <b>Pipe Reference:</b> open the app first, then install it from there the same way.</li>
+      <li><b>Flange ID</b>, <b>Pipe Reference</b> and <b>Lubricants Reference:</b> open the app first, then install it from there the same way.</li>
     </ol>
     <p style="margin:8px 0 0">Once a page has been opened online, it works offline.</p>
   </div>
@@ -83,9 +93,9 @@
   For guidance only. Check values against the current standard or the manufacturer's data before ordering parts or working on pressurised plant.
 </footer>
 <script>
-// When this page is running as an installed app, open Flange ID and Pipe
-// Reference in a new window so the phone can hand them to their own icons
-// instead of showing them inside this menu.
+// When this page is running as an installed app, open the apps (Flange ID,
+// Pipe Reference, Lubricants Reference) in a new window so the phone can
+// hand them to their own icons instead of showing them inside this menu.
 if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
   document.querySelectorAll('a.tool').forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
 }
