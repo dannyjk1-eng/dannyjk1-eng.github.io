@@ -138,6 +138,9 @@ const LubeUI = (() => {
     mode: localStorage.getItem('lubeRef.mode') || 'machine',
     wrasFood: localStorage.getItem('lubeRef.wrasFood') === '1',
     machine: localStorage.getItem('lubeRef.machine') || 'bearings',
+    hoursPerDay: (function () { const v = Number(localStorage.getItem('lubeRef.hoursPerDay')); return (v > 0 && v <= 24) ? v : 24; })(),
+    daysPerWeek: (function () { const v = Number(localStorage.getItem('lubeRef.daysPerWeek')); return (v >= 1 && v <= 7) ? v : 7; })(),
+    startISO: L.todayLocalISO(),
     decode: '',
     catQ: '',
     wrasQ: '',
@@ -151,6 +154,8 @@ const LubeUI = (() => {
     localStorage.setItem('lubeRef.mode', state.mode);
     localStorage.setItem('lubeRef.wrasFood', state.wrasFood ? '1' : '0');
     localStorage.setItem('lubeRef.machine', state.machine);
+    localStorage.setItem('lubeRef.hoursPerDay', String(state.hoursPerDay));
+    localStorage.setItem('lubeRef.daysPerWeek', String(state.daysPerWeek));
   }
 
   function srcLinks(ids) {
@@ -184,12 +189,15 @@ const LubeUI = (() => {
     if (p.vi != null) typ.push('VI ' + (p.viNote ? esc(p.viNote) : p.vi));
     if (p.pourC != null) typ.push('pour ' + p.pourC + ' °C');
     if (p.dropPointC != null) typ.push('dropping point ' + (p.dropPointNote ? '≥' + p.dropPointC + ' °C' : p.dropPointC + ' °C'));
-    if (p.tempMin != null || p.tempMax != null) typ.push('operating ' + (p.tempMin != null ? p.tempMin : '?') + ' to ' + (p.tempMax != null ? p.tempMax : '?') + ' °C');
+    if (p.tempMin != null && p.tempMax != null) typ.push('operating ' + p.tempMin + ' to ' + p.tempMax + ' °C');
+    else if (p.tempMax != null) typ.push('up to ' + p.tempMax + ' °C');
+    else if (p.tempMin != null) typ.push('down to ' + p.tempMin + ' °C');
     return '<article class="prod" data-id="'+esc(p.id)+'">' +
       '<h3>'+esc(p.brand)+' '+esc(p.name)+' '+badgeHtml(p)+'</h3>' +
       (bits.length ? '<div class="note">'+esc(bits.join(' · '))+'</div>' : '') +
       (p.use && !compact ? '<p style="margin:6px 0 0">'+esc(p.use)+'</p>' : '') +
       (typ.length && !compact ? '<p class="note" style="margin:6px 0 0">'+esc(typ.join(' · '))+'</p>' : '') +
+      (p.unverified && !compact ? '<p class="warn">⚠ '+esc(p.unverified)+'</p>' : '') +
       (p.nsfNote && !compact ? '<p class="warn">'+esc(p.nsfNote)+'</p>' : '') +
       (!compact ? '<p class="src">'+srcLinks(p.sources)+'</p>' : '') +
     '</article>';
@@ -309,6 +317,16 @@ const LubeUI = (() => {
       '<div class="field"><label for="lr-iTemp">Operating temperature (°C)</label><input id="lr-iTemp" type="number" inputmode="decimal" step="1" value="70"></div></div>' +
       '<label class="toggle" style="margin-bottom:8px"><input type="checkbox" id="lr-iVert"><span>Vertical shaft (halves the interval)</span></label>' +
       '<label class="toggle" style="margin-bottom:8px"><input type="checkbox" id="lr-iCage"><span>Cylindrical roller with a J / JA / JB / MA / MB / ML / MP / PHA cage (halves the interval)</span></label>' +
+      '<h3>Running pattern and next due date</h3>' +
+      '<p class="note">The interval is in running hours. Convert it using how the machine actually runs: 24 h/day and 7 days/week is continuous. An 8 hour, 5 day week takes longer to clock up the same hours. The due date is approximate.</p>' +
+      '<div class="row3">' +
+      '<div class="field"><label for="lr-iHpd">Hours per day</label><input id="lr-iHpd" type="number" inputmode="decimal" min="0.5" max="24" step="0.5" value="'+esc(String(state.hoursPerDay))+'"></div>' +
+      '<div class="field"><label for="lr-iDpw">Days per week</label><select id="lr-iDpw">' +
+        [5,6,7].map((n) => '<option value="'+n+'"'+(Number(state.daysPerWeek)===n?' selected':'')+'>'+n+(n===7?' (every day)':n===5?' (weekdays)':'')+'</option>').join('') +
+        [1,2,3,4].map((n) => '<option value="'+n+'"'+(Number(state.daysPerWeek)===n?' selected':'')+'>'+n+'</option>').join('') +
+      '</select></div>' +
+      '<div class="field"><label for="lr-iStart">Start date</label><input id="lr-iStart" type="date" value="'+esc(state.startISO || L.todayLocalISO())+'"></div>' +
+      '</div>' +
       '<div id="lr-intOut" class="prod" hidden></div>' +
       '<p class="src">'+srcLinks(['skfInterval'])+'</p></section>';
   }
@@ -394,12 +412,20 @@ const LubeUI = (() => {
       (r.freeVolumeCm3 != null ? '<p>Approximate free volume in the bearing (metallic cage): '+r.freeVolumeCm3+' cm³, about '+r.standardGreaseG+' g of a standard grease (× 0.9).</p>' : '');
   }
   function intRun() {
+    const hpdEl = $('lr-iHpd'), dpwEl = $('lr-iDpw'), startEl = $('lr-iStart');
+    if (hpdEl) { const v = Number(hpdEl.value); if (v > 0 && v <= 24) state.hoursPerDay = v; }
+    if (dpwEl) { const v = Number(dpwEl.value); if (v >= 1 && v <= 7) state.daysPerWeek = v; }
+    if (startEl && startEl.value) state.startISO = startEl.value;
+    save();
     const r = L.greaseInterval({ n: $('lr-iN').value, d: $('lr-id').value, D: $('lr-iD').value, typeId: $('lr-iType').value, load: $('lr-iLoad').value, tempC: $('lr-iTemp').value, vertical: $('lr-iVert').checked, crbSpecialCage: $('lr-iCage').checked });
     const box = $('lr-intOut');
     if (!box) return;
     if (!r.ok) { box.hidden = !($('lr-iN').value || $('lr-id').value || $('lr-iD').value); box.innerHTML = '<span class="empty">'+esc(r.error)+'</span>'; return; }
+    const sch = L.intervalSchedule(r.tf, { hoursPerDay: state.hoursPerDay, daysPerWeek: state.daysPerWeek, startISO: state.startISO || L.todayLocalISO() });
     box.hidden = false;
     box.innerHTML = '<h3>About <span class="ok">'+r.tf.toLocaleString('en-GB')+' hours</span></h3>' +
+      (sch.ok ? '<p><b>'+esc(sch.approx)+'</b> — approximate, at '+sch.hoursPerDay+' h/day, '+sch.daysPerWeek+' days/week.</p>' : '<p class="warn">'+esc(sch.error)+'</p>') +
+      (sch.ok && sch.dueUk ? '<p>Next re-grease due: <span class="ok">'+esc(sch.dueUk)+'</span>, from '+esc(sch.startISO)+'.</p>' : '') +
       '<p class="note">dm = '+r.dm+' mm · n × dm = '+r.ndm.toLocaleString('en-GB')+' · n dm bf = '+r.ndmBf.toLocaleString('en-GB')+' · base (70 °C) ≈ '+r.tfBase.toLocaleString('en-GB')+' h · adjustment factor × '+r.factor+'.</p>' +
       (r.warnings || []).map((w)=>'<p class="warn">'+esc(w)+'</p>').join('') +
       '<p class="note">'+esc(r.note)+'</p>';
@@ -412,7 +438,7 @@ const LubeUI = (() => {
     if (ca) ca.onchange = () => { state.thickA = ca.value; render(); };
     if (cb) cb.onchange = () => { state.thickB = cb.value; render(); };
     ['lr-qD','lr-qB','lr-qMethod','lr-qd','lr-qM'].forEach((id) => { const el = $(id); if (el) el.addEventListener('input', qtyRun); if (el) el.addEventListener('change', qtyRun); });
-    ['lr-iN','lr-id','lr-iD','lr-iType','lr-iLoad','lr-iTemp','lr-iVert','lr-iCage'].forEach((id) => { const el = $(id); if (el) el.addEventListener('input', intRun); if (el) el.addEventListener('change', intRun); });
+    ['lr-iN','lr-id','lr-iD','lr-iType','lr-iLoad','lr-iTemp','lr-iVert','lr-iCage','lr-iHpd','lr-iDpw','lr-iStart'].forEach((id) => { const el = $(id); if (el) el.addEventListener('input', intRun); if (el) el.addEventListener('change', intRun); });
     const ft = $('lr-fitType'); if (ft) ft.onchange = () => { state.fitType = ft.value; render(); };
     const fq = $('lr-fitQ'); if (fq) fq.oninput = () => { state.fitQ = fq.value; const start = fq.selectionStart; main.innerHTML = viewFittings(); bind(); const n = $('lr-fitQ'); if (n) { n.focus(); n.setSelectionRange(start, start); } };
     const cq = $('lr-catQ'); if (cq) cq.oninput = () => { state.catQ = cq.value; const start = cq.selectionStart; main.innerHTML = viewCatalogue(); bind(); const n = $('lr-catQ'); if (n) { n.focus(); n.setSelectionRange(start, start); } };

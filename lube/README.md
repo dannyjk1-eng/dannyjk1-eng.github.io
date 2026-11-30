@@ -5,7 +5,7 @@ Offline phone reference for industrial oils, greases and grease fittings, in the
 Intended path on the Technician Tools site, when published: `dannyjk1-eng.github.io/lube/` (not published in this first issue).
 
 ## What it does
-- **Machine**: pick the plant you are working on (rolling bearings, motor bearings, enclosed gearboxes, worm boxes, screw / vane / piston compressors, general pumps, potable-water pumps and valves, hydraulics, chains, pneumatic tools). Each type explains the usual specification (for example CLP 220 for an industrial gearbox) and lists common UK products that were confirmed from a maker data sheet or a current WRAS / NSF listing.
+- **Machine**: pick the plant you are working on (rolling bearings, motor bearings, enclosed gearboxes, worm boxes, screw / vane / piston compressors, general pumps, potable-water pumps and valves, hydraulics, chains, pneumatic tools). Each type explains the usual specification (for example CLP 220 for an industrial gearbox) and lists common UK products that were confirmed from a maker data sheet or a current WRAS / NSF listing. The re-grease calculator converts the interval hours into approximate days at a running pattern (24 h/day continuous, or hours per day and days per week) and projects a next due date from a start date that defaults to today.
 - **WRAS / food-grade only** toggle (remembered as `lubeRef.wrasFood`): hides ordinary industrial products and leaves only items that are WRAS-approved for drinking-water contact, or NSF H1 for incidental food contact. The two schemes are badged separately and are not treated as the same thing. A product is flagged WRAS only if it is in the section 5160 extract of 28 Nov 2026; it is flagged H1 only if that registration was in the NSF White Book extract of the same date.
 - **Decode**: type CLP 220, HLP 46, HVLP, KP2K-20, NLGI 2, EP2, ISO VG 68, AGMA 5 EP, SAE 90, NSF H1 or WRAS and get a plain-English reading, plus matching products.
 - **Charts**: ISO 3448 viscosity bands, historical AGMA 9005-D94 numbers, an approximate SAE J306 overlap (SAE grades are defined at 100 °C, not 40 °C), the SKF thickener compatibility chart, and NLGI penetration grades.
@@ -27,7 +27,7 @@ Intended path on the Technician Tools site, when published: `dannyjk1-eng.github
 | `lube-logic.js` | Decoder, filters, compatibility, quantity and interval. Global `LubeLogic`. |
 | `lube-drawing.js` | Nipple SVGs. Global `LubeDrawing`. |
 | `index.html` | Screen code. CSS scoped to `.lr-app`, ids `lr-*`, one global `LubeUI`, storage keys `lubeRef.*`. |
-| `sw.js` / `manifest.json` / `icons/` | PWA. The cache is `lube-ref-v1`, and it only touches `lube-ref-*` caches and its own files. |
+| `sw.js` / `manifest.json` / `icons/` | PWA. The cache is `lube-ref-v2`, and it only touches `lube-ref-*` caches and its own files. |
 | `tests.js` | `node tests.js`: data sanity, data-sheet spot checks, decoder, filters, calculators. |
 | `build-standalone.js` | `node build-standalone.js` writes `lubricants-reference-standalone.html`. |
 | `make-icons.py` | Rebuilds the PWA icons. |
@@ -35,8 +35,7 @@ Intended path on the Technician Tools site, when published: `dannyjk1-eng.github
 
 **Changed a file?** Bump `CACHE` in `sw.js`, run `node tests.js`, then `node build-standalone.js`.
 
-## Not in this first issue
-- The app has not been published to GitHub Pages yet, and the Technician Tools hub has not yet been given a card for it.
-- A sister **Bearing Reference** app (identify from measurements, catalogue, drawings) was requested alongside this work and is not in this folder.
-- Some common UK products (Mobilux EP 2, Mobilgrease XHP 222, Castrol Spheerol / LMX, Shell Corena compressor oils, Mobil DTE / Rarus) are not listed yet, because a current data sheet was not read for typ. figures in this issue. The machine pages still state the specification (CLP, HLP, VDL, and so on).
-- Worm, vane-compressor and airline sections explain the rule but have little or no named product, for the same reason.
+## Not in this issue
+- Castrol Spheerol EPL 2 and Shell Gadus XHP 222 / Mobilgrease XHP 222 are still omitted: the only official Spheerol EPL sheets found were dated 2017–2018, and a current XHP 222 data sheet was not read in this issue.
+- Worm-gear and airline sections still have little or no named product, for the same reason.
+- There is no Shell Corena S3 P line; mineral piston oil is Corena S2 P.
