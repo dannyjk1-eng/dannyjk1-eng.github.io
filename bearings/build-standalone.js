@@ -5,7 +5,7 @@
  */
 const fs = require('fs');
 let html = fs.readFileSync('index.html', 'utf8');
-for (const file of ['bearing-data.js', 'bearing-logic.js', 'bearing-drawing.js']) {
+for (const file of ['bearing-data.js', 'bearing-guide.js', 'bearing-logic.js', 'bearing-drawing.js']) {
   const code = fs.readFileSync(file, 'utf8');
   html = html.replace(`<script src="${file}"></script>`, () => `<script>\n${code}\n</script>`);
 }

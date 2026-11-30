@@ -83,6 +83,19 @@
   .br-app .br-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
   .br-app .br-chips button { border: 1px solid var(--brand); background: #fff; color: var(--brand); border-radius: 16px; padding: 6px 12px; font-size: .84rem; cursor: pointer; }
   .br-app .br-chips button.on { background: var(--brand); color: #fff; }
+  .br-app .br-brandbar { margin: 10px 0 0; }
+  .br-app .br-brandbar label { font-weight: 600; font-size: .85rem; display: block; margin-bottom: 4px; }
+  .br-app .br-eq { font-size: .82rem; color: var(--ink); }
+  .br-app .br-eq .miss { color: var(--muted); }
+  .br-app .br-mount h3 { margin-top: 16px; }
+  .br-app .br-mount p { margin: 0 0 8px; }
+  .br-app .br-cite { font-size: .75rem; color: var(--muted); margin: 0 0 10px; }
+  .br-app .br-cite a { color: var(--brand); }
+  .br-app ol.br-mistakes, .br-app ul.br-mountlist { margin: 0 0 8px; padding-left: 1.2em; font-size: .92rem; }
+  .br-app ol.br-mistakes li, .br-app ul.br-mountlist li { margin: 0 0 4px; }
+  @media (max-width: 640px) {
+    .br-app .seg button { font-size: .82rem; padding: 10px 2px; }
+  }
   .br-app .br-tablewrap { max-height: 560px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
   .br-app footer { max-width: 1100px; margin: 0 auto; padding: 8px 14px 28px; font-size: .78rem; color: var(--muted); }
   .br-app footer a, .br-app .note a { color: var(--brand); }
@@ -103,14 +116,20 @@
 <body class="br-app">
 <header>
   <h1>Bearing Reference</h1>
-  <p>Identify a bearing from measurements, browse the catalogue, and look up suffixes, fits and grease quantity.</p>
+  <p>Identify a bearing from measurements, browse the catalogue by maker, and look up suffixes, fits, grease quantity and fitting method.</p>
 </header>
 
 <div class="br-modes">
   <div class="seg" id="br-modes" role="tablist">
     <button type="button" class="on" data-mode="id" id="br-tabId">Identify</button>
     <button type="button" data-mode="cat" id="br-tabCat">Catalogue</button>
+    <button type="button" data-mode="mount" id="br-tabMount">Fitting</button>
     <button type="button" data-mode="ref" id="br-tabRef">Suffixes &amp; fits</button>
+  </div>
+  <div class="br-brandbar" id="br-brandWrap">
+    <label>Maker</label>
+    <div class="br-chips" id="br-brands" role="group" aria-label="Maker filter"></div>
+    <p class="note" id="br-brandHint">All makers. Pick one to see that maker’s designation and only the series it is known to catalogue. Ratings stay SKF unless a figure was read from that maker.</p>
   </div>
 </div>
 
@@ -201,6 +220,10 @@
       </div>
       <div id="br-fitOut"></div>
     </div>
+
+    <div id="br-mountPane" hidden>
+      <div class="br-mount" id="br-mountBody"></div>
+    </div>
   </div>
 
   <div id="br-side" class="br-side">
@@ -217,13 +240,14 @@
 </div>
 
 <footer>
-  <p>Bearing Reference v2. For guidance only. Load ratings and speeds are <b>SKF</b> values from General Catalogue 17000/1 EN (October 2018) unless another maker is named. Boundary dimensions follow ISO 15 and ISO 355. Housing sizes are Asahi (JIS B 1559). Check the current datasheet before ordering or fitting a bearing.</p>
+  <p>Bearing Reference v3. For guidance only. Load ratings and speeds are <b>SKF</b> values from General Catalogue 17000/1 EN (October 2018) unless another maker is named. Other-brand ratings are shown only where they were read from that maker’s catalogue; otherwise the card says “— see maker”. Boundary dimensions follow ISO 15 and ISO 355. Housing sizes are Asahi (JIS B 1559). Check the current datasheet before ordering or fitting a bearing.</p>
   <p>A lubricants app, including WRAS and food-grade grease, is being built alongside this one. The SKF relubrication quantity <i>G</i><sub>p</sub> = 0.005 × <i>D</i> × <i>B</i> grams is already shown on each size.</p>
   <p id="br-srcFoot"></p>
   <p class="br-credit"><a href="../tools/">Built by DJK</a></p>
 </footer>
 
 <script src="bearing-data.js"></script>
+<script src="bearing-guide.js"></script>
 <script src="bearing-logic.js"></script>
 <script src="bearing-drawing.js"></script>
 <script>
@@ -240,6 +264,7 @@ const BearingUI = (() => {
   let unit = "mm";
   let catType = "";
   let selected = null;
+  let brand = "all";
 
   function init() {
     // type dropdowns
@@ -251,6 +276,9 @@ const BearingUI = (() => {
     }
     $("br-catTypes").innerHTML = `<button type="button" data-type="" class="on">All</button>` +
       types.map((t) => `<button type="button" data-type="${t.id}">${t.short}</button>`).join("");
+
+    fillBrandBar();
+    fillMount();
 
     $("br-modes").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-mode]"); if (!b) return;
@@ -267,6 +295,17 @@ const BearingUI = (() => {
     $("br-q").addEventListener("input", refreshId);
     $("br-catQ").addEventListener("input", refreshCat);
     $("br-catSeries").addEventListener("change", refreshCat);
+    $("br-brands").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-brand]"); if (!b) return;
+      brand = b.dataset.brand;
+      store.set("brand", brand);
+      $("br-brands").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+      updateBrandHint();
+      fillCatFilters();
+      if (mode === "id") refreshId();
+      if (mode === "cat") refreshCat();
+      if (selected) openDetail(selected);
+    });
     $("br-catBore").addEventListener("change", refreshCat);
     $("br-catTypes").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-type]"); if (!b) return;
@@ -293,16 +332,25 @@ const BearingUI = (() => {
       unit = "in";
       $("br-unit").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.unit === "in"));
     }
+    const savedBrand = store.get("brand", "all");
+    if (L.brandById(savedBrand)) {
+      brand = savedBrand;
+      $("br-brands").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.brand === brand));
+      updateBrandHint();
+    }
   }
 
   function setMode(m) {
     mode = m;
     $("br-tabId").classList.toggle("on", m === "id");
     $("br-tabCat").classList.toggle("on", m === "cat");
+    $("br-tabMount").classList.toggle("on", m === "mount");
     $("br-tabRef").classList.toggle("on", m === "ref");
     $("br-idPane").hidden = m !== "id";
     $("br-catPane").hidden = m !== "cat";
+    $("br-mountPane").hidden = m !== "mount";
     $("br-refPane").hidden = m !== "ref";
+    $("br-brandWrap").hidden = m === "mount";
     if (m === "id") refreshId();
     if (m === "cat") refreshCat();
     if (m === "ref") refreshRef();
@@ -318,7 +366,7 @@ const BearingUI = (() => {
     }
     const res = L.identify({
       d: $("br-d").value, D: $("br-D").value, B: $("br-B").value,
-      tol: $("br-tol").value, type: $("br-type").value, unit,
+      tol: $("br-tol").value, type: $("br-type").value, unit, brand,
     });
     renderIdentify(res);
   }
@@ -350,6 +398,7 @@ const BearingUI = (() => {
     return `<div class="br-hit${top ? " top" : ""}" data-id="${r.id}">
       <div class="t">${esc(r.desig)} <span class="pill">${esc(typ ? typ.short : r.type)}</span></div>
       <div class="s">${dimsLine(r)}</div>
+      ${brandLine(r)}
       <ul class="why">${why}</ul>
     </div>`;
   }
@@ -369,6 +418,7 @@ const BearingUI = (() => {
         return `<div class="br-hit" data-id="${r.id}">
           <div class="t">${esc(h.variant ? h.variant.desig : r.desig)} <span class="pill">${esc(typ ? typ.short : r.type)}</span></div>
           <div class="s">${dimsLine(r)}</div>
+          ${brandLine(r, h.variant, parsed.input)}
         </div>`;
       }).join("") + (suf ? `<h3>Suffixes on what you typed</h3>${suf}` : "");
     body.querySelectorAll(".br-hit").forEach((el) => {
@@ -377,8 +427,8 @@ const BearingUI = (() => {
   }
 
   function fillCatFilters() {
-    const series = L.seriesList(catType);
-    const bore = L.boreList(catType);
+    const series = L.seriesList(catType, brand);
+    const bore = L.boreList(catType, brand);
     const sEl = $("br-catSeries"), bEl = $("br-catBore");
     const sVal = sEl.value, bVal = bEl.value;
     sEl.innerHTML = `<option value="">All series</option>` + series.map((s) => `<option value="${esc(s.id)}">${esc(s.id)} (${s.n})</option>`).join("");
@@ -388,17 +438,27 @@ const BearingUI = (() => {
   }
 
   function refreshCat() {
-    const rows = L.search($("br-catQ").value, { type: catType, series: $("br-catSeries").value, d: $("br-catBore").value });
-    $("br-catCount").textContent = `${rows.length} size${rows.length === 1 ? "" : "s"}`;
+    const rows = L.search($("br-catQ").value, { type: catType, series: $("br-catSeries").value, d: $("br-catBore").value, brand });
+    const bObj = L.brandById(brand);
+    const brandName = bObj && bObj.id !== "all" ? bObj.short : "";
+    $("br-catCount").textContent = `${rows.length} size${rows.length === 1 ? "" : "s"}` + (brandName ? ` · ${brandName}` : "");
     const shown = rows.slice(0, 200);
+    const cHead = brandName && brandName !== "SKF" ? "C kN (SKF)" : "C kN";
+    const codeHead = brandName ? `${esc(brandName)} code` : "Designation";
     $("br-catTable").innerHTML = `<table class="data"><thead><tr>
-      <th class="l">Designation</th><th class="l">Type</th><th>d</th><th>D</th><th>B</th><th>C kN</th>
-    </tr></thead><tbody>` + shown.map((r) => `<tr data-id="${r.id}">
-      <td class="l">${esc(r.desig)}</td>
+      <th class="l">${codeHead}</th>${brandName ? `<th class="l">ISO / SKF</th>` : ""}<th class="l">Type</th><th>d</th><th>D</th><th>B</th><th>${cHead}</th>
+    </tr></thead><tbody>` + shown.map((r) => {
+      const eq = brandName ? L.brandCode(r, brand, null, $("br-catQ").value) : null;
+      const rate = L.ratingsLabel(r, brand);
+      const code = eq && eq.ok && eq.code ? eq.code : r.desig;
+      return `<tr data-id="${r.id}">
+      <td class="l">${esc(code)}</td>
+      ${brandName ? `<td class="l">${esc(r.desig)}</td>` : ""}
       <td class="l">${esc((L.typeInfo(r.type) || {}).short || r.type)}</td>
       <td>${fmt(r.d)}</td><td>${fmt(r.D)}</td><td>${fmt(r.B ?? r.T)}</td>
-      <td>${r.C != null ? r.C : "—"}</td>
-    </tr>`).join("") + `</tbody></table>` +
+      <td>${rate.show && rate.value != null ? rate.value : rate.label}</td>
+    </tr>`;
+    }).join("") + `</tbody></table>` +
       (rows.length > 200 ? `<p class="note">First 200 of ${rows.length}. Narrow the search or pick a series.</p>` : "");
   }
 
@@ -414,8 +474,11 @@ const BearingUI = (() => {
     const src = L.sourcesFor(rec);
     const vars = (rec.variants || []).map((v) => esc(v.desig)).join(", ");
     const also = (rec.also || []).map((a) => esc(a)).join(", ");
+    const rate = L.ratingsLabel(rec, brand);
     const ratingsNote = rec.C != null
-      ? `Load ratings and speeds are <b>${esc(rec.ratingsMaker || "SKF")}</b> values.`
+      ? (rate.show
+          ? `Load ratings and speeds are <b>${esc(rate.maker || "SKF")}</b> values.`
+          : `Load ratings in this app for this size are <b>SKF</b> figures (${esc(String(rec.C))} kN dynamic). A ${esc((L.brandById(brand)||{}).name || "selected maker")} rating was not read from that maker’s catalogue, so it is shown as <b>— see maker</b>.`)
       : (rec.note || "Dimensions only — load ratings are not quoted for this series.");
     let html = `<p class="s">${esc(typ ? typ.name : rec.type)}${rec.series ? " · series " + esc(String(rec.series)) : ""}</p>
       <p class="note">${esc(typ ? typ.use : "")}</p>
@@ -429,18 +492,19 @@ const BearingUI = (() => {
         ${rec.L != null ? row("Length / flange L", mmIn(rec.L)) : ""}
         ${rec.bolt ? row("Bolts", rec.bolt) : ""}
         ${rec.insert ? row("Takes insert", rec.insert) : ""}
-        ${rec.C != null ? row("Dynamic load C", rec.C + " kN") : ""}
-        ${rec.C0 != null ? row("Static load C0", rec.C0 + " kN") : ""}
-        ${rec.Pu != null ? row("Fatigue load Pu", rec.Pu + " kN") : ""}
+        ${rec.C != null ? row("Dynamic load C", rate.show ? rec.C + " kN (" + esc(rate.maker || "SKF") + ")" : "— see maker") : ""}
+        ${rec.C0 != null ? row("Static load C0", rate.show ? rec.C0 + " kN (" + esc(rate.maker || "SKF") + ")" : "— see maker") : ""}
+        ${rec.Pu != null ? row("Fatigue load Pu", rate.show ? rec.Pu + " kN (" + esc(rate.maker || "SKF") + ")" : "— see maker") : ""}
         ${rec.n_ref != null ? row("SKF reference speed", rec.n_ref.toLocaleString("en-GB") + " r/min") : ""}
         ${rec.n_lim != null ? row("SKF limiting speed", rec.n_lim.toLocaleString("en-GB") + " r/min") : ""}
         ${rec.mass != null ? row("Mass", rec.mass + " kg") : ""}
       </table>
       <p class="flag">${ratingsNote} ${rec.ratingsSource ? "Source: " + esc((L.DATA.sources[rec.ratingsSource] || {}).title || rec.ratingsSource) + "." : ""}</p>`;
+    html += brandEquivalentsBlock(rec, variant);
     if (vars) html += `<h3>SKF variants of this size</h3><p class="note">${vars}</p>`;
     if (also) html += `<h3>Also known as</h3><p class="note">${also}</p>`;
     html += `<h3>Maker seal / shield codes</h3>
-      <p class="note">${esc(L.DATA.makerSeals.note)} A 6205-2RS C3 in NSK is typically 6205DDUC3; in FAG, 6205-2RSRC3; in NTN, 6205LLUC3.</p>`;
+      <p class="note">${esc((L.DATA.brandSuffixTable && L.DATA.brandSuffixTable.note) || L.DATA.makerSeals.note)} Example: a 6205-2RS C3 is typically 6205-2RSH C3 (SKF), 6205-2RSR-C3 (FAG), 6205DDU C3 (NSK), 6205LLU C3 (NTN), 6205-2RS C3 (Timken) or 6205-2NSE C3 (Nachi).</p>`;
     if (grease) html += `<h3>Grease quantity</h3>
       <p>Relubrication quantity <b>${grease.grams} g</b> (${esc(grease.formula)}, D and B in mm).</p>
       <p class="note">${esc(grease.note)}</p>`;
@@ -476,12 +540,15 @@ const BearingUI = (() => {
   function esc(s) { return String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
   function fillRefStatic() {
+    const tbl = L.DATA.brandSuffixTable || L.DATA.makerSeals;
+    const cols = tbl.columns || ["Style", "SKF", "FAG", "NSK", "NTN", "Timken", "Nachi"];
+    const keys = tbl.columns ? ["style", "SKF", "FAG", "NSK", "NTN", "Timken", "Nachi"] : ["style", "SKF", "FAG", "NSK", "NTN", "Timken", "Nachi"];
     $("br-sealTable").innerHTML = `<table class="data"><thead><tr>` +
-      ["Style", "SKF", "FAG", "NSK", "NTN", "Timken", "Nachi"].map((h) => `<th class="l">${h}</th>`).join("") +
-      `</tr></thead><tbody>` + L.DATA.makerSeals.rows.map((r) => `<tr>` +
-        ["style", "SKF", "FAG", "NSK", "NTN", "Timken", "Nachi"].map((k) => `<td class="l">${esc(r[k])}</td>`).join("") +
+      cols.map((h) => `<th class="l">${esc(h)}</th>`).join("") +
+      `</tr></thead><tbody>` + tbl.rows.map((r) => `<tr>` +
+        keys.map((k) => `<td class="l">${esc(r[k])}</td>`).join("") +
       `</tr>`).join("") + `</tbody></table>
-      <p class="note">${esc(L.DATA.makerSeals.note)}</p>`;
+      <p class="note">${esc(tbl.note || L.DATA.makerSeals.note)}</p>`;
     $("br-sufList").innerHTML = L.DATA.suffixes.map((s) =>
       `<div class="br-suf"><b>${esc(s.id)}${s.also && s.also.length ? "  ·  also " + s.also.map(esc).join(", ") : ""}</b>${esc(s.meaning)}</div>`
     ).join("");
@@ -523,6 +590,85 @@ const BearingUI = (() => {
     const sign = (x) => (x > 0 ? "+" : "") + x.toFixed(3);
     out.innerHTML = `<p><b>${esc(cl)}</b> on ${d} mm (range ${devn.over}–${devn.upTo} mm): ${sign(hi)} / ${sign(lo)} mm, i.e. ${fmt(d)} mm is acceptable between <b>${(d + lo).toFixed(3)}</b> and <b>${(d + hi).toFixed(3)}</b> mm.</p>
       <p class="note">${esc(L.DATA.iso286.note)}</p>`;
+  }
+
+  function fillBrandBar() {
+    const list = L.brandList();
+    $("br-brands").innerHTML = list.map((b) =>
+      `<button type="button" data-brand="${esc(b.id)}" class="${b.id === brand ? "on" : ""}">${esc(b.short)}</button>`
+    ).join("");
+    updateBrandHint();
+  }
+
+  function updateBrandHint() {
+    const b = L.brandById(brand);
+    const el = $("br-brandHint");
+    if (!b || b.id === "all") {
+      el.textContent = "All makers. Pick one to see that maker’s designation and only the series it is known to catalogue. Ratings stay SKF unless a figure was read from that maker.";
+      return;
+    }
+    el.textContent = b.name + " — only series this maker is known to catalogue, with that maker’s designation. ISO envelopes (60xx, 62xx, …) are dimensionally interchangeable; ratings stay SKF unless a figure was read from this maker.";
+  }
+
+  function brandLine(r, variant, typed) {
+    if (!brand || brand === "all") {
+      const made = L.brandEquivalents(r, variant, typed).filter((e) => e.ok).slice(0, 6);
+      if (!made.length) return "";
+      const bits = made.map((e) => esc(e.brand.short) + " " + esc(e.code)).join(" · ");
+      return `<div class="br-eq">${bits}</div>`;
+    }
+    const eq = L.brandCode(r, brand, variant, typed);
+    if (!eq) return "";
+    if (eq.ok && eq.code) return `<div class="br-eq"><b>${esc((L.brandById(brand) || {}).short || "")}:</b> ${esc(eq.code)}</div>`;
+    return `<div class="br-eq miss">${esc(eq.note || "Not listed for this maker.")}</div>`;
+  }
+
+  function brandEquivalentsBlock(rec, variant) {
+    const rows = L.brandEquivalents(rec, variant);
+    if (!rows.length) return "";
+    const body = rows.map((e) => {
+      const code = e.ok && e.code ? esc(e.code) : "—";
+      const note = !e.ok ? esc(e.note || "Not listed as made by this maker in this app.") : esc(e.note || "");
+      return `<tr><th>${esc(e.brand.name)}</th><td>${e.ok ? `<b>${code}</b>` : `<span class="note">${code}</span>`}${note ? `<div class="note">${note}</div>` : ""}</td></tr>`;
+    }).join("");
+    const matrix = L.brandStyleMatrix(rec);
+    let extra = "";
+    if (matrix) {
+      extra = `<h3>Suffixes for this size</h3>
+        <p class="note">Same ISO size, each maker’s own seal and clearance code. These are suffix equivalents only.</p>
+        <div class="scroll"><table class="data"><thead><tr><th class="l">Style</th>` +
+        matrix.makers.map((b) => `<th class="l">${esc(b.short)}</th>`).join("") +
+        `</tr></thead><tbody>` +
+        matrix.rows.map((row) => `<tr><td class="l">${esc(row.label)}</td>` +
+          matrix.makers.map((b) => `<td class="l">${esc(row.cells[b.id] || "—")}</td>`).join("") +
+        `</tr>`).join("") + `</tbody></table></div>`;
+    }
+    return `<h3>Brand equivalents</h3>
+      <p class="note">The ISO envelope of a standard metric series is interchangeable. Suffixes below follow each maker’s own table. Execution letters (E, BEP, TVP, …) still differ — check the current sheet before you order. Load ratings: SKF figures are labelled SKF; any other maker is “— see maker” unless a figure was read from that catalogue.</p>
+      <table class="spec">${body}</table>${extra}`;
+  }
+
+  function fillMount() {
+    const G = L.DATA.fitting;
+    if (!G) { $("br-mountBody").innerHTML = "<p class='empty'>Fitting guide not loaded.</p>"; return; }
+    const srcOf = (keys) => {
+      const srcs = (keys || []).map((k) => L.DATA.sources[k]).filter(Boolean);
+      if (!srcs.length) return "";
+      return `<p class="br-cite">Source: ` + srcs.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join("; ") + `</p>`;
+    };
+    let html = `<h2>${esc(G.title)}</h2><p class="note">${esc(G.intro)}</p><p class="flag">${esc(G.disclaimer)}</p>`;
+    for (const sec of G.sections || []) {
+      html += `<h3 id="br-mount-${esc(sec.id)}">${esc(sec.title)}</h3>`;
+      const isList = sec.id === "mistakes";
+      if (isList) {
+        html += `<ol class="br-mistakes">` + (sec.paras || []).map((p) => `<li>${esc(p)}</li>`).join("") + `</ol>`;
+      } else {
+        html += (sec.paras || []).map((p) => `<p>${esc(p)}</p>`).join("");
+      }
+      for (const f of sec.flags || []) html += `<p class="flag">${esc(f)}</p>`;
+      html += srcOf(sec.sources);
+    }
+    $("br-mountBody").innerHTML = html;
   }
 
   function dimsLine(r) {
