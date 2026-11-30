@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bearing Reference</title>
+<meta name="theme-color" content="#0b5cad">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bearing Ref">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<!--
+  Bearing Reference — index.html
+  Screen only: layout, CSS and UI. Data, look-ups and drawings live in:
+    bearing-data.js     every number, with its source   (global BEARING_DATA)
+    bearing-logic.js    identify, search, suffixes      (global BearingLogic)
+    bearing-drawing.js  SVG type and envelope views     (global BearingDrawing)
+  Ids are br-*, CSS is scoped to .br-app, one global BearingUI, storage keys bearingRef.*
+-->
+<style>
+  .br-app {
+    --bg: #f3f5f8; --card: #fff; --ink: #1d2733; --muted: #5d6b7a; --line: #dde3ea;
+    --brand: #0b5cad; --good: #1a8a4a; --close: #c98a00; --bad: #c0392b; --flag: #a05a00;
+  }
+  .br-app, .br-app * { box-sizing: border-box; }
+  .br-app [hidden] { display: none !important; }
+  body.br-app { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  .br-app header { background: var(--brand); color: #fff; padding: 14px 16px; }
+  .br-app header h1 { margin: 0; font-size: 1.3rem; }
+  .br-app header p { margin: 2px 0 0; opacity: .85; font-size: .9rem; }
+  .br-app .br-modes { max-width: 1100px; margin: 12px auto 0; padding: 0 12px; }
+  .br-app .seg { display: flex; border: 1px solid #b9c3cf; border-radius: 7px; overflow: hidden; background: #fff; }
+  .br-app .seg button { flex: 1; padding: 10px 4px; border: 0; background: #fff; font-size: .92rem; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .br-app .seg button.on { background: var(--brand); color: #fff; }
+  .br-app .br-main { max-width: 1100px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 900px) {
+    .br-app .br-main.br-split { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.1fr); align-items: start; }
+    .br-app .br-side { position: sticky; top: 12px; }
+  }
+  .br-app .br-main > * { min-width: 0; }
+  .br-app .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .br-app h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .br-app h3 { font-size: .95rem; margin: 12px 0 6px; }
+  .br-app .field { margin-bottom: 10px; }
+  .br-app .field label { display: block; font-weight: 600; font-size: .9rem; }
+  .br-app .field .hint { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .br-app .field input, .br-app .field select { width: 100%; padding: 9px 10px; font-size: 1rem; border: 1px solid #b9c3cf; border-radius: 7px; background: #fff; }
+  .br-app .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .br-app .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .br-app .note { font-size: .82rem; color: var(--muted); margin: 4px 0; }
+  .br-app .flag { background: #fff6e8; border-left: 4px solid var(--flag); padding: 6px 10px; font-size: .82rem; margin: 6px 0; border-radius: 4px; }
+  .br-app .pill { display: inline-block; font-size: .72rem; padding: 1px 7px; border-radius: 10px; background: #e8edf2; margin: 0 3px 2px 0; white-space: nowrap; }
+  .br-app .pill.good { background: #e5f5ec; color: var(--good); }
+  .br-app .pill.caution { background: #fff3d6; color: #8a5d00; }
+  .br-app .pill.bad { background: #fdecea; color: var(--bad); }
+  .br-app .empty { color: var(--muted); text-align: center; padding: 24px 10px; }
+  .br-app .scroll { overflow-x: auto; }
+  .br-app table.data { border-collapse: collapse; font-size: .82rem; width: 100%; }
+  .br-app table.data th, .br-app table.data td { border: 1px solid var(--line); padding: 4px 6px; text-align: right; white-space: nowrap; }
+  .br-app table.data th { background: #f0f3f7; position: sticky; top: 0; z-index: 1; }
+  .br-app table.data td.l, .br-app table.data th.l { text-align: left; white-space: normal; }
+  .br-app table.data tbody tr { cursor: pointer; }
+  .br-app table.data tbody tr:hover { background: #f5f8fc; }
+  .br-app table.data tr.sel td { background: #dcebff; }
+  .br-app table.spec { width: 100%; border-collapse: collapse; font-size: .88rem; margin-top: 6px; }
+  .br-app table.spec th { text-align: left; font-weight: 600; color: var(--muted); width: 42%; padding: 4px 6px 4px 0; vertical-align: top; }
+  .br-app table.spec td { padding: 4px 0; border-bottom: 1px solid #f0f2f5; }
+  .br-app .br-svg svg { display: block; width: 100%; max-width: 380px; height: auto; margin: 0 auto; }
+  .br-app .br-hit { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; background: #fff; cursor: pointer; }
+  .br-app .br-hit:hover { border-color: var(--brand); }
+  .br-app .br-hit.top { border: 2px solid var(--good); }
+  .br-app .br-hit .t { font-weight: 700; }
+  .br-app .br-hit .s { color: var(--muted); font-size: .82rem; }
+  .br-app ul.why { list-style: none; padding: 0; margin: 6px 0; font-size: .86rem; }
+  .br-app ul.why li { padding: 2px 0 2px 22px; position: relative; }
+  .br-app ul.why li::before { position: absolute; left: 2px; font-weight: 700; }
+  .br-app li.good::before { content: "✓"; color: var(--good); }
+  .br-app li.close::before { content: "~"; color: var(--close); }
+  .br-app li.bad::before { content: "✗"; color: var(--bad); }
+  .br-app .br-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .br-app .br-chips button { border: 1px solid var(--brand); background: #fff; color: var(--brand); border-radius: 16px; padding: 6px 12px; font-size: .84rem; cursor: pointer; }
+  .br-app .br-chips button.on { background: var(--brand); color: #fff; }
+  .br-app .br-tablewrap { max-height: 560px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+  .br-app footer { max-width: 1100px; margin: 0 auto; padding: 8px 14px 30px; font-size: .78rem; color: var(--muted); }
+  .br-app footer a, .br-app .note a { color: var(--brand); }
+  .br-app details summary { cursor: pointer; color: var(--brand); font-size: .9rem; margin: 6px 0; }
+  .br-app button.br-jump { appearance: none; background: none; border: 0; padding: 0; color: var(--brand); font: inherit; font-weight: 650; cursor: pointer; text-decoration: underline; }
+  .br-app .br-suf { border-bottom: 1px solid #f0f2f5; padding: 8px 0; }
+  .br-app .br-suf b { display: block; }
+  @media (max-width: 640px) { .br-app .row3 { grid-template-columns: 1fr; } .br-app .row2 { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body class="br-app">
+<header>
+  <h1>Bearing Reference</h1>
+  <p>Identify a bearing from measurements, browse the catalogue, and look up suffixes, fits and grease quantity.</p>
+</header>
+
+<div class="br-modes">
+  <div class="seg" id="br-modes" role="tablist">
+    <button type="button" class="on" data-mode="id" id="br-tabId">Identify</button>
+    <button type="button" data-mode="cat" id="br-tabCat">Catalogue</button>
+    <button type="button" data-mode="ref" id="br-tabRef">Suffixes &amp; fits</button>
+  </div>
+</div>
+
+<div class="br-main br-split" id="br-main">
+  <div id="br-inputs" class="card">
+    <div id="br-idPane">
+      <h2>Site measurements</h2>
+      <p class="note">Enter the bore, outside diameter and width you measured, in millimetres or inches. Two of the three is enough; all three is better. A typical digital-caliper tolerance is 0.5&nbsp;mm once you allow for paint, burrs and a slightly worn race.</p>
+      <div class="field">
+        <label>Units</label>
+        <div class="seg" id="br-unit">
+          <button type="button" class="on" data-unit="mm">mm</button>
+          <button type="button" data-unit="in">inches</button>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="br-d">Bore <i>d</i></label><input id="br-d" inputmode="decimal" placeholder="e.g. 25"><div class="hint">Shaft diameter through the inner ring</div></div>
+        <div class="field"><label for="br-D">Outside Ø <i>D</i></label><input id="br-D" inputmode="decimal" placeholder="e.g. 52"><div class="hint">Across the outer ring</div></div>
+        <div class="field"><label for="br-B">Width <i>B</i></label><input id="br-B" inputmode="decimal" placeholder="e.g. 15"><div class="hint">Tapered rollers: total width <i>T</i></div></div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="br-tol">Tolerance</label>
+          <select id="br-tol">
+            <option value="0.2">± 0.2 mm (clean, new)</option>
+            <option value="0.5" selected>± 0.5 mm (typical)</option>
+            <option value="1">± 1 mm (paint / wear)</option>
+            <option value="2">± 2 mm (rough)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="br-type">Type (optional)</label>
+          <select id="br-type"><option value="">Any type</option></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="br-q">Or type a designation</label>
+        <input id="br-q" placeholder="e.g. 6205-2RS C3, NU 205, UCP205, RLS 8" autocomplete="off">
+        <div class="hint">Size, seals and clearance — 6205-2RSH C3, YAR 205-2F, 30205</div>
+      </div>
+    </div>
+
+    <div id="br-catPane" hidden>
+      <h2>Catalogue</h2>
+      <div class="field">
+        <label for="br-catQ">Search</label>
+        <input id="br-catQ" placeholder="6205, 25 mm, UC205, RLS 8…" autocomplete="off">
+      </div>
+      <div class="br-chips" id="br-catTypes"></div>
+      <div class="row2">
+        <div class="field">
+          <label for="br-catSeries">Series</label>
+          <select id="br-catSeries"><option value="">All series</option></select>
+        </div>
+        <div class="field">
+          <label for="br-catBore">Bore d (mm)</label>
+          <select id="br-catBore"><option value="">Any bore</option></select>
+        </div>
+      </div>
+      <p class="note" id="br-catCount"></p>
+      <div class="br-tablewrap" id="br-catTable"></div>
+    </div>
+
+    <div id="br-refPane" hidden>
+      <h2>Suffixes, seals and clearance</h2>
+      <p class="note">Type a full number such as <b>6205-2RSH C3</b> and the size plus each suffix is explained. The same physical seal is sold under different maker codes.</p>
+      <div class="field">
+        <label for="br-refQ">Decode a designation</label>
+        <input id="br-refQ" placeholder="6205-2RSH C3">
+      </div>
+      <div id="br-refDecode"></div>
+      <h3>Maker seal codes</h3>
+      <div class="scroll" id="br-sealTable"></div>
+      <h3>Every suffix in this app</h3>
+      <div id="br-sufList"></div>
+      <h2 style="margin-top:18px">Shaft and housing fits</h2>
+      <p class="note" id="br-fitsIntro"></p>
+      <div id="br-fitsTables"></div>
+      <h3>ISO 286 deviations</h3>
+      <p class="note">Enter a diameter (shaft or housing bore) to see the standard upper and lower deviations, in micrometres.</p>
+      <div class="row2">
+        <div class="field"><label for="br-fitD">Diameter (mm)</label><input id="br-fitD" inputmode="decimal" placeholder="25"></div>
+        <div class="field"><label for="br-fitClass">Class</label><select id="br-fitClass">
+          <option>k6</option><option>k5</option><option>m6</option><option>m5</option><option>n6</option>
+          <option>h6</option><option>h9</option><option>g6</option><option>j5</option>
+          <option>H7</option><option>H8</option><option>J7</option><option>K7</option><option>M7</option><option>N7</option><option>P7</option>
+        </select></div>
+      </div>
+      <div id="br-fitOut"></div>
+    </div>
+  </div>
+
+  <div id="br-side" class="br-side">
+    <div class="card" id="br-results">
+      <h2 id="br-resTitle">Results</h2>
+      <div id="br-resBody"><p class="empty">Enter measurements or a designation, or open the catalogue.</p></div>
+    </div>
+    <div class="card" id="br-detail" hidden>
+      <h2 id="br-detTitle">Bearing</h2>
+      <div class="br-svg" id="br-detDraw"></div>
+      <div id="br-detBody"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>Bearing Reference v1. For guidance only. Load ratings and speeds are <b>SKF</b> values from General Catalogue 17000/1 EN (October 2018) unless another maker is named. Boundary dimensions follow ISO 15 and ISO 355. Housing sizes are Asahi (JIS B 1559). Check the current datasheet before ordering or fitting a bearing.</p>
+  <p>A lubricants app, including WRAS and food-grade grease, is being built alongside this one. The SKF relubrication quantity <i>G</i><sub>p</sub> = 0.005 × <i>D</i> × <i>B</i> grams is already shown on each size.</p>
+  <p id="br-srcFoot"></p>
+</footer>
+
+<script src="bearing-data.js"></script>
+<script src="bearing-logic.js"></script>
+<script src="bearing-drawing.js"></script>
+<script>
+const BearingUI = (() => {
+  const L = BearingLogic;
+  const P = BearingDrawing;
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("bearingRef." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem("bearingRef." + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
+  };
+
+  let mode = "id";
+  let unit = "mm";
+  let catType = "";
+  let selected = null;
+
+  function init() {
+    // type dropdowns
+    const types = L.DATA.types;
+    for (const t of types) {
+      const o = document.createElement("option");
+      o.value = t.id; o.textContent = t.name;
+      $("br-type").appendChild(o);
+    }
+    $("br-catTypes").innerHTML = `<button type="button" data-type="" class="on">All</button>` +
+      types.map((t) => `<button type="button" data-type="${t.id}">${t.short}</button>`).join("");
+
+    $("br-modes").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-mode]"); if (!b) return;
+      setMode(b.dataset.mode);
+    });
+    $("br-unit").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-unit]"); if (!b) return;
+      unit = b.dataset.unit;
+      $("br-unit").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+      store.set("unit", unit);
+      refreshId();
+    });
+    ["br-d", "br-D", "br-B", "br-tol", "br-type"].forEach((id) => $(id).addEventListener("input", refreshId));
+    $("br-q").addEventListener("input", refreshId);
+    $("br-catQ").addEventListener("input", refreshCat);
+    $("br-catSeries").addEventListener("change", refreshCat);
+    $("br-catBore").addEventListener("change", refreshCat);
+    $("br-catTypes").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-type]"); if (!b) return;
+      catType = b.dataset.type;
+      $("br-catTypes").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+      fillCatFilters();
+      refreshCat();
+    });
+    $("br-catTable").addEventListener("click", (e) => {
+      const tr = e.target.closest("tr[data-id]"); if (!tr) return;
+      openDetail(L.DATA.bearings.find((r) => r.id === tr.dataset.id));
+    });
+    $("br-refQ").addEventListener("input", refreshRef);
+    $("br-fitD").addEventListener("input", refreshFit);
+    $("br-fitClass").addEventListener("change", refreshFit);
+
+    fillRefStatic();
+    fillCatFilters();
+    $("br-srcFoot").innerHTML = "Sources: " + Object.values(L.DATA.sources).map((s) =>
+      `<a href="${s.url}" target="_blank" rel="noopener">${s.title.split(",")[0]}</a>`).join(" · ");
+
+    const saved = store.get("unit", "mm");
+    if (saved === "in") {
+      unit = "in";
+      $("br-unit").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.unit === "in"));
+    }
+  }
+
+  function setMode(m) {
+    mode = m;
+    $("br-tabId").classList.toggle("on", m === "id");
+    $("br-tabCat").classList.toggle("on", m === "cat");
+    $("br-tabRef").classList.toggle("on", m === "ref");
+    $("br-idPane").hidden = m !== "id";
+    $("br-catPane").hidden = m !== "cat";
+    $("br-refPane").hidden = m !== "ref";
+    if (m === "id") refreshId();
+    if (m === "cat") refreshCat();
+    if (m === "ref") refreshRef();
+  }
+
+  function refreshId() {
+    const q = $("br-q").value.trim();
+    if (q) {
+      const parsed = L.parseDesignation(q);
+      renderLookup(parsed);
+      if (parsed && parsed.hits[0]) openDetail(parsed.hits[0].rec, parsed.hits[0].variant);
+      return;
+    }
+    const res = L.identify({
+      d: $("br-d").value, D: $("br-D").value, B: $("br-B").value,
+      tol: $("br-tol").value, type: $("br-type").value, unit,
+    });
+    renderIdentify(res);
+  }
+
+  function renderIdentify(res) {
+    $("br-resTitle").textContent = "Likely bearings";
+    const body = $("br-resBody");
+    if (!res.items.length) {
+      body.innerHTML = res.given === 0
+        ? `<p class="empty">Enter at least one measurement, or a designation.</p>`
+        : `<p class="empty">No sizes sit within ± ${res.tol} mm of those measurements. Try a wider tolerance, or check the units.</p>`;
+      return;
+    }
+    const top = res.items.slice(0, 20);
+    body.innerHTML = `<p class="note">${res.items.length} size${res.items.length === 1 ? "" : "s"} match. Showing ${top.length}. Click one for the full card.</p>` +
+      top.map((h, i) => hitCard(h, i === 0)).join("");
+    body.querySelectorAll(".br-hit").forEach((el) => {
+      el.addEventListener("click", () => openDetail(L.DATA.bearings.find((r) => r.id === el.dataset.id)));
+    });
+    if (top[0]) openDetail(top[0].rec);
+  }
+
+  function hitCard(h, top) {
+    const r = h.rec;
+    const typ = L.typeInfo(r.type);
+    const why = h.parts.map((p) =>
+      `<li class="${p.kind}">${p.name}: measured ${fmt(p.measured)} mm, standard ${fmt(p.nominal)} mm (${p.delta < 0.05 ? "exact" : (p.delta < 1 ? p.delta.toFixed(2) : p.delta.toFixed(1)) + " mm out"})</li>`
+    ).join("");
+    return `<div class="br-hit${top ? " top" : ""}" data-id="${r.id}">
+      <div class="t">${esc(r.desig)} <span class="pill">${esc(typ ? typ.short : r.type)}</span></div>
+      <div class="s">${dimsLine(r)}</div>
+      <ul class="why">${why}</ul>
+    </div>`;
+  }
+
+  function renderLookup(parsed) {
+    $("br-resTitle").textContent = "Designation";
+    const body = $("br-resBody");
+    if (!parsed || !parsed.hits.length) {
+      body.innerHTML = `<p class="empty">No catalogue size matches “${esc(parsed ? parsed.input : "")}”. Check the series, or identify it from measurements instead.</p>`;
+      return;
+    }
+    const suf = parsed.suffixes.map((s) => `<div class="br-suf"><b>${esc(s.id)}</b> ${esc(s.meaning)}</div>`).join("");
+    body.innerHTML = `<p class="note">${parsed.hits.length} match${parsed.hits.length === 1 ? "" : "es"} for <b>${esc(parsed.input)}</b>.</p>` +
+      parsed.hits.slice(0, 12).map((h) => {
+        const r = h.rec;
+        const typ = L.typeInfo(r.type);
+        return `<div class="br-hit" data-id="${r.id}">
+          <div class="t">${esc(h.variant ? h.variant.desig : r.desig)} <span class="pill">${esc(typ ? typ.short : r.type)}</span></div>
+          <div class="s">${dimsLine(r)}</div>
+        </div>`;
+      }).join("") + (suf ? `<h3>Suffixes on what you typed</h3>${suf}` : "");
+    body.querySelectorAll(".br-hit").forEach((el) => {
+      el.addEventListener("click", () => openDetail(L.DATA.bearings.find((r) => r.id === el.dataset.id)));
+    });
+  }
+
+  function fillCatFilters() {
+    const series = L.seriesList(catType);
+    const bore = L.boreList(catType);
+    const sEl = $("br-catSeries"), bEl = $("br-catBore");
+    const sVal = sEl.value, bVal = bEl.value;
+    sEl.innerHTML = `<option value="">All series</option>` + series.map((s) => `<option value="${esc(s.id)}">${esc(s.id)} (${s.n})</option>`).join("");
+    bEl.innerHTML = `<option value="">Any bore</option>` + bore.map((d) => `<option value="${d}">${d} mm</option>`).join("");
+    if ([...sEl.options].some((o) => o.value === sVal)) sEl.value = sVal;
+    if ([...bEl.options].some((o) => o.value === bVal)) bEl.value = bVal;
+  }
+
+  function refreshCat() {
+    const rows = L.search($("br-catQ").value, { type: catType, series: $("br-catSeries").value, d: $("br-catBore").value });
+    $("br-catCount").textContent = `${rows.length} size${rows.length === 1 ? "" : "s"}`;
+    const shown = rows.slice(0, 200);
+    $("br-catTable").innerHTML = `<table class="data"><thead><tr>
+      <th class="l">Designation</th><th class="l">Type</th><th>d</th><th>D</th><th>B</th><th>C kN</th>
+    </tr></thead><tbody>` + shown.map((r) => `<tr data-id="${r.id}">
+      <td class="l">${esc(r.desig)}</td>
+      <td class="l">${esc((L.typeInfo(r.type) || {}).short || r.type)}</td>
+      <td>${fmt(r.d)}</td><td>${fmt(r.D)}</td><td>${fmt(r.B ?? r.T)}</td>
+      <td>${r.C != null ? r.C : "—"}</td>
+    </tr>`).join("") + `</tbody></table>` +
+      (rows.length > 200 ? `<p class="note">First 200 of ${rows.length}. Narrow the search or pick a series.</p>` : "");
+  }
+
+  function openDetail(rec, variant) {
+    if (!rec) return;
+    selected = rec;
+    $("br-detail").hidden = false;
+    const typ = L.typeInfo(rec.type);
+    $("br-detTitle").textContent = rec.desig;
+    $("br-detDraw").innerHTML = P.envelope(rec) + `<p class="note" style="text-align:center">${P.typeDrawing(rec.type, rec)}</p>`;
+    const fits = L.recommendFits(rec);
+    const grease = L.greaseQty(rec);
+    const src = L.sourcesFor(rec);
+    const vars = (rec.variants || []).map((v) => esc(v.desig)).join(", ");
+    const also = (rec.also || []).map((a) => esc(a)).join(", ");
+    const ratingsNote = rec.C != null
+      ? `Load ratings and speeds are <b>${esc(rec.ratingsMaker || "SKF")}</b> values.`
+      : (rec.note || "Dimensions only — load ratings are not quoted for this series.");
+    let html = `<p class="s">${esc(typ ? typ.name : rec.type)}${rec.series ? " · series " + esc(String(rec.series)) : ""}</p>
+      <p class="note">${esc(typ ? typ.use : "")}</p>
+      <table class="spec">
+        ${row("Bore d", mmIn(rec.d))}
+        ${rec.D != null ? row("Outside diameter D", mmIn(rec.D)) : ""}
+        ${rec.B != null ? row(rec.type === "trb" ? "Width T (assembled)" : "Width B", mmIn(rec.B)) : ""}
+        ${rec.Cwid != null ? row("Outer-ring width C", mmIn(rec.Cwid)) : ""}
+        ${rec.H != null ? row("Centre height H", mmIn(rec.H)) : ""}
+        ${rec.J != null ? row("Bolt centres J", mmIn(rec.J)) : ""}
+        ${rec.L != null ? row("Length / flange L", mmIn(rec.L)) : ""}
+        ${rec.bolt ? row("Bolts", rec.bolt) : ""}
+        ${rec.insert ? row("Takes insert", rec.insert) : ""}
+        ${rec.C != null ? row("Dynamic load C", rec.C + " kN") : ""}
+        ${rec.C0 != null ? row("Static load C0", rec.C0 + " kN") : ""}
+        ${rec.Pu != null ? row("Fatigue load Pu", rec.Pu + " kN") : ""}
+        ${rec.n_ref != null ? row("SKF reference speed", rec.n_ref.toLocaleString("en-GB") + " r/min") : ""}
+        ${rec.n_lim != null ? row("SKF limiting speed", rec.n_lim.toLocaleString("en-GB") + " r/min") : ""}
+        ${rec.mass != null ? row("Mass", rec.mass + " kg") : ""}
+      </table>
+      <p class="flag">${ratingsNote} ${rec.ratingsSource ? "Source: " + esc((L.DATA.sources[rec.ratingsSource] || {}).title || rec.ratingsSource) + "." : ""}</p>`;
+    if (vars) html += `<h3>SKF variants of this size</h3><p class="note">${vars}</p>`;
+    if (also) html += `<h3>Also known as</h3><p class="note">${also}</p>`;
+    html += `<h3>Maker seal / shield codes</h3>
+      <p class="note">${esc(L.DATA.makerSeals.note)} A 6205-2RS C3 in NSK is typically 6205DDUC3; in FAG, 6205-2RSRC3; in NTN, 6205LLUC3.</p>`;
+    if (grease) html += `<h3>Grease quantity</h3>
+      <p>Relubrication quantity <b>${grease.grams} g</b> (${esc(grease.formula)}, D and B in mm).</p>
+      <p class="note">${esc(grease.note)}</p>`;
+    if (fits) {
+      html += `<h3>Typical shaft and housing fits</h3>
+        <table class="spec">
+          ${row("Shaft", `${esc(fits.shaft.class)}${fits.shaftDev ? "  →  " + dev(fits.shaftDev, rec.d) : ""}`)}
+          ${row("Housing", `${esc(fits.housing.class)}${fits.housDev ? "  →  " + dev(fits.housDev, rec.D) : ""}`)}
+        </table>
+        <p class="note">${esc(fits.shaft.note)} ${esc(fits.housing.note || "")}</p>`;
+    }
+    if (src.length) {
+      html += `<details><summary>Sources</summary><ul>` +
+        src.map((s) => `<li><a href="${s.url}" target="_blank" rel="noopener">${esc(s.title)}</a>${s.note ? " — " + esc(s.note) : ""}</li>`).join("") +
+        `</ul></details>`;
+    }
+    $("br-detBody").innerHTML = html;
+    $("br-detail").scrollIntoView({ block: "nearest" });
+  }
+
+  function row(k, v) { return `<tr><th>${k}</th><td>${v}</td></tr>`; }
+  function mmIn(n) { return n == null ? "—" : `${fmt(n)} mm <span class="note">(${L.formatInch(n)})</span>`; }
+  function dev(d, nom) {
+    const hi = (d.hi / 1000);
+    const lo = (d.lo / 1000);
+    const sign = (x) => (x > 0 ? "+" : "") + x.toFixed(3);
+    return `${sign(hi)} / ${sign(lo)} mm on ${fmt(nom)} mm (${d.class})`;
+  }
+  function fmt(n) {
+    if (n == null || n === "") return "—";
+    return String(n);
+  }
+  function esc(s) { return String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+  function fillRefStatic() {
+    $("br-sealTable").innerHTML = `<table class="data"><thead><tr>` +
+      ["Style", "SKF", "FAG", "NSK", "NTN", "Timken", "Nachi"].map((h) => `<th class="l">${h}</th>`).join("") +
+      `</tr></thead><tbody>` + L.DATA.makerSeals.rows.map((r) => `<tr>` +
+        ["style", "SKF", "FAG", "NSK", "NTN", "Timken", "Nachi"].map((k) => `<td class="l">${esc(r[k])}</td>`).join("") +
+      `</tr>`).join("") + `</tbody></table>
+      <p class="note">${esc(L.DATA.makerSeals.note)}</p>`;
+    $("br-sufList").innerHTML = L.DATA.suffixes.map((s) =>
+      `<div class="br-suf"><b>${esc(s.id)}${s.also && s.also.length ? "  ·  also " + s.also.map(esc).join(", ") : ""}</b>${esc(s.meaning)}</div>`
+    ).join("");
+    $("br-fitsIntro").textContent = L.DATA.fits.intro;
+    $("br-fitsTables").innerHTML =
+      `<h3>Shaft</h3><table class="data"><thead><tr><th class="l">Condition</th><th class="l">Class</th><th class="l">Note</th></tr></thead><tbody>` +
+      L.DATA.fits.shaft.map((r) => `<tr><td class="l">${esc(r.cond)}</td><td class="l">${esc(r.class)}</td><td class="l">${esc(r.note)}</td></tr>`).join("") +
+      `</tbody></table>
+      <h3>Housing</h3><table class="data"><thead><tr><th class="l">Condition</th><th class="l">Class</th><th class="l">Note</th></tr></thead><tbody>` +
+      L.DATA.fits.housing.map((r) => `<tr><td class="l">${esc(r.cond)}</td><td class="l">${esc(r.class)}</td><td class="l">${esc(r.note)}</td></tr>`).join("") +
+      `</tbody></table>`;
+  }
+
+  function refreshRef() {
+    const q = $("br-refQ").value.trim();
+    const box = $("br-refDecode");
+    if (!q) { box.innerHTML = ""; return; }
+    const p = L.parseDesignation(q);
+    if (!p.hits.length && !p.suffixes.length) {
+      box.innerHTML = `<p class="empty">Nothing decoded for “${esc(q)}”.</p>`;
+      return;
+    }
+    const rec = p.hits[0] && p.hits[0].rec;
+    box.innerHTML = (rec ? `<p><button type="button" class="br-jump" id="br-jumpDet">${esc(rec.desig)}</button> — ${dimsLine(rec)}</p>` : "") +
+      p.suffixes.map((s) => `<div class="br-suf"><b>${esc(s.id)}</b>${esc(s.meaning)}</div>`).join("") +
+      (p.leftover ? `<p class="flag">Unrecognised leftover: ${esc(p.leftover)}</p>` : "");
+    const btn = $("br-jumpDet");
+    if (btn && rec) btn.addEventListener("click", () => { setMode("id"); $("br-q").value = q; openDetail(rec); });
+  }
+
+  function refreshFit() {
+    const d = Number($("br-fitD").value);
+    const cl = $("br-fitClass").value;
+    const out = $("br-fitOut");
+    if (!d) { out.innerHTML = ""; return; }
+    const devn = L.fitDeviations(cl, d);
+    if (!devn) { out.innerHTML = `<p class="empty">No ISO 286 values in this app for ${esc(cl)} at ${d} mm (tables cover 10–315 mm).</p>`; return; }
+    const hi = devn.hi / 1000, lo = devn.lo / 1000;
+    const sign = (x) => (x > 0 ? "+" : "") + x.toFixed(3);
+    out.innerHTML = `<p><b>${esc(cl)}</b> on ${d} mm (range ${devn.over}–${devn.upTo} mm): ${sign(hi)} / ${sign(lo)} mm, i.e. ${fmt(d)} mm is acceptable between <b>${(d + lo).toFixed(3)}</b> and <b>${(d + hi).toFixed(3)}</b> mm.</p>
+      <p class="note">${esc(L.DATA.iso286.note)}</p>`;
+  }
+
+  function dimsLine(r) {
+    const bits = [];
+    if (r.d != null) bits.push(`d ${fmt(r.d)}`);
+    if (r.D != null) bits.push(`D ${fmt(r.D)}`);
+    if ((r.B ?? r.T) != null) bits.push(`${r.type === "trb" ? "T" : "B"} ${fmt(r.B ?? r.T)}`);
+    return bits.join(" × ") + " mm";
+  }
+
+  init();
+  return { setMode, openDetail, refreshId };
+})();
+
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("sw.js").catch(() => { /* not critical */ });
+}
+</script>
+</body>
+</html>
