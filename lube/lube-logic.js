@@ -198,7 +198,19 @@ const LubeLogic = (() => {
     if (/\bHV\b/.test(u) && !hvlp) add('hvlp', 'HV (ISO 11158)', 'ISO high viscosity-index hydraulic fluid type — the counterpart of DIN 51524-3 HVLP.');
     if (/\bH1\b/.test(u) || /FOOD\s*GRADE|FOOD-GRADE/.test(u)) add('h1', 'NSF H1', 'Registered for incidental food contact. Not a WRAS drinking-water approval.');
     if (/\bWRAS\b/.test(u) || /REG(?:ULATION)?\s*31/.test(u)) add('wras', 'WRAS approval', 'UK drinking-water approval for a named product, with a number, expiry date and water-temperature limit. Not the same as NSF H1. Check the live directory — approvals expire.');
-    if (/\bVDL\b/.test(u) || /DIN\s*51506/.test(u)) add('vdl', 'VDL (DIN 51506)', 'Air-compressor oil classification commonly specified for piston compressors. Not a substitute for a screw-compressor oil or a CLP gear oil.');
+    const din51506hit = /\bDIN\s*51506\b/.test(u) || /\bVD[\s-]?L\b/.test(u) || /\bVC[\s-]?L\b/.test(u) || /\bVB[\s-]?L\b/.test(u) || /\bVBL\b/.test(u) || /\bVCL\b/.test(u) || /\bVDL\b/.test(u) || /\bVB\b/.test(u) || /\bVC\b/.test(u) || /\bVD\b/.test(u);
+    if (din51506hit) {
+      const letter = (/\bVD[\s-]?L\b/.test(u) && 'VDL') || (/\bVDL\b/.test(u) && 'VDL') || (/\bVC[\s-]?L\b/.test(u) && 'VCL') || (/\bVCL\b/.test(u) && 'VCL') || (/\bVB[\s-]?L\b/.test(u) && 'VBL') || (/\bVBL\b/.test(u) && 'VBL') || (/\bVD\b/.test(u) && 'VD') || (/\bVC\b/.test(u) && 'VC') || (/\bVB\b/.test(u) && 'VB') || 'DIN 51506';
+      const term = D.terms.find((x) => x.id === 'din51506') || {};
+      add('din51506', letter + (letter === 'DIN 51506' ? '' : ' (DIN 51506)'), term.text || '', {});
+    }
+    const isoD = u.match(/\b(?:ISO[\s-]*L[\s-]*)?DA([ABGHJ])\b/) || /ISO\s*6743(?:-3)?/.test(u);
+    if (isoD) {
+      const code = (isoD && isoD[1]) ? ('DA' + isoD[1]) : null;
+      const term = D.terms.find((x) => x.id === 'iso6743-3') || {};
+      const title = code ? (code + ' (ISO 6743-3)') : 'ISO 6743-3';
+      add('iso6743-3', title, term.text || '', {});
+    }
     if (/\bPAO\b/.test(u) || /\bPAG\b/.test(u) || /\bSYNTHETIC\b/.test(u)) add('pao', 'Base-oil type', (D.terms.find((t) => t.id === 'pao') || {}).text || '');
     if (/\bCK[A-Z]{1,3}\b/.test(u) || /ISO\s*12925/.test(u)) add('ckc', 'ISO 12925-1 gear-oil type', (D.terms.find((t) => t.id === 'ckc') || {}).text || '');
 
@@ -330,7 +342,86 @@ const LubeLogic = (() => {
     };
   }
 
+
+  /* ---------- relubrication interval → days / due date ---------- */
+  function todayLocalISO(now) {
+    const d = now || new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function parseLocalISO(iso) {
+    const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+    return { y, mo, d, utc: dt };
+  }
+
+  function formatUkDate(utcDate) {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+    }).formatToParts(utcDate);
+    const get = (t) => (parts.find((p) => p.type === t) || {}).value || '';
+    return (get('weekday') + ' ' + get('day') + ' ' + get('month') + ' ' + get('year')).replace(/,/g, '');
+  }
+
+  function niceNumber(n, decimals) {
+    if (!Number.isFinite(n)) return n;
+    const d = decimals == null ? 1 : decimals;
+    const f = Math.pow(10, d);
+    const r = Math.round(n * f) / f;
+    if (Math.abs(r - Math.round(r)) < 1e-9) return Math.round(r);
+    return r;
+  }
+
+  function intervalSchedule(hours, opts = {}) {
+    const tf = Number(hours);
+    const hoursPerDay = opts.hoursPerDay == null || opts.hoursPerDay === '' ? 24 : Number(opts.hoursPerDay);
+    const daysPerWeek = opts.daysPerWeek == null || opts.daysPerWeek === '' ? 7 : Number(opts.daysPerWeek);
+    if (!Number.isFinite(tf) || tf <= 0) return { ok: false, error: 'Need a positive interval in hours.' };
+    if (!Number.isFinite(hoursPerDay) || hoursPerDay <= 0 || hoursPerDay > 24) {
+      return { ok: false, error: 'Hours per day must be greater than 0 and at most 24.' };
+    }
+    if (!Number.isFinite(daysPerWeek) || daysPerWeek < 1 || daysPerWeek > 7) {
+      return { ok: false, error: 'Days per week must be between 1 and 7.' };
+    }
+    const workingDaysRaw = tf / hoursPerDay;
+    const weeksRaw = workingDaysRaw / daysPerWeek;
+    const calendarDaysRaw = weeksRaw * 7;
+    const monthsRaw = calendarDaysRaw / (365.25 / 12);
+    const workingDays = Math.round(workingDaysRaw);
+    const weeks = niceNumber(weeksRaw, 1);
+    const months = niceNumber(monthsRaw, 1);
+    const calendarDays = Math.round(calendarDaysRaw);
+    const continuous = hoursPerDay === 24 && daysPerWeek === 7;
+    const dayLabel = continuous ? 'days' : 'working days';
+    const approx = '≈ ' + workingDays.toLocaleString('en-GB') + ' ' + dayLabel
+      + ' (≈ ' + weeks.toLocaleString('en-GB') + ' weeks / ' + months.toLocaleString('en-GB') + ' months)';
+    const startISO = opts.startISO || todayLocalISO();
+    const start = parseLocalISO(startISO);
+    let dueISO = null, dueUk = null, due = null;
+    if (start) {
+      const dueUtc = new Date(start.utc.getTime() + calendarDays * 86400000);
+      due = dueUtc;
+      dueISO = dueUtc.getUTCFullYear() + '-'
+        + String(dueUtc.getUTCMonth() + 1).padStart(2, '0') + '-'
+        + String(dueUtc.getUTCDate()).padStart(2, '0');
+      dueUk = formatUkDate(dueUtc);
+    }
+    return {
+      ok: true, hours: tf, hoursPerDay, daysPerWeek,
+      workingDaysRaw, workingDays, weeksRaw, weeks, calendarDaysRaw, calendarDays, monthsRaw, months,
+      continuous, dayLabel, approx, startISO: start ? startISO : null, dueISO, dueUk,
+    };
+  }
+
   /* ---------- fittings ---------- */
+
   function threadConflicts(t) {
     return (t.conflictWith || []).map((id) => THREADS[id]).filter(Boolean);
   }
@@ -369,7 +460,7 @@ const LubeLogic = (() => {
     source, isWras, isH1, isFoodish, isWrasOrFood, badges,
     filterProducts, productsForMachine, productMatches, norm,
     decode, isoGrade, agmaForIso, saeForIso,
-    compat, greaseQty, greaseInterval, interpLog,
+    compat, greaseQty, greaseInterval, intervalSchedule, todayLocalISO, formatUkDate, interpLog,
     threadConflicts, searchThreads, searchWras, wrasExpired, round,
   };
 })();
