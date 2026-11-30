@@ -84,8 +84,15 @@
   .br-app .br-chips button { border: 1px solid var(--brand); background: #fff; color: var(--brand); border-radius: 16px; padding: 6px 12px; font-size: .84rem; cursor: pointer; }
   .br-app .br-chips button.on { background: var(--brand); color: #fff; }
   .br-app .br-tablewrap { max-height: 560px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
-  .br-app footer { max-width: 1100px; margin: 0 auto; padding: 8px 14px 30px; font-size: .78rem; color: var(--muted); }
+  .br-app footer { max-width: 1100px; margin: 0 auto; padding: 8px 14px 28px; font-size: .78rem; color: var(--muted); }
   .br-app footer a, .br-app .note a { color: var(--brand); }
+  .br-app .br-credit { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--line); text-align: center; font-size: 12px; letter-spacing: .02em; color: var(--muted); }
+  .br-app .br-credit a { color: inherit; text-decoration: none; }
+  .br-app .br-credit a:hover { text-decoration: underline; }
+  @media (prefers-color-scheme: dark) {
+    .br-app .br-credit { color: #8b98a6; border-top-color: #3a4550; }
+  }
+  .br-app .br-svg svg { max-width: 420px; }
   .br-app details summary { cursor: pointer; color: var(--brand); font-size: .9rem; margin: 6px 0; }
   .br-app button.br-jump { appearance: none; background: none; border: 0; padding: 0; color: var(--brand); font: inherit; font-weight: 650; cursor: pointer; text-decoration: underline; }
   .br-app .br-suf { border-bottom: 1px solid #f0f2f5; padding: 8px 0; }
@@ -210,9 +217,10 @@
 </div>
 
 <footer>
-  <p>Bearing Reference v1. For guidance only. Load ratings and speeds are <b>SKF</b> values from General Catalogue 17000/1 EN (October 2018) unless another maker is named. Boundary dimensions follow ISO 15 and ISO 355. Housing sizes are Asahi (JIS B 1559). Check the current datasheet before ordering or fitting a bearing.</p>
+  <p>Bearing Reference v2. For guidance only. Load ratings and speeds are <b>SKF</b> values from General Catalogue 17000/1 EN (October 2018) unless another maker is named. Boundary dimensions follow ISO 15 and ISO 355. Housing sizes are Asahi (JIS B 1559). Check the current datasheet before ordering or fitting a bearing.</p>
   <p>A lubricants app, including WRAS and food-grade grease, is being built alongside this one. The SKF relubrication quantity <i>G</i><sub>p</sub> = 0.005 × <i>D</i> × <i>B</i> grams is already shown on each size.</p>
   <p id="br-srcFoot"></p>
+  <p class="br-credit"><a href="../tools/">Built by DJK</a></p>
 </footer>
 
 <script src="bearing-data.js"></script>
@@ -400,7 +408,7 @@ const BearingUI = (() => {
     $("br-detail").hidden = false;
     const typ = L.typeInfo(rec.type);
     $("br-detTitle").textContent = rec.desig;
-    $("br-detDraw").innerHTML = P.envelope(rec) + `<p class="note" style="text-align:center">${P.typeDrawing(rec.type, rec)}</p>`;
+    $("br-detDraw").innerHTML = P.envelope(rec);
     const fits = L.recommendFits(rec);
     const grease = L.greaseQty(rec);
     const src = L.sourcesFor(rec);

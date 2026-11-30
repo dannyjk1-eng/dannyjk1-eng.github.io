@@ -2,7 +2,7 @@
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
  * Only touches caches named 'bearing-ref-*' so it never deletes Pipe Ref or Flange ID.
  */
-const CACHE = 'bearing-ref-v1';
+const CACHE = 'bearing-ref-v2';
 const FILES = [
   './', './index.html', './manifest.json',
   './bearing-data.js', './bearing-logic.js', './bearing-drawing.js',
