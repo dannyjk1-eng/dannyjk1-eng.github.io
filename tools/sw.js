@@ -2,16 +2,16 @@
  * The first time the page is opened online, the browser saves every file
  * below. After that it answers from that saved copy, so no signal is needed.
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
- * Only touches caches named 'tech-tools-*', and never handles /flange/, /pipes/, /lube/, /bearings/ or /machining/.
+ * Only touches caches named 'tech-tools-*', and never handles /flange/, /pipes/, /lube/, /bearings/, /machining/ or /welding/.
  */
-const CACHE = 'tech-tools-v5';
+const CACHE = 'tech-tools-v6';
 const FILES = [
   './', './index.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './icons/flange-192.png', './icons/pipes-192.png', './icons/lube-192.png', './icons/bearings-192.png',
-  './icons/machining-192.png',
+  './icons/machining-192.png', './icons/welding-192.png',
 ];
 const OWN = new Set(FILES.map((f) => new URL(f, self.registration.scope).href));
 

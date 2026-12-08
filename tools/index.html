@@ -22,6 +22,7 @@
       /lube/      Lubricants Reference    (its own manifest + service worker)
       /bearings/  Bearing Reference       (its own manifest + service worker)
       /machining/ Machining Reference     (its own manifest + service worker)
+      /welding/   Welding & Fabrication   (its own manifest + service worker)
   The site root (/) redirects here. The root sw.js is only a clean-up
   worker for old Flange ID installs and is not registered by this page.
 -->
@@ -112,12 +113,22 @@
     </div>
   </a>
 
+  <h2 class="cat">Welding &amp; fabrication</h2>
+  <a class="tool" href="../welding/">
+    <img src="icons/welding-192.png" alt="" width="76" height="76">
+    <div>
+      <h2>Welding &amp; Fabrication</h2>
+      <p>MMA, MIG and TIG starting settings by material and thickness, shielding gas and flow, unit converter, and guides to electrodes, tungsten, preheat, defects, shades, symbols and fillet sizes.</p>
+      <span class="go">Open Welding &amp; Fabrication →</span>
+    </div>
+  </a>
+
   <div class="card">
     <h3>Put this menu, or an app, on your home screen</h3>
-    <p style="margin:0">Each one installs on its own, so you can have six separate icons:</p>
+    <p style="margin:0">Each one installs on its own, so you can have seven separate icons:</p>
     <ol>
       <li><b>This menu (Technician Tools):</b> on Android (Chrome) tap ⋮, then <b>Install app</b>. On iPhone (Safari) tap Share, then <b>Add to Home Screen</b>.</li>
-      <li><b>Flange ID</b>, <b>Pipe Reference</b>, <b>Lubricants Reference</b>, <b>Bearing Reference</b> and <b>Machining Reference:</b> open the app first, then install it from there the same way.</li>
+      <li><b>Flange ID</b>, <b>Pipe Reference</b>, <b>Lubricants Reference</b>, <b>Bearing Reference</b>, <b>Machining Reference</b> and <b>Welding &amp; Fabrication:</b> open the app first, then install it from there the same way.</li>
     </ol>
     <p style="margin:8px 0 0">Once a page has been opened online, it works offline.</p>
   </div>
@@ -129,7 +140,7 @@
 </footer>
 <script>
 // When this page is running as an installed app, open the apps (Flange ID,
-// Pipe Reference, Lubricants Reference, Bearing Reference, Machining Reference) in a new window
+// Pipe Reference, Lubricants Reference, Bearing Reference, Machining Reference, Welding & Fabrication) in a new window
 // so the phone can hand them to their own icons instead of showing them
 // inside this menu.
 if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
