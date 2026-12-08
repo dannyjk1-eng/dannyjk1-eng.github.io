@@ -12,7 +12,7 @@ Intended path on the Technician Tools site, when published: `dannyjk1-eng.github
 - **Calculator**: SKF grease replenishment Gp = 0.005 × D × B g from the side, or 0.002 × D × B through the ring, with an optional free-volume estimate. An *approximate* relubrication interval is read from SKF Diagram 2 and adjusted per Table 2 (temperature, vertical shaft, large bore, special CRB cages). Hours above 30 000 are capped. This is not a substitute for the SKF Bearing Calculator.
 - **Fittings**: DIN 71412 hydraulic nipples (straight, 45°, 90°) with a drawing, button-head and flush types, and a thread table (metric, R 1/8 / R 1/4 BSPT, 1/4-28 UNF, 1/8 and 1/4 NPT) giving the tap, die, tap drill and hex size, plus look-alike threads that will strip if forced (M6 × 1 vs 1/4-28, M10 × 1 vs R 1/8, BSPT vs NPT).
 - **Catalogue**: the sourced UK product list, searchable.
-- **WRAS list**: all 90 section 5160 lubricant approvals from the 28 Nov 2026 directory snapshot, with expiry dates.
+- **WRAS list**: all 129 section 5160 lubricant approvals in the 8 Dec 2026 directory (the 28 Nov 2026 snapshot held 90), with expiry dates. Shown as stacked cards so the text fits a phone.
 
 ## Data rules
 - Values come from the cited standard extracts and maker data sheets (read 28–30 Nov 2026). Nothing is interpolated except the SKF Diagram 2 interval, which is flagged as an approximate chart reading.
@@ -27,7 +27,7 @@ Intended path on the Technician Tools site, when published: `dannyjk1-eng.github
 | `lube-logic.js` | Decoder, filters, compatibility, quantity and interval. Global `LubeLogic`. |
 | `lube-drawing.js` | Nipple SVGs. Global `LubeDrawing`. |
 | `index.html` | Screen code. CSS scoped to `.lr-app`, ids `lr-*`, one global `LubeUI`, storage keys `lubeRef.*`. |
-| `sw.js` / `manifest.json` / `icons/` | PWA. The cache is `lube-ref-v2`, and it only touches `lube-ref-*` caches and its own files. |
+| `sw.js` / `manifest.json` / `icons/` | PWA. The cache is `lube-ref-v4`, and it only touches `lube-ref-*` caches and its own files. |
 | `tests.js` | `node tests.js`: data sanity, data-sheet spot checks, decoder, filters, calculators. |
 | `build-standalone.js` | `node build-standalone.js` writes `lubricants-reference-standalone.html`. |
 | `make-icons.py` | Rebuilds the PWA icons. |
@@ -36,6 +36,13 @@ Intended path on the Technician Tools site, when published: `dannyjk1-eng.github
 **Changed a file?** Bump `CACHE` in `sw.js`, run `node tests.js`, then `node build-standalone.js`.
 
 ## Not in this issue
-- Castrol Spheerol EPL 2 and Shell Gadus XHP 222 / Mobilgrease XHP 222 are still omitted: the only official Spheerol EPL sheets found were dated 2017–2018, and a current XHP 222 data sheet was not read in this issue.
-- Worm-gear and airline sections still have little or no named product, for the same reason.
+- Castrol Spheerol EPL 2 is still omitted: the only official Spheerol EPL data sheets found are dated 2015 or earlier.
+- No standard (non-food) industrial chain oil is listed yet.
+
+## Added 8 Dec 2026 (cache lube-ref-v4)
+- Shell Omala S4 WE 220 (worm gearboxes, PAG, DIN 51517-3 CLP).
+- Shell Gadus S3 V220C 2 and Mobilgrease XHP 222 (bearings, NLGI 2 lithium complex). XHP 222 carries a ⚠ because the base-oil type is not stated on the current Mobil page.
+- Tygris PROTEAN Chain & Gear 220 (drive chains, NSF H1 148572) and PROTEAN Airline Oil (pneumatic, ISO VG 22, NSF H1 162787).
+- 39 WRAS section 5160 approvals that were in the live directory but missing from the app, including Krytox 260455042 and Berusil FO 26 260755056.
+- Phone layout: wide tables no longer widen the page; the WRAS list is stacked cards.
 - There is no Shell Corena S3 P line; mineral piston oil is Corena S2 P.

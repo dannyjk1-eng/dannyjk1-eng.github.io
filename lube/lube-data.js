@@ -16,7 +16,7 @@
  *   LUBE_DATA.compat        SKF thickener compatibility: + / test / -
  *   LUBE_DATA.machines      plant types and the specs / products that suit them
  *   LUBE_DATA.products      UK-available oils and greases, each cited
- *   LUBE_DATA.wras          WRAS section 5160 listings (read 28 Nov 2026)
+ *   LUBE_DATA.wras          WRAS section 5160 listings (read 8 Dec 2026)
  *   LUBE_DATA.fittings      grease nipples: threads, hex, tap / die, coupler
  *   LUBE_DATA.calc          SKF quantity and interval constants
  *
@@ -128,9 +128,9 @@ const LUBE_DATA = (() => {
       "read": "30 Nov 2026"
     },
     "wrasDir": {
-      "title": "WRAS Approvals Directory, section 5160 Lubricants — 90 current listings scraped from official WRAS product pages on 28 Nov 2026",
+      "title": "WRAS Approvals Directory, section 5160 Lubricants — 129 current listings read from the official WRAS directory on 8 Dec 2026 (the earlier 28 Nov 2026 snapshot held 90)",
       "url": "https://www.wrasapprovals.co.uk/approvals-directory/",
-      "read": "28 Nov 2026",
+      "read": "8 Dec 2026",
       "note": "Approvals expire. Always re-check the live directory before using a product on a potable-water fitting. Only products in this extract are flagged WRAS in the app."
     },
     "nsfWhite": {
@@ -263,6 +263,32 @@ const LUBE_DATA = (() => {
       "url": "https://www.mobil.com/en-be/industrial/pds/gl-xx-mobil-dte-10-excel-series",
       "read": "30 Nov 2026",
       "note": "Flash point was not taken from the extracted table (the row was blank in the copy read). Not claimed here."
+    },
+    "omalaS4WE220": {
+      "title": "Shell Omala S4 WE 220 technical data sheet v 4.4 (21.07.2021; still the version on Shell livedocs in July 2025): polyalkylene glycol worm-drive gear oil, ISO VG 220, typ. 222 / 34.4 mm²/s, VI 203, flash (COC) 278 °C, pour −39 °C, density 1 074 kg/m³ at 15 °C, FZG >12; DIN 51517-3 (CLP); fully approved by Bonfiglioli; not compatible with mineral oils or most other synthetics; not recommended for aluminium components.",
+      "url": "https://www.shell-livedocs.com/data/published/en-GB/1c7d0ddb-4486-47ee-9849-ea5323a4e7a2.pdf",
+      "read": "8 Dec 2026"
+    },
+    "gadusS3V220C2": {
+      "title": "Shell Gadus S3 V220C 2 technical data sheet v 3.4 (26.11.2026): red lithium-complex grease on mineral base oil, NLGI 2, base-oil viscosity 220 / 19 cSt, worked penetration 265–295, dropping point 260 °C, four-ball weld 315 kg minimum, operating −20 to 140 °C (peak 150 °C). Meets NLGI GC-LB, SEB 181 253, MB 267.1 and DTFR 33B130. Formerly Shell Albida Grease EP 2 / Shell Retinax LX 2.",
+      "url": "https://www.shell-livedocs.com/data/published/en/9859a8f8-c1bf-41ff-89dc-046c2c390f8f.pdf",
+      "read": "8 Dec 2026"
+    },
+    "mobilgreaseXhp220": {
+      "title": "Mobilgrease XHP 220 Series product page (Mobil EU, en-gb): lithium-complex greases, ISO VG 220 base-oil viscosity; XHP 222 is NLGI 2, dark blue, penetration 280, dropping point 290 °C, base oil 220 / 18.6 mm²/s, VI 94, four-ball weld 315 kgf, maximum recommended operating temperature 140 °C. Meets or exceeds DIN 51825:2004-06 KP 2 N -20, NLGI GA and NLGI HPM+WR.",
+      "url": "https://www.mobil.eu/en-gb/lubricants/product-series/mobilgrease-xhp-220-series",
+      "read": "8 Dec 2026",
+      "note": "The current series page does not state the base-oil type, so no base oil is recorded for XHP 222 here."
+    },
+    "proteanChainGear220": {
+      "title": "Tygris PROTEAN Chain & Gear 220 technical data sheet (TF7120, Version 2): NSF H1 registered fully synthetic oil for conveyor and drive chains needing an ISO 220 oil, also suitable for gearboxes; base oil blend of synthetic oils; 218 cSt at 40 °C, 23.7 cSt at 100 °C; flash (COC) 280 °C; operating −30 to +240 °C; NSF Registration No 148572.",
+      "url": "https://tygrisindustrial.com/content/TECHDATA/Current/TF7120.pdf",
+      "read": "8 Dec 2026"
+    },
+    "proteanAirline": {
+      "title": "Tygris PROTEAN Airline Oil technical data sheet (TF7905, Version 2): food-grade airline oil for pneumatic airline systems; synthetic oil; ISO grade 22; operating −20 to 150 °C; NSF Registration No 162787.",
+      "url": "https://tygrisindustrial.com/content/TECHDATA/Current/TF7905.pdf",
+      "read": "8 Dec 2026"
     }
   };
 
@@ -2460,6 +2486,175 @@ const LUBE_DATA = (() => {
         "mobilDte10Excel"
       ],
       "ukCommon": true
+    },
+    {
+      "id": "omala-s4-we-220",
+      "brand": "Shell",
+      "name": "Omala S4 WE 220",
+      "kind": "gear-oil",
+      "isoVg": 220,
+      "nlgi": null,
+      "din": [
+        "CLP 220"
+      ],
+      "isoSpec": [
+        "DIN 51517-3"
+      ],
+      "thickener": null,
+      "baseOil": "polyalkylene glycol",
+      "vis40": 222,
+      "vis100": 34.4,
+      "vi": 203,
+      "pourC": -39,
+      "flashC": 278,
+      "flashNote": "COC",
+      "density15": 1074,
+      "densityUnit": "kg/m3",
+      "tempMin": null,
+      "tempMax": null,
+      "wras": null,
+      "nsf": null,
+      "use": "Advanced synthetic worm-drive gear oil on polyalkylene glycol (PAG) base fluids, ISO VG 220. Shell recommends it for enclosed industrial worm gear reductions under severe conditions (high load, very low or elevated temperatures). DIN 51517-3 (CLP); fully approved by Bonfiglioli. PAG is not compatible with mineral oils or most other synthetic lubricants, so drain and flush before changing over. Not recommended for aluminium or aluminium-alloy components. Formerly Shell Tivela S. Not WRAS-listed (8 Dec 2026 directory) or NSF H1.",
+      "sources": [
+        "omalaS4WE220"
+      ],
+      "ukCommon": true
+    },
+    {
+      "id": "gadus-s3-v220c-2",
+      "brand": "Shell",
+      "name": "Gadus S3 V220C 2",
+      "kind": "bearing-grease",
+      "isoVg": null,
+      "nlgi": "2",
+      "din": [],
+      "isoSpec": [
+        "NLGI GC-LB",
+        "SEB 181 253",
+        "MB 267.1",
+        "DTFR 33B130"
+      ],
+      "thickener": "lithiumComplex",
+      "baseOil": "mineral",
+      "vis40": 220,
+      "vis100": 19,
+      "vi": null,
+      "pourC": null,
+      "flashC": null,
+      "dropPointC": 260,
+      "penetration": "265-295",
+      "fourBallWeldKg": 315,
+      "tempMin": -20,
+      "tempMax": 140,
+      "tempNote": "Peak 150 °C (Shell TDS).",
+      "wras": null,
+      "nsf": null,
+      "use": "Premium multi-purpose EP lithium-complex grease (red) on mineral base oil, NLGI 2, for heavy-duty bearings at high temperature and under load, e.g. vibrating sieves, quarries, continuous casting and roller conveyors. Operating −20 to 140 °C (peak 150 °C); dropping point 260 °C. Meets NLGI GC-LB, SEB 181 253, MB 267.1 and DTFR 33B130. The TDS gives no DIN 51825 KP code. Formerly Shell Albida Grease EP 2 / Shell Retinax LX 2. Not WRAS-listed (8 Dec 2026 directory) or NSF H1.",
+      "sources": [
+        "gadusS3V220C2"
+      ],
+      "ukCommon": true
+    },
+    {
+      "id": "mobilgrease-xhp-222",
+      "brand": "Mobil",
+      "name": "Mobilgrease XHP 222",
+      "kind": "bearing-grease",
+      "isoVg": null,
+      "nlgi": "2",
+      "din": [
+        "KP2N-20"
+      ],
+      "isoSpec": [
+        "DIN 51825:2004-06 KP 2 N -20",
+        "NLGI HPM+WR",
+        "NLGI GA"
+      ],
+      "thickener": "lithiumComplex",
+      "baseOil": null,
+      "vis40": 220,
+      "vis100": 18.6,
+      "vi": 94,
+      "pourC": null,
+      "flashC": null,
+      "dropPointC": 290,
+      "penetration": "280 (worked)",
+      "fourBallWeldKg": 315,
+      "tempMin": null,
+      "tempMax": 140,
+      "tempNote": "Maximum recommended operating temperature 140 °C (Mobil).",
+      "wras": null,
+      "nsf": null,
+      "unverified": "Base oil type not stated on the current Mobil series page (read 8 Dec 2026).",
+      "use": "Extended-service lithium-complex grease (dark blue), NLGI 2, with an ISO VG 220 base-oil viscosity, for industrial and marine applications, chassis components and farm equipment under high temperature, water contamination, shock loading or extended relubrication. Meets or exceeds DIN 51825:2004-06 KP 2 N -20, NLGI GA and NLGI HPM+WR. Maximum recommended operating temperature 140 °C; dropping point 290 °C. Not WRAS-listed (8 Dec 2026 directory) or NSF H1.",
+      "sources": [
+        "mobilgreaseXhp220"
+      ],
+      "ukCommon": true
+    },
+    {
+      "id": "protean-chain-gear-220",
+      "brand": "Tygris / Protean",
+      "name": "PROTEAN Chain & Gear 220",
+      "kind": "chain-oil",
+      "isoVg": 220,
+      "nlgi": null,
+      "din": [],
+      "isoSpec": [],
+      "thickener": null,
+      "baseOil": "blend of synthetic oils",
+      "vis40": 218,
+      "vis100": 23.7,
+      "vi": null,
+      "pourC": null,
+      "flashC": 280,
+      "flashNote": "COC",
+      "tempMin": -30,
+      "tempMax": 240,
+      "wras": null,
+      "nsf": {
+        "num": "148572",
+        "categories": [
+          "H1"
+        ],
+        "holder": "TYGRIS Ltd."
+      },
+      "use": "UK-made NSF H1 fully synthetic chain oil for conveyor and drive chains that need an ISO 220 oil, in food, beverage, packaging and pharmaceutical plants; also suitable for gearboxes and reduction units rated for an ISO 220 gear oil. Adhesive, with good water wash-off resistance. Operating −30 to +240 °C. Not WRAS-listed (8 Dec 2026 directory) — H1 is not a drinking-water approval.",
+      "sources": [
+        "proteanChainGear220",
+        "nsfWhite",
+        "wrasDir"
+      ],
+      "ukCommon": true
+    },
+    {
+      "id": "protean-airline-oil",
+      "brand": "Tygris / Protean",
+      "name": "PROTEAN Airline Oil",
+      "kind": "airline-oil",
+      "isoVg": 22,
+      "nlgi": null,
+      "din": [],
+      "isoSpec": [],
+      "thickener": null,
+      "baseOil": "synthetic",
+      "tempMin": -20,
+      "tempMax": 150,
+      "wras": null,
+      "nsf": {
+        "num": "162787",
+        "categories": [
+          "H1"
+        ],
+        "holder": "TYGRIS Ltd."
+      },
+      "use": "UK-made NSF H1 synthetic airline oil, ISO VG 22, for pneumatic airline lubricators and air tools on food, drink and pharmaceutical plant. Protects against air moisture and internal corrosion. Operating −20 to 150 °C. Not WRAS-listed (8 Dec 2026 directory) — H1 is not a drinking-water approval.",
+      "sources": [
+        "proteanAirline",
+        "nsfWhite",
+        "wrasDir"
+      ],
+      "ukCommon": true
     }
   ];
 
@@ -2479,7 +2674,9 @@ const LUBE_DATA = (() => {
         "mobilux-ep-2",
         "skf-lgmt-2",
         "skf-lgep-2",
-        "skf-lgwa-2"
+        "skf-lgwa-2",
+        "gadus-s3-v220c-2",
+        "mobilgrease-xhp-222"
       ],
       "foodProducts": [
         "cassida-rls-2",
@@ -2503,7 +2700,9 @@ const LUBE_DATA = (() => {
         "gadusS2V220",
         "mobiluxEp",
         "skfCompat",
-        "guidance"
+        "guidance",
+        "gadusS3V220C2",
+        "mobilgreaseXhp220"
       ]
     },
     {
@@ -2583,20 +2782,23 @@ const LUBE_DATA = (() => {
         "Where a mineral residual or 'compounded' worm oil is specified, use that type (e.g. the Shell Omala S1 W / Morlina family cited on the Omala S2 GX sheet)",
         "Where a PAG synthetic is specified, use a PAG — PAG is not mixable with mineral or PAO oils"
       ],
-      "products": [],
+      "products": [
+        "omala-s4-we-220"
+      ],
       "foodProducts": [
         "cassida-gl-220",
         "optileb-gt-220"
       ],
       "wrasProducts": [],
       "notes": [
-        "No worm-specific oil was given typ. physical data from a data sheet in this first issue, so this section lists the rule and the food-grade ISO VG 220 options only. Confirm the exact product against the gearbox maker and the oil data sheet.",
+        "Shell Omala S4 WE 220 is a PAG synthetic worm-drive oil (DIN 51517-3 CLP) listed from its Shell data sheet. PAG is not mixable with mineral or PAO oils. Confirm the exact product against the gearbox maker and the oil data sheet.",
         "AGMA 9005 historically used a 'C' (compounded) designation for some worm oils; later editions moved to ISO VG and changed the worm-gear advice. Use the current maker specification."
       ],
       "sources": [
         "omalaS2GX220",
         "agma9005",
-        "guidance"
+        "guidance",
+        "omalaS4WE220"
       ]
     },
     {
@@ -2819,15 +3021,17 @@ const LUBE_DATA = (() => {
       ],
       "products": [],
       "foodProducts": [
-        "foodlube-hi-torque-220"
+        "foodlube-hi-torque-220",
+        "protean-chain-gear-220"
       ],
       "wrasProducts": [],
       "notes": [
-        "Named industrial chain oils will be added once data sheets have been read. FOODLUBE Hi-Torque 220 is an H1 gear/chain-type oil; confirm the data sheet for chain use."
+        "PROTEAN Chain & Gear 220 is an NSF H1 (148572) chain oil, ISO 220, listed from its Tygris data sheet. No standard (non-food) industrial chain oil is listed yet. FOODLUBE Hi-Torque 220 is an H1 gear/chain-type oil; confirm the data sheet for chain use."
       ],
       "sources": [
         "nsfWhite",
-        "guidance"
+        "guidance",
+        "proteanChainGear220"
       ]
     },
     {
@@ -2839,14 +3043,17 @@ const LUBE_DATA = (() => {
         "The airline oil specified by the tool or FRL maker, often ISO VG 22 or 32"
       ],
       "products": [],
-      "foodProducts": [],
+      "foodProducts": [
+        "protean-airline-oil"
+      ],
       "wrasProducts": [],
       "notes": [
-        "No typ.-specified airline oil is listed in this first issue. Protean Airline Oil is NSF H1 (White Book 162787) if you need a food-grade starting point — confirm the current data sheet."
+        "PROTEAN Airline Oil is an NSF H1 (162787) ISO VG 22 airline oil, listed from its Tygris data sheet. Follow the tool or FRL maker’s specified grade."
       ],
       "sources": [
         "nsfWhite",
-        "guidance"
+        "guidance",
+        "proteanAirline"
       ]
     }
   ];
@@ -3475,6 +3682,13 @@ const LUBE_DATA = (() => {
 
   const wras = [
     {
+      "num": "240255023",
+      "holder": "Alfa Al Arab Chemicals Est.",
+      "desc": "'Somatex Lubricant Jelly'. White coloured, translucent lubricant jelly. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+      "exp": "28/02/2029",
+      "sec": "5160 Lubricants"
+    },
+    {
       "num": "2208589",
       "holder": "Arctic Hayes Ltd.",
       "desc": "'Silicone Greases PH041, 665016-TUB, 665016, PHCB041, 665017 & ASG50'. White coloured silicone greases. Apply as per manufacturer's instructions. For use with water up to 65°C.",
@@ -3482,10 +3696,38 @@ const LUBE_DATA = (() => {
       "sec": "5160 Lubricants"
     },
     {
+      "num": "250555041",
+      "holder": "Arctic Hayes Ltd.",
+      "desc": "'Arctic Hayes Silicone Spray (code: PH040)'. Clear, Silicone Lubricant Spray. Apply as per manufacturer's packaging instructions. For use with water up to 85°C.",
+      "exp": "31/05/2030",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "260355006",
+      "holder": "Arctic Hayes Ltd.",
+      "desc": "‘Silicone Grease A665016, 665016-TUB, A665017, ASG50, AHPSG50, PH041, PHCB041/F15220 & PHCB042/F15222’. Off-white coloured (opaque) silicone greases. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+      "exp": "31/03/2031",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "261055016",
+      "holder": "Badger Meter Inc.",
+      "desc": "'Super Lube'. Colourless (transparent) lubricant. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+      "exp": "31/10/2031",
+      "sec": "5160 Lubricants"
+    },
+    {
       "num": "260255025",
       "holder": "Bedford Pumps Ltd",
       "desc": "'Royal Purple Barrier Fluid FDA 22 - BBF 3.02'. Clear, uncoloured lubricating oil. Apply as per manufacturer's instructions. For use with water up to 85°C.",
       "exp": "28/02/2031",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "251255032",
+      "holder": "Biodeg Chemical Company Limited",
+      "desc": "'Biodeg Soft Soap Lubricant'. Amber coloured (translucent) lubricant. Apply as per manufacturer's instructions. For use with water up to 23°C. This material incorporates a natural ingredient. Please note that water companies will evaluate the evidence provided and may ask for more information and they reserve the right to refuse installation.",
+      "exp": "31/12/2030",
       "sec": "5160 Lubricants"
     },
     {
@@ -3510,6 +3752,13 @@ const LUBE_DATA = (() => {
       "sec": "5160 Lubricants"
     },
     {
+      "num": "260155059",
+      "holder": "Brit-Lube Ltd.",
+      "desc": "'Silicone Valve Seal 11513'. Uncoloured (translucent) silicone oil/grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+      "exp": "31/01/2031",
+      "sec": "5160 Lubricants"
+    },
+    {
       "num": "2302551",
       "holder": "Brugarolas SA",
       "desc": "'G. BESLUX BESSIL 6001'. White coloured, opaque silicone grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
@@ -3521,6 +3770,34 @@ const LUBE_DATA = (() => {
       "holder": "Brugarolas SA",
       "desc": "'G. Beslux Bessil EH-3'. White coloured silicone grease. For use with water up to 85°C.",
       "exp": "31/08/2030",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "2310512",
+      "holder": "Brugarolas SA",
+      "desc": "‘BESLUX FLUOR FLUID 06’. Transparent, colourless PFPE lubricating fluid. Apply as per manufacturer’s instructions. For use with water up to 85°C.",
+      "exp": "31/10/2028",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "240155029",
+      "holder": "Brugarolas SA",
+      "desc": "‘G. BESLUX BESSIL EHV-00’. White coloured silicone grease. Apply as per manufacturer’s instructions. For use with water up to 85°C.",
+      "exp": "31/01/2029",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "260155044",
+      "holder": "Brugarolas SA",
+      "desc": "'G.A Bessil 25 Lubricating Grease'. Uncoloured (translucent) silicone oil/grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+      "exp": "31/01/2031",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "260855076",
+      "holder": "Brugarolas SA",
+      "desc": "'G.Beslux Bessil EH-00 Silicone Paste'. White coloured, opaque silicone grease/paste. Apply as per manufacturer's instructions dated '25/10/2019'. For use with water up to 85°C.",
+      "exp": "31/08/2031",
       "sec": "5160 Lubricants"
     },
     {
@@ -3580,6 +3857,20 @@ const LUBE_DATA = (() => {
       "sec": "5160 Lubricants"
     },
     {
+      "num": "260755056",
+      "holder": "Carl Bechem GmbH",
+      "desc": "'Berusil FO 26'. White coloured (opaque), Silicone Grease. Apply as per manufacturer's Technical Product Information 'Revision: 2024_04_10, 08:23'. For use with water up to 85°C.",
+      "exp": "31/07/2031",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "260455042",
+      "holder": "Chemours International Operations Sàrl,",
+      "desc": "'Krytox™ Oils; GPL 104, 143AB, VPF 1525, VPF 1531, AUT 1045, GPL 105, GPL 106, 143AC, 143AD & GPL 107'. Clear (colourless), perfluoropolyether oils. 'Krytox™ Greases; GPL 204, 240AB, AUT 2045, GPL 205, GPL 206, 240AC, 240AD & GPL 207'. White coloured, Polytetrafluoroethylene thickened perfluoropolyether greases. All are suitable for use with water up to 85°C.",
+      "exp": "30/04/2031",
+      "sec": "5160 Lubricants"
+    },
+    {
       "num": "251255017",
       "holder": "CHT UK Bridgwater Limited",
       "desc": "'SG M494'. White coloured (opaque) silicone grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
@@ -3591,6 +3882,20 @@ const LUBE_DATA = (() => {
       "holder": "Compagnia Italiana Lubrificanti Spa",
       "desc": "'MOLYguard HVG'. Clear silicone lubricant. Apply as per manufacturer's instructions. For use with water up to 85°C.",
       "exp": "31/07/2029",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "240255013",
+      "holder": "CRC Industries UK Ltd.",
+      "desc": "'Ambersil Silicone Anti-Stick' and 'Ambersil Silicone Lubricant'. Clear liquid lubricants. Apply as per manufacturer`s instructions 'version 2.0' dated June 2018. For use with water up to 85°C",
+      "exp": "28/02/2029",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "261255021",
+      "holder": "Disha Super Glues",
+      "desc": "'L900 Universal Pipe Joint Rubber Lubricant'. Beige coloured (translucent) water miscible lubricant. Apply as per manufacturer's IFU 'DS-900', Version '1.0', dated '2026-12-04'. For use with water up to 65°C.",
+      "exp": "31/12/2031",
       "sec": "5160 Lubricants"
     },
     {
@@ -3615,10 +3920,31 @@ const LUBE_DATA = (() => {
       "sec": "5160 Lubricants"
     },
     {
+      "num": "260155057",
+      "holder": "Emanuele Mascherpa SpA",
+      "desc": "'TECNITE SC 250 W Lubricating Grease'. Uncoloured (translucent) silicone oil/grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+      "exp": "31/01/2031",
+      "sec": "5160 Lubricants"
+    },
+    {
       "num": "2208599",
       "holder": "Everbuild Building Products Ltd- a Sika Company",
       "desc": "'Everbuild Plumber's P12 Silicone Grease (Barcode: 5055492703842)'. White coloured silicone grease. Apply as per manufacturer's instructions. For use with water up to 65°C.",
       "exp": "31/08/2027",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "240455049",
+      "holder": "Facot Chemicals S.r.l.",
+      "desc": "'Kolgas Uni'. White coloured putty paste intended for use as a lubricant. Apply as per manufacturer's instructions dated 18.01.2017. For use with water up to 23°C. This material incorporates a natural ingredient. Please note that water companies will evaluate the evidence provided and may ask for more information and they reserve the right to refuse installation.",
+      "exp": "30/04/2029",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "240555024",
+      "holder": "Facot Chemicals S.r.l.",
+      "desc": "'SCIV-O-Ring'. White coloured, silicon oil intended for use as a lubricant. Apply as per manufacturer's instructions dated 20.01.2017. For use with water up to 23°C. This material incorporates a natural ingredient. Please note that water companies will evaluate the evidence provided and may ask for more information and they reserve the right to refuse installation.",
+      "exp": "31/05/2029",
       "sec": "5160 Lubricants"
     },
     {
@@ -3640,6 +3966,13 @@ const LUBE_DATA = (() => {
       "holder": "FloPlast Limited",
       "desc": "'FloPlast SG800'. Blue coloured lubricant. Apply as per manufacturer's instructions. No cure required. For use with water up to 23°C.",
       "exp": "29/02/2028",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "261155030",
+      "holder": "Flowserve",
+      "desc": "'DuraClear 206-G'. White coloured (opaque) lubricant. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+      "exp": "30/11/2031",
       "sec": "5160 Lubricants"
     },
     {
@@ -3699,6 +4032,13 @@ const LUBE_DATA = (() => {
       "sec": "5160 Lubricants"
     },
     {
+      "num": "250555013",
+      "holder": "H.B. Fuller UK Ltd.",
+      "desc": "'H.B. Fuller UK Silicone Spray'. Clear, Silicone Lubricant Spray. Apply as per manufacturer's TDS, 'issue 4', dated '23/05/2025'. For use with water up to 85°C.",
+      "exp": "31/05/2030",
+      "sec": "5160 Lubricants"
+    },
+    {
       "num": "240955069",
       "holder": "H.BLOCH a.s.",
       "desc": "'Bonline LY S 5000'. Colourless, translucent silicone oil. Apply as per manufacturer's instructions. For use with water up to 85°C.",
@@ -3738,6 +4078,13 @@ const LUBE_DATA = (() => {
       "holder": "Kingfisher International Products Ltd",
       "desc": "'Flomasta Silicone Grease (Product Number 684RM)'. White coloured silicone grease. Apply as per manufacturer's instructions. For use with water up to 65°C.",
       "exp": "31/08/2027",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "250555055",
+      "holder": "Kingfisher International Products Ltd",
+      "desc": "'flomasta Silicone Spray'. Clear, Silicone Lubricant Spray. Apply as per manufacturer's TDS, 'issue 4', dated '23/05/2025'. For use with water up to 85°C.",
+      "exp": "31/05/2030",
       "sec": "5160 Lubricants"
     },
     {
@@ -3811,10 +4158,31 @@ const LUBE_DATA = (() => {
       "sec": "5160 Lubricants"
     },
     {
+      "num": "2305506",
+      "holder": "KUBOTA Corporation",
+      "desc": "'SURU Lubricant'. Yellow coloured lubricant. Apply as per manufacturer's instructions dated '18th Feb 2015'. For use with water up to 60°C.",
+      "exp": "31/05/2028",
+      "sec": "5160 Lubricants"
+    },
+    {
       "num": "250755041",
       "holder": "Kuhbier Lubrication+Packaging GmbH & Co. KG",
       "desc": "'Neutrex'. White coloured (opaque), water based lubricant. For use with water up to 23°C.",
       "exp": "31/07/2030",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "261155029",
+      "holder": "Kuhbier Lubrication+Packaging GmbH & Co. KG",
+      "desc": "'Neutrex T'. Grey coloured, water based lubricant. Apply as per manufacturer's instructions. For use with water up to 23°C. This material may fall under the scope of the GB Biocidal Products Regulations and EU Biocidal Products Regulations.",
+      "exp": "30/11/2031",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "2310565",
+      "holder": "Kurt Obermeier GmbH",
+      "desc": "'KORASILON® Paste hochviskos' & 'KORASILON® Paste M-S 2-200'. White coloured (translucent) lubricants. Apply as per manufacturer's Product Data Sheet '30.01.2023'. For use with water up to 85°C.",
+      "exp": "31/10/2028",
       "sec": "5160 Lubricants"
     },
     {
@@ -3853,6 +4221,13 @@ const LUBE_DATA = (() => {
       "sec": "5160 Lubricants"
     },
     {
+      "num": "2203526",
+      "holder": "MacDermid Ltd.",
+      "desc": "'Vinoleo ME'. Amber coloured lubricant to be applied as per manufacturer's instructions '163771', dated April 2016. For use with water up to 60°C.",
+      "exp": "31/03/2027",
+      "sec": "5160 Lubricants"
+    },
+    {
       "num": "2306508",
       "holder": "Macon Research S.R.L.",
       "desc": "'GPB2, GPB3, GPB4 & GPB6'. White coloured, liquid lubricants. For use with water up to 85°C.",
@@ -3864,6 +4239,20 @@ const LUBE_DATA = (() => {
       "holder": "MACON RESEARCH S.R.L.",
       "desc": "'MACONFLUID GP 052'. Colourless liquid oil. Apply as per manufacturer's instructions. For use with water up to 85°C.",
       "exp": "30/06/2031",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "251255046",
+      "holder": "MACON RESEARCH S.R.L.",
+      "desc": "'MACONSIL 2312 E'. White coloured (opaque) silicone-based lubricant. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+      "exp": "31/12/2030",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "260755013",
+      "holder": "MACON RESEARCH S.R.L.",
+      "desc": "'MACONGREASE ADP 10'. White coloured (opaque), soft lubricant. Apply as per manufacturer's technical data sheet. For use with water up to 85°C. This material incorporates a natural ingredient. Please note that water companies will evaluate the evidence provided and may ask for more information and they reserve the right to refuse installation.",
+      "exp": "31/07/2031",
       "sec": "5160 Lubricants"
     },
     {
@@ -3881,6 +4270,13 @@ const LUBE_DATA = (() => {
       "sec": "5160 Lubricants"
     },
     {
+      "num": "2311558",
+      "holder": "Novagard",
+      "desc": "'Novagard Versilube G662'. Colourless (translucent) silicone lubricant. Apply as per packaging instructions. For use with water up to 65°C.",
+      "exp": "30/11/2028",
+      "sec": "5160 Lubricants"
+    },
+    {
       "num": "240655034",
       "holder": "ODSi Lubricant Technology Co.,Ltd",
       "desc": "'ODSi-PUMP111'. White coloured silicone grease. For use with water up to 85°C.",
@@ -3892,6 +4288,13 @@ const LUBE_DATA = (() => {
       "holder": "ODSi Lubricant Technology Co.,Ltd",
       "desc": "'ODSi-PUMP227'. White coloured fluorinated polymer grease. For use with water up to 85°C.",
       "exp": "30/06/2029",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "240355023",
+      "holder": "OKS Spezialschmierstoffe GmbH",
+      "desc": "'OKS 1035/1'. Colourless (transparent) Silicone Oil lubricant. Apply as per manufacturer's Product Information dated '13.02.2024'. Between March 2024 and July 2024, the material is for use with water up to 60°C. Between August 2024 and March 2029, the material is for use with water up to 85°C.",
+      "exp": "31/03/2029",
       "sec": "5160 Lubricants"
     },
     {
@@ -3923,6 +4326,13 @@ const LUBE_DATA = (() => {
       "sec": "5160 Lubricants"
     },
     {
+      "num": "250555018",
+      "holder": "Polypipe Limited (Trading as Polypipe Building Products)",
+      "desc": "'Polypipe Silicone Spray Lubricant SG 300'. Clear, Silicone Lubricant Spray. Apply as per manufacturer's TDS, 'issue 2', dated 'November 2022'. For use with water up to 85°C.",
+      "exp": "31/05/2030",
+      "sec": "5160 Lubricants"
+    },
+    {
       "num": "2302508",
       "holder": "Proventus UK Ltd.",
       "desc": "'Profood High Temp 2'. white coloured (translucent) silicone grease. Apply as per manufacturer's instructions. For use with water up to 65°C.",
@@ -3934,6 +4344,13 @@ const LUBE_DATA = (() => {
       "holder": "Regin Products Limited",
       "desc": "'REGZ40 & REGZ41'. white coloured (translucent) silicone grease. Apply as per manufacturer's instructions. For use with water up to 65°C.",
       "exp": "29/02/2028",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "240255015",
+      "holder": "Regin Products Limited",
+      "desc": "'REGZ09 - Premier Giant Silicone Spray'. Clear liquid lubricant. Apply as per manufacturer`s instructions which appear on the spray packaging. For use with water up to 85°C",
+      "exp": "28/02/2029",
       "sec": "5160 Lubricants"
     },
     {
@@ -3965,10 +4382,24 @@ const LUBE_DATA = (() => {
       "sec": "5160 Lubricants"
     },
     {
+      "num": "2205550",
+      "holder": "Sarco Stopper Ltd.",
+      "desc": "'Hydro 90'. Clear, silicone lubricant aerosol. Apply as per manufacturer's instructions 'version 1.0' dated 'June 2022'. For use with water up to 85°C.",
+      "exp": "31/05/2027",
+      "sec": "5160 Lubricants"
+    },
+    {
       "num": "2302574",
       "holder": "Sealants International Ltd.",
       "desc": "'Silicone Grease WA'. white coloured (translucent) silicone grease. Apply as per manufacturer's instructions. For use with water up to 65°C.",
       "exp": "29/02/2028",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "2205519",
+      "holder": "Selden Research Ltd.",
+      "desc": "'K422'. Clear, silicone lubricant aerosol. Apply as per manufacturer's instructions 'version 1.0' dated 'May 2022'. For use with water up to 85°C.",
+      "exp": "31/05/2027",
       "sec": "5160 Lubricants"
     },
     {
@@ -3990,6 +4421,13 @@ const LUBE_DATA = (() => {
       "holder": "Shenzhen Sunyouhe Lubricate Material Co.,Ltd",
       "desc": "'SYH-PH215'. White coloured grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
       "exp": "30/11/2028",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "260755004",
+      "holder": "Shenzhen Volyke Technology Co. Ltd.",
+      "desc": "'SAGITTA VP 763 Silicone Grease'. White coloured, opaque silicone grease. Apply as per manufacturer's instructions. For use with water up to 85°C.",
+      "exp": "31/07/2031",
       "sec": "5160 Lubricants"
     },
     {
@@ -4077,6 +4515,13 @@ const LUBE_DATA = (() => {
       "sec": "5160 Lubricants"
     },
     {
+      "num": "251055035",
+      "holder": "Vapurcu Kimya Bitkisel Sabun ve Ins. San. Tic. Ltd. Sti.",
+      "desc": "'WL1225 Lubricant Soft Soap'. Amber coloured (translucent) lubricant. Apply as per manufacturer's IFU dated 22nd April 2025. For use with water up to 65°C. This material incorporates a natural ingredient. Please note that water companies will evaluate the evidence provided and may ask for more information and they reserve the right to refuse installation.",
+      "exp": "31/10/2030",
+      "sec": "5160 Lubricants"
+    },
+    {
       "num": "2211549",
       "holder": "Victaulic Europe BV",
       "desc": "'Victaulic Lubricant'. Beige coloured lubricant. Apply as per manufacturer's instructions. For use with water up to 85°C.",
@@ -4091,10 +4536,38 @@ const LUBE_DATA = (() => {
       "sec": "5160 Lubricants"
     },
     {
+      "num": "251255062",
+      "holder": "VIP Polymers Ltd.",
+      "desc": "'VIP Universal Pipe Lubricant'. Amber coloured (translucent) lubricant. Apply as per manufacturer's instructions. For use with water up to 23°C. This material incorporates a natural ingredient. Please note that water companies will evaluate the evidence provided and may ask for more information and they reserve the right to refuse installation.",
+      "exp": "31/12/2030",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "250755074",
+      "holder": "Weld-On Europe B.V.",
+      "desc": "'Weld-On, E-Z Weld & Weld-All'. White coloured (opaque), water based lubricants. For use with water up to 23°C.",
+      "exp": "31/07/2030",
+      "sec": "5160 Lubricants"
+    },
+    {
       "num": "2208590",
       "holder": "Wolseley UK Ltd.",
       "desc": "'F15220 Center Silicone Lubricant'. White coloured silicone grease. Apply as per manufacturer's instructions. For use with water up to 65°C.",
       "exp": "31/08/2027",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "250555040",
+      "holder": "Wolseley UK Ltd.",
+      "desc": "'CB Silicone Lubricant Spray (code: F15215)'. Clear, Silicone Lubricant Spray. Apply as per manufacturer's packaging instructions. For use with water up to 85°C.",
+      "exp": "31/05/2030",
+      "sec": "5160 Lubricants"
+    },
+    {
+      "num": "260355005",
+      "holder": "Wolseley UK Ltd.",
+      "desc": "'F15222 Center & PHCB042 Center'. Off-white coloured (opaque) silicone greases. Apply as per manufacturer's instructions. For use with water up to 65°C.",
+      "exp": "31/03/2031",
       "sec": "5160 Lubricants"
     },
     {
@@ -4103,10 +4576,17 @@ const LUBE_DATA = (() => {
       "desc": "'SH Special Seal grease'. Opaque, white coloured silicone grease. Apply as per manufacturer's instructions. No cure required. For use with water up to 65°C.",
       "exp": "31/10/2030",
       "sec": "5160 Lubricants"
+    },
+    {
+      "num": "240455043",
+      "holder": "Yuchen Tech (HK) Co. Ltd.",
+      "desc": "'LUBKOTE® E352, LUBKOTE® SG96(N96), LUBKOTE® SG98(N98)'. White coloured lubricants. Apply as per manufacturer's product data sheet 'YC20231201-1'. For use with water up to 85°C.",
+      "exp": "30/04/2029",
+      "sec": "5160 Lubricants"
     }
   ];
 
-  const wrasRead = "28 Nov 2026";
+  const wrasRead = "8 Dec 2026";
 
   const nsfRead = "28 Nov 2026, 00:15 Eastern Time";
 
