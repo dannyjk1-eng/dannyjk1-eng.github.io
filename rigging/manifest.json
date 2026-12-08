@@ -1,0 +1,17 @@
+{
+  "name": "Rigging & Lifting — slings, SWL, signals and LOLER",
+  "short_name": "Rigging",
+  "description": "Sling SWL calculator with mode factors, leg angles, centre of gravity and unequal leg loads, load weight estimator, BS EN 1492 colour codes, inspection and discard criteria, shackles and eyebolts, banksman hand signals and LOLER examination intervals. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5f8",
+  "theme_color": "#0b5cad",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

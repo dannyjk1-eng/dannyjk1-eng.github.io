@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rigging &amp; Lifting</title>
+<meta name="theme-color" content="#0b5cad">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rigging">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<!--
+  Rigging & Lifting — index.html
+  Screen only: layout and CSS. Data, calculations and screens live in:
+    rig-data.js   every number, with its source     (global RIG_DATA)
+    rig-logic.js  mode factors, geometry, weights    (global RigLogic)
+    rig-ui.js     rendering and storage              (global RigUI)
+  Ids are rg-*, CSS is scoped to .rg-app, storage keys rigRef.*
+-->
+<style>
+  .rg-app {
+    --bg: #f3f5f8; --card: #fff; --ink: #1d2733; --muted: #5d6b7a; --line: #dde3ea;
+    --brand: #0b5cad; --good: #1a8a4a; --close: #c98a00; --bad: #c0392b; --flag: #a05a00; --hot: #d35400;
+  }
+  .rg-app, .rg-app * { box-sizing: border-box; }
+  .rg-app [hidden] { display: none !important; }
+  body.rg-app { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  .rg-app header { background: var(--brand); color: #fff; padding: 14px 16px; }
+  .rg-app header h1 { margin: 0; font-size: 1.3rem; }
+  .rg-app header p { margin: 2px 0 0; opacity: .85; font-size: .9rem; }
+  .rg-app .rg-modes { max-width: 1100px; margin: 12px auto 0; padding: 0 12px; }
+  .rg-app .seg { display: flex; border: 1px solid #b9c3cf; border-radius: 7px; overflow: hidden; background: #fff; }
+  .rg-app .seg button { flex: 1; min-width: 0; padding: 10px 2px; border: 0; background: #fff; font-size: .9rem; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .rg-app .seg button + button { border-left: 1px solid #e3e8ee; }
+  .rg-app .seg button.on { background: var(--brand); color: #fff; }
+  .rg-app .rg-main { max-width: 1100px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; grid-template-columns: 1fr; }
+  .rg-app .rg-main > * { min-width: 0; }
+  .rg-app .panel { display: grid; gap: 12px; grid-template-columns: 1fr; min-width: 0; }
+  .rg-app .panel > * { min-width: 0; }
+  @media (min-width: 900px) {
+    .rg-app .panel.split { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr); align-items: start; }
+    .rg-app .panel.split > .wide { grid-column: 1 / -1; }
+  }
+  .rg-app .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+  .rg-app h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .rg-app h3 { font-size: .95rem; margin: 14px 0 6px; }
+  .rg-app h3:first-child { margin-top: 0; }
+  .rg-app .field { margin-bottom: 10px; min-width: 0; }
+  .rg-app .field label, .rg-app .lbl { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 2px; }
+  .rg-app .field .hint { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .rg-app .field input, .rg-app .field select, .rg-app .field textarea { width: 100%; padding: 9px 10px; font-size: 1rem; border: 1px solid #b9c3cf; border-radius: 7px; background: #fff; color: var(--ink); font-family: inherit; }
+  .rg-app .field textarea { font: .82rem/1.35 ui-monospace, Menlo, Consolas, monospace; min-height: 120px; }
+  .rg-app .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .rg-app .row3 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .rg-app .note { font-size: .82rem; color: var(--muted); margin: 4px 0; }
+  .rg-app .flag { background: #fff6e8; border-left: 4px solid var(--flag); padding: 6px 10px; font-size: .84rem; margin: 8px 0; border-radius: 4px; }
+  .rg-app .hazard { background: #fdecea; border-left: 4px solid var(--bad); padding: 8px 10px; font-size: .86rem; margin: 0 0 10px; border-radius: 4px; }
+  .rg-app .hazard b { color: var(--bad); }
+  .rg-app .hazard ul { margin: 6px 0 0; padding-left: 1.1em; }
+  .rg-app .hazard li { margin: 0 0 4px; }
+  .rg-app .empty { color: var(--muted); text-align: center; padding: 18px 10px; }
+  .rg-app .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .rg-app table.data { border-collapse: collapse; font-size: .8rem; width: 100%; }
+  .rg-app table.data th, .rg-app table.data td { border: 1px solid var(--line); padding: 4px 6px; text-align: right; white-space: nowrap; }
+  .rg-app table.data th { background: #f0f3f7; }
+  .rg-app table.data td.l, .rg-app table.data th.l { text-align: left; }
+  .rg-app table.data td.wrap { white-space: normal; min-width: 140px; text-align: left; }
+  .rg-app table.data tr.hit td { background: #dcebff; }
+  .rg-app table.spec { width: 100%; border-collapse: collapse; font-size: .88rem; margin-top: 4px; }
+  .rg-app table.spec th { text-align: left; font-weight: 600; color: var(--muted); width: 42%; padding: 4px 8px 4px 0; vertical-align: top; }
+  .rg-app table.spec td { padding: 4px 0; border-bottom: 1px solid #f0f2f5; overflow-wrap: anywhere; }
+  .rg-app .sumgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 4px 0 10px; }
+  .rg-app .sum { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #f8fafc; min-width: 0; }
+  .rg-app .sum .k { font-size: .74rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .rg-app .sum .v { font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; }
+  .rg-app .sum .v small { font-weight: 500; color: var(--muted); font-size: .78rem; }
+  .rg-app .rowcard { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; background: #fff; }
+  .rg-app .rowcard .t { font-weight: 700; font-size: .92rem; }
+  .rg-app .rowcard .s { color: var(--muted); font-size: .8rem; }
+  .rg-app .pill { display: inline-block; font-size: .72rem; padding: 1px 7px; border-radius: 10px; background: #e8edf2; margin: 0 3px 2px 0; white-space: nowrap; }
+  .rg-app .pill.good { background: #e5f5ec; color: var(--good); }
+  .rg-app .pill.warn { background: #fff3d6; color: #8a5d00; }
+  .rg-app .pill.bad { background: #fdecea; color: var(--bad); }
+  .rg-app ul.checks { list-style: none; padding: 0; margin: 6px 0 10px; font-size: .86rem; }
+  .rg-app ul.checks li { padding: 3px 0 3px 22px; position: relative; }
+  .rg-app ul.checks li::before { position: absolute; left: 2px; font-weight: 700; }
+  .rg-app li.ok::before { content: "✓"; color: var(--good); }
+  .rg-app li.partial::before { content: "!"; color: var(--close); left: 6px; }
+  .rg-app li.outside::before { content: "✗"; color: var(--bad); }
+  .rg-app li.note::before { content: "i"; color: var(--brand); left: 6px; font-style: italic; }
+  .rg-app ul.plain { margin: 4px 0 8px; padding-left: 1.15em; font-size: .9rem; }
+  .rg-app ul.plain li { margin: 0 0 5px; }
+  .rg-app .cite { font-size: .74rem; color: var(--muted); }
+  .rg-app .cite a, .rg-app .note a, .rg-app footer a, .rg-app .srcs a { color: var(--brand); }
+  .rg-app .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
+  .rg-app .chips button { border: 1px solid var(--brand); background: #fff; color: var(--brand); border-radius: 16px; padding: 6px 12px; font-size: .85rem; cursor: pointer; }
+  .rg-app .chips button.on { background: var(--brand); color: #fff; }
+  .rg-app .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .rg-app .btn { border: 1px solid var(--brand); background: var(--brand); color: #fff; border-radius: 7px; padding: 8px 14px; font-size: .9rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+  .rg-app .btn.ghost { background: #fff; color: var(--brand); }
+  .rg-app .btn.danger { background: #fff; color: var(--bad); border-color: var(--bad); }
+  .rg-app .checkrow { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .92rem; }
+  .rg-app .checkrow label { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+  .rg-app .gascard { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; }
+  .rg-app .gascard .t { font-weight: 700; }
+  .rg-app .gascard .m { font-size: .84rem; color: var(--ink); }
+  .rg-app .gascard p { margin: 4px 0; font-size: .88rem; }
+  .rg-app .big { font-size: 1.5rem; font-weight: 700; margin: 4px 0; }
+  .rg-app .convlist { list-style: none; padding: 0; margin: 6px 0 0; }
+  .rg-app .convlist li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid #f0f2f5; padding: 6px 0; font-size: .92rem; }
+  .rg-app .convlist li span:first-child { color: var(--muted); min-width: 0; }
+  .rg-app .convlist li span:last-child { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+  .rg-app .sw { display: inline-block; width: 26px; height: 12px; border: 1px solid #8a97a6; border-radius: 2px; vertical-align: middle; }
+  .rg-app .svgbox svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 6px auto; }
+  .rg-app .decode { list-style: none; padding: 0; margin: 6px 0; }
+  .rg-app .decode li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; padding: 5px 0; border-bottom: 1px solid #f0f2f5; font-size: .88rem; }
+  .rg-app .decode li b { font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .rg-app .mach { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+  .rg-app .mach .t { font-weight: 700; }
+  .rg-app details { margin: 8px 0; }
+  .rg-app details summary { cursor: pointer; font-weight: 600; font-size: .92rem; color: var(--brand); }
+  .rg-app .srcs { font-size: .8rem; padding-left: 1.2em; margin: 0; }
+  .rg-app .srcs li { margin: 0 0 6px; overflow-wrap: anywhere; }
+  .rg-app footer { max-width: 1100px; margin: 0 auto; padding: 8px 14px 28px; font-size: .78rem; color: var(--muted); }
+  .rg-app .rg-credit { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--line); text-align: center; font-size: 12px; letter-spacing: .02em; color: var(--muted); }
+  .rg-app .rg-credit a { color: inherit; text-decoration: none; }
+  .rg-app .rg-credit b { letter-spacing: .08em; }
+  @media (max-width: 400px) {
+    .rg-app .seg button { font-size: .8rem; }
+    .rg-app .chips button { padding: 6px 10px; font-size: .82rem; }
+  }
+
+  .rg-app .rg-subs { display: flex; flex-wrap: wrap; gap: 6px; max-width: 1100px; margin: 10px auto 0; padding: 0 12px; }
+  .rg-app .rg-subs button { border: 1px solid var(--brand); background: #fff; color: var(--brand); border-radius: 16px; padding: 6px 12px; font-size: .85rem; cursor: pointer; }
+  .rg-app .rg-subs button.on { background: var(--brand); color: #fff; }
+  .rg-app .disc { background: #eef4fb; border-left: 4px solid var(--brand); padding: 8px 10px; font-size: .82rem; border-radius: 4px; margin: 0; }
+  .rg-app table.rf { width: 100%; border-collapse: collapse; font-size: .86rem; margin: 6px 0; }
+  .rg-app table.rf th, .rg-app table.rf td { border: 1px solid var(--line); padding: 5px 7px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .rg-app table.rf th { background: #f0f3f7; font-size: .8rem; }
+  .rg-app table.rf .s { color: var(--muted); font-size: .76rem; }
+  @media (max-width: 640px) {
+    .rg-app table.rf, .rg-app table.rf tbody, .rg-app table.rf tr, .rg-app table.rf td { display: block; width: 100%; }
+    .rg-app table.rf thead { display: none; }
+    .rg-app table.rf tr { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 8px; padding: 4px 10px; background: #fff; }
+    .rg-app table.rf td { border: 0; border-bottom: 1px solid #f0f2f5; padding: 5px 0 5px 44%; position: relative; min-height: 1.9em; }
+    .rg-app table.rf td:last-child { border-bottom: 0; }
+    .rg-app table.rf td::before { content: attr(data-label); position: absolute; left: 0; top: 5px; width: 41%; font-weight: 600; color: var(--muted); font-size: .76rem; line-height: 1.3; overflow-wrap: anywhere; }
+  }
+  .rg-app .row2c { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 14px; }
+  @media (min-width: 640px) { .rg-app .row2c { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .rg-app ul.checks.good li::before { content: "+"; color: var(--good); left: 5px; }
+  .rg-app ul.checks.bad li::before { content: "✗"; color: var(--bad); }
+  .rg-app ul.checks.notes li::before { content: "i"; color: var(--brand); left: 6px; font-style: italic; }
+  .rg-app .colpick { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+  .rg-app .colpick button { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #b9c3cf; background: #fff; border-radius: 14px; padding: 4px 9px; font-size: .8rem; cursor: pointer; color: var(--ink); }
+  .rg-app .sw { width: 18px; height: 12px; }
+  .rg-app .siggrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (min-width: 700px) { .rg-app .siggrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .rg-app .sig { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; min-width: 0; }
+  .rg-app .sig .t { font-weight: 700; font-size: .92rem; }
+  .rg-app .sig .s { color: var(--muted); font-size: .78rem; }
+  .rg-app .sig .m { font-size: .82rem; margin: 4px 0 0; }
+  .rg-app .sig .svgbox svg { max-width: 130px; }
+  .rg-app .sig .nofig { font-size: .78rem; color: var(--flag); background: #fff6e8; border-radius: 6px; padding: 10px 8px; margin: 0 0 6px; }
+  .rg-app h3.sigh { margin: 16px 0 8px; }
+  .rg-app ul.plan { list-style: none; padding: 0; margin: 4px 0 10px; }
+  .rg-app ul.plan li { border-bottom: 1px solid #f0f2f5; padding: 7px 0; }
+  .rg-app ul.plan label { display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; }
+  .rg-app ul.plan input { width: 20px; height: 20px; flex: 0 0 auto; margin-top: 1px; }
+  .rg-app .rowcard .m { margin: 4px 0; font-size: .88rem; }
+  .rg-app .big { font-size: 1.45rem; }
+  .rg-app .svgbox.diag svg { max-width: 340px; }
+
+</style>
+</head>
+<body class="rg-app">
+<header>
+  <h1>Rigging &amp; Lifting</h1>
+  <p>Sling SWL, angles, centre of gravity, load weights, accessories, hand signals and LOLER. Works offline.</p>
+</header>
+
+<div class="rg-modes">
+  <div class="seg" id="rg-modes" role="tablist">
+    <button type="button" class="on" data-mode="calc" id="rg-tabCalc">Calc</button>
+    <button type="button" data-mode="slings" id="rg-tabSlings">Slings</button>
+    <button type="button" data-mode="gear" id="rg-tabGear">Gear</button>
+    <button type="button" data-mode="sig" id="rg-tabSig">Signals</button>
+    <button type="button" data-mode="loler" id="rg-tabLoler">LOLER</button>
+  </div>
+</div>
+<div class="rg-subs" id="rg-subs"></div>
+
+<main class="rg-main">
+  <!-- SWL -->
+  <section class="panel split" data-panel="swl" id="rg-pSwl">
+    <p class="disc wide rg-disc"></p>
+    <div class="card">
+      <h2>Sling and hitch</h2>
+      <div class="field"><label for="rg-type">Sling type</label><select id="rg-type"></select></div>
+      <div class="row2">
+        <div class="field"><label for="rg-hitch">Hitch</label><select id="rg-hitch"><option value="straight">Straight</option><option value="choke">Choke</option><option value="basket">Basket</option><option value="endless">Endless, choked</option></select></div>
+        <div class="field"><label for="rg-legs">Legs</label><select id="rg-legs"><option value="1">1 (single)</option><option value="2">2 legs</option><option value="34">3 or 4 legs</option></select></div>
+      </div>
+      <div class="field" id="rg-endsRow"><label for="rg-ends">Basket ends</label><select id="rg-ends"><option value="both">Both ends on hook</option><option value="back">Hooked back to master link</option></select></div>
+      <div class="row2" id="rg-angRow">
+        <div class="field"><label for="rg-ang">Angle (°)</label><input id="rg-ang" inputmode="decimal" autocomplete="off"></div>
+        <div class="field"><label for="rg-angMode">Measured</label><select id="rg-angMode"><option value="v">to vertical β</option><option value="i">included 2β</option></select></div>
+      </div>
+      <div class="field"><label for="rg-wll">WLL of one leg (t)</label><input id="rg-wll" inputmode="decimal" autocomplete="off"><div class="hint" id="rg-wllHint"></div>
+        <div class="colpick" id="rg-colPick"></div></div>
+      <div class="field"><label for="rg-chainSize">Grade 8 chain size (EN 818-4)</label><select id="rg-chainSize"></select></div>
+      <div class="field"><label for="rg-wireSize">Wire rope size (EN 13414-1, grade 1770)</label><select id="rg-wireSize"></select></div>
+      <div class="field"><label for="rg-load">Load to lift (t, optional)</label><input id="rg-load" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <div class="card" id="rg-resCard">
+      <h2>Safe working load</h2>
+      <div class="svgbox diag" id="rg-diag"></div>
+      <div id="rg-res"></div>
+    </div>
+  </section>
+
+  <!-- ANGLES -->
+  <section class="panel split" data-panel="ang" id="rg-pAng" hidden>
+    <div class="card">
+      <h2>Leg tension</h2>
+      <div class="row2">
+        <div class="field"><label for="rg-aW">Load (t)</label><input id="rg-aW" inputmode="decimal" value="2" autocomplete="off"></div>
+        <div class="field"><label for="rg-aN">Legs sharing</label><select id="rg-aN"><option value="2">2</option><option value="3">3</option><option value="4">4 (all equal)</option></select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="rg-aB">Angle (°)</label><input id="rg-aB" inputmode="decimal" value="45" autocomplete="off"></div>
+        <div class="field"><label for="rg-aMode">Measured</label><select id="rg-aMode"><option value="v">to vertical β</option><option value="i">included 2β</option></select></div>
+      </div>
+      <div id="rg-aRes"></div>
+    </div>
+    <div class="card">
+      <h2>Why angle matters</h2>
+      <p class="note">The angle to the vertical (β) is measured from a plumb line down from the hook to each leg. The included angle is between two legs, so it is 2β. As β grows each leg has to pull harder to hold up the same load — at 60° each leg carries as much as the whole load would in a vertical lift.</p>
+      <div id="rg-angTable"></div>
+    </div>
+  </section>
+
+  <!-- COG -->
+  <section class="panel split" data-panel="cog" id="rg-pCog" hidden>
+    <div class="card">
+      <h2>Unequal leg loads (2 legs)</h2>
+      <div class="field"><label for="rg-cW">Load (kg)</label><input id="rg-cW" inputmode="decimal" value="1000" autocomplete="off"></div>
+      <div class="row2">
+        <div class="field"><label for="rg-cA">a: pick point A to CoG (m)</label><input id="rg-cA" inputmode="decimal" value="1" autocomplete="off"></div>
+        <div class="field"><label for="rg-cB">b: CoG to pick point B (m)</label><input id="rg-cB" inputmode="decimal" value="2" autocomplete="off"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="rg-cH">Hook height above pick points (m)</label><input id="rg-cH" inputmode="decimal" value="2" autocomplete="off"></div>
+        <div class="field"><label for="rg-cWll">Rating of each leg (kg)</label><input id="rg-cWll" inputmode="decimal" autocomplete="off"></div>
+      </div>
+      <div class="hint">Horizontal distances. Hook directly above the centre of gravity.</div>
+    </div>
+    <div class="card">
+      <h2>Share of the load</h2>
+      <div class="svgbox diag" id="rg-cDiag"></div>
+      <div id="rg-cRes"></div>
+    </div>
+    <div class="card wide">
+      <h2>Find the centre of gravity</h2>
+      <p class="note">Split the load into parts, estimate each part’s weight and the position of its own CoG from one end. Total moment ÷ total weight gives the CoG (LEEA 1.A2.4). Repeat across the other direction for a 2-D position.</p>
+      <div id="rg-cfRows"></div>
+      <div id="rg-cfRes"></div>
+      <p class="cite">Source: <a href="https://copsule.leeaint.com/copsule/en-GB/latest/id-0624d5e7-efcf-42f7-b728-06c059400919.html" target="_blank" rel="noopener">LEEA 1.A2.4</a></p>
+    </div>
+  </section>
+
+  <!-- WEIGHT -->
+  <section class="panel split" data-panel="wt" id="rg-pWt" hidden>
+    <div class="card">
+      <h2>Load weight estimator</h2>
+      <div class="field"><label for="rg-wShape">Shape</label><select id="rg-wShape"></select></div>
+      <div class="field" id="rg-wMatRow"><label for="rg-wMat">Material</label><select id="rg-wMat"></select></div>
+      <div class="field" id="rg-wDnRow"><label for="rg-wDn">Pipe size</label><select id="rg-wDn"></select></div>
+      <div id="rg-wDims"></div>
+      <div class="field"><label for="rg-wQty">Quantity</label><input id="rg-wQty" inputmode="numeric" value="1" autocomplete="off"></div>
+      <div class="field checkrow" id="rg-wFillRow"><label><input type="checkbox" id="rg-wFill"> Full of water</label></div>
+      <div class="field" id="rg-wBoreRow"><label for="rg-wBore">Bore (mm)</label><input id="rg-wBore" inputmode="decimal" autocomplete="off"><div class="hint">Tube: leave blank to use OD − 2 × wall.</div></div>
+    </div>
+    <div class="card"><h2>Estimate</h2><div id="rg-wRes"></div></div>
+    <div class="card wide"><h2>Densities used</h2><div id="rg-dens"></div></div>
+    <div class="card wide"><h2>Ductile iron pipe weights</h2><div id="rg-diTable"></div></div>
+  </section>
+
+  <!-- SLINGS -->
+  <section class="panel" data-panel="types" id="rg-pTypes" hidden><div id="rg-types" class="panel"></div></section>
+  <section class="panel" data-panel="col" id="rg-pCol" hidden>
+    <div class="card"><h2>WLL colour code — webbing and roundslings (BS EN 1492)</h2><div id="rg-colTable"></div></div>
+    <div class="card"><h2>Label colour — what the sling is made of</h2><div id="rg-labelTable"></div></div>
+    <div class="card"><h2>Inspection colour schemes</h2><div id="rg-site"></div></div>
+  </section>
+  <section class="panel split" data-panel="insp" id="rg-pInsp" hidden>
+    <div class="card">
+      <h2>Pre-use inspection and discard</h2>
+      <div class="field"><label for="rg-iType">Item</label><select id="rg-iType"></select></div>
+      <div id="rg-iRes"></div>
+    </div>
+    <div class="card" id="rg-bwCard">
+      <h2>Broken wire count lengths</h2>
+      <div class="field"><label for="rg-bwD">Rope diameter d (mm)</label><input id="rg-bwD" inputmode="decimal" value="12" autocomplete="off"></div>
+      <div id="rg-bwRes"></div>
+    </div>
+  </section>
+
+  <!-- GEAR -->
+  <section class="panel split" data-panel="shk" id="rg-pShk" hidden>
+    <div class="card"><h2>Shackles (BS EN 13889)</h2><div id="rg-shTypes"></div></div>
+    <div class="card">
+      <h2>Side loading</h2>
+      <div class="row2">
+        <div class="field"><label for="rg-shMaker">Maker table</label><select id="rg-shMaker"><option value="gp">Green Pin</option><option value="crosby">Crosby</option></select></div>
+        <div class="field"><label for="rg-shAng">Angle from in-line (°)</label><input id="rg-shAng" inputmode="decimal" value="45" autocomplete="off"></div>
+      </div>
+      <div class="field"><label for="rg-shWll">Shackle WLL (t)</label><input id="rg-shWll" inputmode="decimal" value="4.75" autocomplete="off"></div>
+      <div id="rg-shRes"></div>
+      <div id="rg-shTables"></div>
+    </div>
+  </section>
+  <section class="panel split" data-panel="eye" id="rg-pEye" hidden>
+    <div class="card"><h2>Eyebolts (BS 4278)</h2><div id="rg-ebTypes"></div></div>
+    <div class="card">
+      <h2>Pair of eyebolts at an angle</h2>
+      <div class="field"><label for="rg-ebType">Eyebolt type</label><select id="rg-ebType"></select></div>
+      <div class="row2">
+        <div class="field"><label for="rg-ebAng">Included angle (°)</label><input id="rg-ebAng" inputmode="decimal" value="45" autocomplete="off"></div>
+        <div class="field"><label for="rg-ebSwl">SWL on one eyebolt (t)</label><input id="rg-ebSwl" inputmode="decimal" value="2" autocomplete="off"></div>
+      </div>
+      <div id="rg-ebRes"></div>
+      <div id="rg-ebTable"></div>
+    </div>
+  </section>
+  <section class="panel" data-panel="kit" id="rg-pKit" hidden><div id="rg-kit" class="panel"></div></section>
+
+  <!-- SIGNALS -->
+  <section class="panel" data-panel="sig" id="rg-pSig" hidden>
+    <div class="card">
+      <h2>Hand signals — Safety Signs and Signals Regulations 1996, Schedule 1 Part IX</h2>
+      <p class="note">Figures face you, so the signaller’s right arm is on your left. Orange arrows show movement; blue marks show the hands. Drawn for this app from the wording of the Regulations.</p>
+      <div id="rg-sigs"></div>
+    </div>
+    <div class="card"><h2>Rules for the signaller</h2><div id="rg-sigRules"></div></div>
+    <div class="card"><h2>Voice and radio code words (Part VIII)</h2><div id="rg-voice"></div></div>
+  </section>
+
+  <!-- LOLER -->
+  <section class="panel" data-panel="law" id="rg-pLaw" hidden>
+    <div class="card"><h2>Thorough examination intervals (LOLER regulation 9)</h2><div id="rg-lInt"></div></div>
+    <div class="card"><h2>Marking (LOLER regulation 7)</h2><div id="rg-lMark"></div></div>
+    <div class="card"><h2>What the tags and labels mean</h2><div id="rg-lTags"></div></div>
+    <div class="card"><h2>Inspection colour schemes</h2><div id="rg-lSite"></div></div>
+  </section>
+  <section class="panel" data-panel="plan" id="rg-pPlan" hidden>
+    <div class="card">
+      <h2>Simple lift plan checklist</h2>
+      <p class="note">Ticks are saved on this phone only. This does not replace a written lift plan by an appointed person where one is needed.</p>
+      <p><b id="rg-planProg"></b></p>
+      <div id="rg-plan"></div>
+      <div class="btns"><button type="button" class="btn danger" id="rg-planReset">Clear all ticks</button></div>
+    </div>
+  </section>
+  <section class="panel" data-panel="src" id="rg-pSrc" hidden>
+    <div class="card"><h2>About</h2><p class="disc rg-disc"></p>
+      <p class="note">Every rating, factor, colour, limit and interval in this app comes from the source cited beside it. Where a source does not give a value the app says so instead of guessing, and ⚠ marks values that are uncertain, maker-specific or derived. Leg tensions, centre of gravity shares and weights from volume are plain calculations and are labelled as such.</p></div>
+    <div class="card"><h2>Sources</h2><div id="rg-srcList"></div></div>
+  </section>
+</main>
+
+<footer>
+  <p>Rigging &amp; Lifting v1. A reference for UK lifting work under LOLER 1998 and PUWER 1998. <span class="rg-disc"></span> ⚠ marks a value that is uncertain, maker-specific or derived. Full list on LOLER → Sources.</p>
+  <p class="rg-credit"><a href="../tools/">Built by <b>DJK</b></a></p>
+</footer>
+
+<script src="rig-data.js"></script>
+<script src="rig-logic.js"></script>
+<script src="rig-ui.js"></script>
+<script>
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register("sw.js").catch(() => { /* not critical */ }); });
+  }
+</script>
+</body>
+</html>
