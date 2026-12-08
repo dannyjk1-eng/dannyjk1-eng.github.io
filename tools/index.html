@@ -180,6 +180,13 @@ if (window.matchMedia('(display-mode: standalone)').matches || navigator.standal
 // Offline support (scope: /tools/ only). Skipped when opened as a file.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(() => { /* not critical */ });
+  // When an updated version takes over, reload once so the new cards show straight away.
+  if (navigator.serviceWorker.controller) {
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloaded) return; reloaded = true; location.reload();
+    });
+  }
 }
 </script>
 </body>
