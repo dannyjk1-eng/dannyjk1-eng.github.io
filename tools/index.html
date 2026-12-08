@@ -24,6 +24,7 @@
       /machining/ Machining Reference     (its own manifest + service worker)
       /welding/   Welding & Fabrication   (its own manifest + service worker)
       /spanner/   Spanner Sizes           (its own manifest + service worker)
+      /torque/    Bolt Tightening         (its own manifest + service worker)
   The site root (/) redirects here. The root sw.js is only a clean-up
   worker for old Flange ID installs and is not registered by this page.
 -->
@@ -113,6 +114,15 @@
     </div>
   </a>
 
+  <a class="tool" href="../torque/">
+    <img src="icons/torque-192.png" alt="" width="76" height="76">
+    <div>
+      <h2>Bolt Tightening</h2>
+      <p>Flange torque tables, bolt torque and tightening sequences, with sources.</p>
+      <span class="go">Open Bolt Tightening →</span>
+    </div>
+  </a>
+
   <h2 class="cat">Machining</h2>
   <a class="tool" href="../machining/">
     <img src="icons/machining-192.png" alt="" width="76" height="76">
@@ -135,10 +145,10 @@
 
   <div class="card">
     <h3>Put this menu, or an app, on your home screen</h3>
-    <p style="margin:0">Each one installs on its own, so you can have eight separate icons:</p>
+    <p style="margin:0">Each one installs on its own, so you can have nine separate icons:</p>
     <ol>
       <li><b>This menu (Technician Tools):</b> on Android (Chrome) tap ⋮, then <b>Install app</b>. On iPhone (Safari) tap Share, then <b>Add to Home Screen</b>.</li>
-      <li><b>Flange ID</b>, <b>Pipe Reference</b>, <b>Lubricants Reference</b>, <b>Bearing Reference</b>, <b>Machining Reference</b>, <b>Welding &amp; Fabrication</b> and <b>Spanner Sizes:</b> open the app first, then install it from there the same way.</li>
+      <li><b>Flange ID</b>, <b>Pipe Reference</b>, <b>Lubricants Reference</b>, <b>Bearing Reference</b>, <b>Machining Reference</b>, <b>Welding &amp; Fabrication</b>, <b>Spanner Sizes</b> and <b>Bolt Tightening:</b> open the app first, then install it from there the same way.</li>
     </ol>
     <p style="margin:8px 0 0">Once a page has been opened online, it works offline.</p>
   </div>
@@ -150,7 +160,7 @@
 </footer>
 <script>
 // When this page is running as an installed app, open the apps (Flange ID,
-// Pipe Reference, Lubricants Reference, Bearing Reference, Machining Reference, Welding & Fabrication, Spanner Sizes) in a new window
+// Pipe Reference, Lubricants Reference, Bearing Reference, Machining Reference, Welding & Fabrication, Spanner Sizes, Bolt Tightening) in a new window
 // so the phone can hand them to their own icons instead of showing them
 // inside this menu.
 if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
