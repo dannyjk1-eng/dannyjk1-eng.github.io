@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welding &amp; Fabrication</title>
+<meta name="theme-color" content="#0b5cad">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Welding">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<!--
+  Welding & Fabrication — index.html
+  Screen only: layout and CSS. Data, look-ups and screens live in:
+    weld-data.js   every number, with its source     (global WELD_DATA)
+    weld-logic.js  conversions, look-ups, checks     (global WeldLogic)
+    weld-ui.js     rendering and storage             (global WeldUI)
+  Ids are wf-*, CSS is scoped to .wf-app, storage keys weldRef.*
+-->
+<style>
+  .wf-app {
+    --bg: #f3f5f8; --card: #fff; --ink: #1d2733; --muted: #5d6b7a; --line: #dde3ea;
+    --brand: #0b5cad; --good: #1a8a4a; --close: #c98a00; --bad: #c0392b; --flag: #a05a00; --hot: #d35400;
+  }
+  .wf-app, .wf-app * { box-sizing: border-box; }
+  .wf-app [hidden] { display: none !important; }
+  body.wf-app { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  .wf-app header { background: var(--brand); color: #fff; padding: 14px 16px; }
+  .wf-app header h1 { margin: 0; font-size: 1.3rem; }
+  .wf-app header p { margin: 2px 0 0; opacity: .85; font-size: .9rem; }
+  .wf-app .wf-modes { max-width: 1100px; margin: 12px auto 0; padding: 0 12px; }
+  .wf-app .seg { display: flex; border: 1px solid #b9c3cf; border-radius: 7px; overflow: hidden; background: #fff; }
+  .wf-app .seg button { flex: 1; min-width: 0; padding: 10px 2px; border: 0; background: #fff; font-size: .9rem; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .wf-app .seg button + button { border-left: 1px solid #e3e8ee; }
+  .wf-app .seg button.on { background: var(--brand); color: #fff; }
+  .wf-app .wf-main { max-width: 1100px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; grid-template-columns: 1fr; }
+  .wf-app .wf-main > * { min-width: 0; }
+  .wf-app .panel { display: grid; gap: 12px; grid-template-columns: 1fr; min-width: 0; }
+  .wf-app .panel > * { min-width: 0; }
+  @media (min-width: 900px) {
+    .wf-app .panel.split { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr); align-items: start; }
+    .wf-app .panel.split > .wide { grid-column: 1 / -1; }
+  }
+  .wf-app .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+  .wf-app h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .wf-app h3 { font-size: .95rem; margin: 14px 0 6px; }
+  .wf-app h3:first-child { margin-top: 0; }
+  .wf-app .field { margin-bottom: 10px; min-width: 0; }
+  .wf-app .field label, .wf-app .lbl { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 2px; }
+  .wf-app .field .hint { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .wf-app .field input, .wf-app .field select, .wf-app .field textarea { width: 100%; padding: 9px 10px; font-size: 1rem; border: 1px solid #b9c3cf; border-radius: 7px; background: #fff; color: var(--ink); font-family: inherit; }
+  .wf-app .field textarea { font: .82rem/1.35 ui-monospace, Menlo, Consolas, monospace; min-height: 120px; }
+  .wf-app .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .wf-app .row3 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .wf-app .note { font-size: .82rem; color: var(--muted); margin: 4px 0; }
+  .wf-app .flag { background: #fff6e8; border-left: 4px solid var(--flag); padding: 6px 10px; font-size: .84rem; margin: 8px 0; border-radius: 4px; }
+  .wf-app .hazard { background: #fdecea; border-left: 4px solid var(--bad); padding: 8px 10px; font-size: .86rem; margin: 0 0 10px; border-radius: 4px; }
+  .wf-app .hazard b { color: var(--bad); }
+  .wf-app .hazard ul { margin: 6px 0 0; padding-left: 1.1em; }
+  .wf-app .hazard li { margin: 0 0 4px; }
+  .wf-app .empty { color: var(--muted); text-align: center; padding: 18px 10px; }
+  .wf-app .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .wf-app table.data { border-collapse: collapse; font-size: .8rem; width: 100%; }
+  .wf-app table.data th, .wf-app table.data td { border: 1px solid var(--line); padding: 4px 6px; text-align: right; white-space: nowrap; }
+  .wf-app table.data th { background: #f0f3f7; }
+  .wf-app table.data td.l, .wf-app table.data th.l { text-align: left; }
+  .wf-app table.data td.wrap { white-space: normal; min-width: 140px; text-align: left; }
+  .wf-app table.data tr.hit td { background: #dcebff; }
+  .wf-app table.spec { width: 100%; border-collapse: collapse; font-size: .88rem; margin-top: 4px; }
+  .wf-app table.spec th { text-align: left; font-weight: 600; color: var(--muted); width: 42%; padding: 4px 8px 4px 0; vertical-align: top; }
+  .wf-app table.spec td { padding: 4px 0; border-bottom: 1px solid #f0f2f5; overflow-wrap: anywhere; }
+  .wf-app .sumgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 4px 0 10px; }
+  .wf-app .sum { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #f8fafc; min-width: 0; }
+  .wf-app .sum .k { font-size: .74rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .wf-app .sum .v { font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; }
+  .wf-app .sum .v small { font-weight: 500; color: var(--muted); font-size: .78rem; }
+  .wf-app .rowcard { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; background: #fff; }
+  .wf-app .rowcard .t { font-weight: 700; font-size: .92rem; }
+  .wf-app .rowcard .s { color: var(--muted); font-size: .8rem; }
+  .wf-app .pill { display: inline-block; font-size: .72rem; padding: 1px 7px; border-radius: 10px; background: #e8edf2; margin: 0 3px 2px 0; white-space: nowrap; }
+  .wf-app .pill.good { background: #e5f5ec; color: var(--good); }
+  .wf-app .pill.warn { background: #fff3d6; color: #8a5d00; }
+  .wf-app .pill.bad { background: #fdecea; color: var(--bad); }
+  .wf-app ul.checks { list-style: none; padding: 0; margin: 6px 0 10px; font-size: .86rem; }
+  .wf-app ul.checks li { padding: 3px 0 3px 22px; position: relative; }
+  .wf-app ul.checks li::before { position: absolute; left: 2px; font-weight: 700; }
+  .wf-app li.ok::before { content: "✓"; color: var(--good); }
+  .wf-app li.partial::before { content: "!"; color: var(--close); left: 6px; }
+  .wf-app li.outside::before { content: "✗"; color: var(--bad); }
+  .wf-app li.note::before { content: "i"; color: var(--brand); left: 6px; font-style: italic; }
+  .wf-app ul.plain { margin: 4px 0 8px; padding-left: 1.15em; font-size: .9rem; }
+  .wf-app ul.plain li { margin: 0 0 5px; }
+  .wf-app .cite { font-size: .74rem; color: var(--muted); }
+  .wf-app .cite a, .wf-app .note a, .wf-app footer a, .wf-app .srcs a { color: var(--brand); }
+  .wf-app .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
+  .wf-app .chips button { border: 1px solid var(--brand); background: #fff; color: var(--brand); border-radius: 16px; padding: 6px 12px; font-size: .85rem; cursor: pointer; }
+  .wf-app .chips button.on { background: var(--brand); color: #fff; }
+  .wf-app .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .wf-app .btn { border: 1px solid var(--brand); background: var(--brand); color: #fff; border-radius: 7px; padding: 8px 14px; font-size: .9rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+  .wf-app .btn.ghost { background: #fff; color: var(--brand); }
+  .wf-app .btn.danger { background: #fff; color: var(--bad); border-color: var(--bad); }
+  .wf-app .checkrow { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .92rem; }
+  .wf-app .checkrow label { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+  .wf-app .gascard { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; }
+  .wf-app .gascard .t { font-weight: 700; }
+  .wf-app .gascard .m { font-size: .84rem; color: var(--ink); }
+  .wf-app .gascard p { margin: 4px 0; font-size: .88rem; }
+  .wf-app .big { font-size: 1.5rem; font-weight: 700; margin: 4px 0; }
+  .wf-app .convlist { list-style: none; padding: 0; margin: 6px 0 0; }
+  .wf-app .convlist li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid #f0f2f5; padding: 6px 0; font-size: .92rem; }
+  .wf-app .convlist li span:first-child { color: var(--muted); min-width: 0; }
+  .wf-app .convlist li span:last-child { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+  .wf-app .sw { display: inline-block; width: 26px; height: 12px; border: 1px solid #8a97a6; border-radius: 2px; vertical-align: middle; }
+  .wf-app .svgbox svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 6px auto; }
+  .wf-app .decode { list-style: none; padding: 0; margin: 6px 0; }
+  .wf-app .decode li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; padding: 5px 0; border-bottom: 1px solid #f0f2f5; font-size: .88rem; }
+  .wf-app .decode li b { font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .wf-app .mach { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+  .wf-app .mach .t { font-weight: 700; }
+  .wf-app details { margin: 8px 0; }
+  .wf-app details summary { cursor: pointer; font-weight: 600; font-size: .92rem; color: var(--brand); }
+  .wf-app .srcs { font-size: .8rem; padding-left: 1.2em; margin: 0; }
+  .wf-app .srcs li { margin: 0 0 6px; overflow-wrap: anywhere; }
+  .wf-app footer { max-width: 1100px; margin: 0 auto; padding: 8px 14px 28px; font-size: .78rem; color: var(--muted); }
+  .wf-app .wf-credit { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--line); text-align: center; font-size: 12px; letter-spacing: .02em; color: var(--muted); }
+  .wf-app .wf-credit a { color: inherit; text-decoration: none; }
+  .wf-app .wf-credit b { letter-spacing: .08em; }
+  @media (max-width: 400px) {
+    .wf-app .seg button { font-size: .8rem; }
+    .wf-app .chips button { padding: 6px 10px; font-size: .82rem; }
+  }
+</style>
+</head>
+<body class="wf-app">
+<header>
+  <h1>Welding &amp; Fabrication</h1>
+  <p>Starting-point settings for MMA, MIG/MAG and TIG, shielding gas, conversions and quick guides. Works offline.</p>
+</header>
+
+<div class="wf-modes">
+  <div class="seg" id="wf-modes" role="tablist">
+    <button type="button" class="on" data-mode="set" id="wf-tabSet">Settings</button>
+    <button type="button" data-mode="gas" id="wf-tabGas">Gas</button>
+    <button type="button" data-mode="conv" id="wf-tabConv">Convert</button>
+    <button type="button" data-mode="guide" id="wf-tabGuide">Guides</button>
+    <button type="button" data-mode="mach" id="wf-tabMach">Machines</button>
+  </div>
+</div>
+
+<main class="wf-main">
+  <!-- SETTINGS -->
+  <section class="panel split" data-panel="set" id="wf-pSet">
+    <div class="card" id="wf-job">
+      <h2>Job</h2>
+      <div class="field"><label for="wf-proc">Process</label><select id="wf-proc"></select><div class="hint">TIG is DC for steel and stainless, AC for aluminium. ISO 4063 numbers: 111 MMA, 131 MIG, 135 MAG, 141 TIG.</div></div>
+      <div class="field"><label for="wf-mat">Material</label><select id="wf-mat"></select></div>
+      <div class="row2">
+        <div class="field"><label for="wf-t">Thickness</label><input id="wf-t" inputmode="decimal" value="3" autocomplete="off"></div>
+        <div class="field"><label for="wf-tu">Unit</label><select id="wf-tu"><option value="mm">mm</option><option value="in">inch (e.g. 3/16)</option><option value="swg">SWG gauge</option></select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="wf-joint">Joint</label><select id="wf-joint"><option value="any">Any</option><option value="butt">Butt</option><option value="fillet">Fillet (T, lap, corner)</option></select></div>
+        <div class="field"><label for="wf-pos">Position</label><select id="wf-pos"></select></div>
+      </div>
+      <div class="field"><label for="wf-mach">Machine</label><select id="wf-mach"></select><div class="hint">Pick your welder to check the settings against its ranges. Add your own on the Machines tab.</div></div>
+      <div class="field"><label for="wf-units">Show results in</label><select id="wf-units"><option value="metric">Metric (mm, m/min, l/min)</option><option value="imperial">Imperial (in, in/min, CFH)</option></select></div>
+      <p class="note" id="wf-tNote"></p>
+    </div>
+    <div class="card" id="wf-resCard">
+      <h2 id="wf-resTitle">Starting point</h2>
+      <div id="wf-res"></div>
+    </div>
+    <div class="card wide" id="wf-refCard">
+      <h2 id="wf-refTitle">Reference table</h2>
+      <div id="wf-ref"></div>
+    </div>
+  </section>
+
+  <!-- GAS -->
+  <section class="panel split" data-panel="gas" id="wf-pGas" hidden>
+    <div class="card">
+      <h2>Which shielding gas, and why</h2>
+      <div class="field"><label for="wf-gProc">Process</label><select id="wf-gProc"></select></div>
+      <div class="field"><label for="wf-gMat">Material</label><select id="wf-gMat"></select></div>
+      <div id="wf-gasList"></div>
+    </div>
+    <div>
+      <div class="card" id="wf-flowCard">
+        <h2>Gas flow rate</h2>
+        <div id="wf-flow"></div>
+      </div>
+      <div class="card" style="margin-top:12px" id="wf-cylCard">
+        <h2>Cylinder duration</h2>
+        <div class="field"><label for="wf-cGas">Gas (BOC UK)</label><select id="wf-cGas"></select></div>
+        <div class="row2">
+          <div class="field"><label for="wf-cSize">Cylinder size</label><select id="wf-cSize"></select></div>
+          <div class="field"><label for="wf-cLit">Contents (litres)</label><input id="wf-cLit" inputmode="decimal" autocomplete="off"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="wf-cFlow">Flow rate</label><input id="wf-cFlow" inputmode="decimal" value="15" autocomplete="off"></div>
+          <div class="field"><label for="wf-cFu">Flow unit</label><select id="wf-cFu"></select></div>
+        </div>
+        <div id="wf-cOut"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONVERT -->
+  <section class="panel split" data-panel="conv" id="wf-pConv" hidden>
+    <div class="card">
+      <h2>Unit converter</h2>
+      <div class="chips" id="wf-convKinds">
+        <button type="button" class="on" data-kind="flow">Gas flow</button>
+        <button type="button" data-kind="thick">Thickness</button>
+        <button type="button" data-kind="wfs">Wire feed</button>
+        <button type="button" data-kind="pressure">Pressure</button>
+      </div>
+      <div class="row2" style="margin-top:8px">
+        <div class="field"><label for="wf-cvVal">Value</label><input id="wf-cvVal" inputmode="decimal" value="15" autocomplete="off"></div>
+        <div class="field"><label for="wf-cvFrom">From</label><select id="wf-cvFrom"></select></div>
+      </div>
+      <ul class="convlist" id="wf-cvOut"></ul>
+    </div>
+    <div class="card">
+      <h2>Factors used</h2>
+      <div id="wf-cvFactors"></div>
+    </div>
+  </section>
+
+  <!-- GUIDES -->
+  <section class="panel" data-panel="guide" id="wf-pGuide" hidden>
+    <div class="card">
+      <div class="chips" id="wf-guideChips">
+        <button type="button" class="on" data-g="decoder">Decoder</button>
+        <button type="button" data-g="tungsten">Tungsten</button>
+        <button type="button" data-g="preheat">Preheat</button>
+        <button type="button" data-g="defects">Defects</button>
+        <button type="button" data-g="shade">Shade</button>
+        <button type="button" data-g="symbols">Weld symbols</button>
+        <button type="button" data-g="fillet">Fillet size</button>
+        <button type="button" data-g="sources">Sources</button>
+      </div>
+    </div>
+    <div id="wf-guide"></div>
+  </section>
+
+  <!-- MACHINES -->
+  <section class="panel split" data-panel="mach" id="wf-pMach" hidden>
+    <div class="card">
+      <h2>Machines</h2>
+      <div id="wf-machList"></div>
+      <div class="btns"><button type="button" class="btn" id="wf-machAdd">Add a welder</button></div>
+    </div>
+    <div>
+      <div class="card" id="wf-machFormCard" hidden>
+        <h2 id="wf-mfTitle">Add a welder</h2>
+        <div class="field"><label for="wf-mfName">Make and model</label><input id="wf-mfName" autocomplete="off" placeholder="e.g. Lincoln Powertec i250C"></div>
+        <div class="btns" style="margin:-2px 0 10px"><a class="btn ghost" id="wf-mfFind" href="#" target="_blank" rel="noopener">Find manual</a></div>
+        <p class="note">Opens a web search for the model’s settings chart and manual. Copy the ranges from the maker’s data plate or manual.</p>
+        <div class="field"><span class="lbl">Processes</span>
+          <div class="checkrow" id="wf-mfProc">
+            <label><input type="checkbox" value="mma"> MMA</label>
+            <label><input type="checkbox" value="mig"> MIG/MAG</label>
+            <label><input type="checkbox" value="tigdc"> TIG DC</label>
+            <label><input type="checkbox" value="tigac"> TIG AC</label>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="wf-mfA1">MMA/TIG amps min</label><input id="wf-mfA1" inputmode="decimal"></div>
+          <div class="field"><label for="wf-mfA2">MMA/TIG amps max</label><input id="wf-mfA2" inputmode="decimal"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="wf-mfV1">MIG volts min</label><input id="wf-mfV1" inputmode="decimal"></div>
+          <div class="field"><label for="wf-mfV2">MIG volts max</label><input id="wf-mfV2" inputmode="decimal"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="wf-mfW1">Wire feed min (m/min)</label><input id="wf-mfW1" inputmode="decimal"></div>
+          <div class="field"><label for="wf-mfW2">Wire feed max (m/min)</label><input id="wf-mfW2" inputmode="decimal"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="wf-mfM1">MIG amps min</label><input id="wf-mfM1" inputmode="decimal"><div class="hint">Optional</div></div>
+          <div class="field"><label for="wf-mfM2">MIG amps max</label><input id="wf-mfM2" inputmode="decimal"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="wf-mfR1">Wire size min (mm)</label><input id="wf-mfR1" inputmode="decimal"><div class="hint">Optional</div></div>
+          <div class="field"><label for="wf-mfR2">Wire size max (mm)</label><input id="wf-mfR2" inputmode="decimal"></div>
+        </div>
+        <div class="field"><label for="wf-mfNotes">Notes</label><input id="wf-mfNotes" autocomplete="off" placeholder="e.g. duty cycle, where the data came from"></div>
+        <p class="note" id="wf-mfMsg"></p>
+        <div class="btns">
+          <button type="button" class="btn" id="wf-mfSave">Save</button>
+          <button type="button" class="btn ghost" id="wf-mfCancel">Cancel</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <h2>Back up or move your machines</h2>
+        <p class="note">Export copies your machines as text you can paste into a note or message. Import adds machines from that text.</p>
+        <div class="field"><label for="wf-io">Machines (JSON)</label><textarea id="wf-io" spellcheck="false"></textarea></div>
+        <div class="btns">
+          <button type="button" class="btn ghost" id="wf-ioExport">Export</button>
+          <button type="button" class="btn ghost" id="wf-ioImport">Import</button>
+        </div>
+        <p class="note" id="wf-ioMsg"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Welding &amp; Fabrication v1. Settings are <b>starting points</b> copied from the makers’ published tables named on each result (BOC, ESAB, Miller and others) — machines differ, so make a test weld and follow the consumable maker’s data sheet and any welding procedure (WPS) for the job. Rows marked “BOC Australia” come from BOC Australia manuals; their gas names may not match BOC UK blends. ⚠ marks a value that is uncertain or printed oddly in the source. Full list on Guides → Sources.</p>
+  <p class="wf-credit"><a href="../tools/">Built by <b>DJK</b></a></p>
+</footer>
+
+<script src="weld-data.js"></script>
+<script src="weld-logic.js"></script>
+<script src="weld-ui.js"></script>
+<script>
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register("sw.js").catch(() => { /* not critical */ }); });
+  }
+</script>
+</body>
+</html>
