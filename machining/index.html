@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machining Reference</title>
+<meta name="theme-color" content="#0b5cad">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Machining Ref">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<!--
+  Machining Reference — index.html
+  Screen only: layout and CSS. Data, formulas and screens live in:
+    machining-data.js   every number, with its source       (global MACHINING_DATA)
+    machining-logic.js  fits, formulas, units, machines     (global MachiningLogic)
+    machining-ui.js     builds the tabs and calculators     (global MachiningUI)
+  Ids are mr-*, CSS is scoped to .mr-app, storage keys machiningRef.*
+-->
+<style>
+  .mr-app {
+    --bg: #f3f5f8; --card: #fff; --ink: #1d2733; --muted: #5d6b7a; --line: #dde3ea;
+    --brand: #0b5cad; --good: #1a8a4a; --bad: #c0392b; --flag: #a05a00; --amber: #8a5d00;
+  }
+  .mr-app, .mr-app * { box-sizing: border-box; }
+  .mr-app [hidden] { display: none !important; }
+  body.mr-app { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+  .mr-app header { background: var(--brand); color: #fff; padding: 14px 16px; }
+  .mr-app header h1 { margin: 0; font-size: 1.3rem; }
+  .mr-app header p { margin: 2px 0 0; opacity: .85; font-size: .9rem; }
+  .mr-app .mr-nav { max-width: 1000px; margin: 12px auto 0; padding: 0 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .mr-app .mr-nav button { border: 1px solid #b9c3cf; background: #fff; color: var(--ink); border-radius: 7px; padding: 9px 2px; font-size: .86rem; font-weight: 600; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+  .mr-app .mr-nav button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .mr-app main { max-width: 1000px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+  .mr-app main > * { min-width: 0; }
+  .mr-app .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+  .mr-app h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .mr-app h3 { font-size: .95rem; margin: 14px 0 6px; }
+  .mr-app h3:first-child { margin-top: 0; }
+  .mr-app .seg { display: flex; border: 1px solid #b9c3cf; border-radius: 7px; overflow: hidden; background: #fff; margin-bottom: 12px; }
+  .mr-app .seg button { flex: 1 1 0; min-width: 0; padding: 9px 4px; border: 0; border-left: 1px solid #dfe5ec; background: #fff; font-size: .88rem; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .mr-app .seg button:first-child { border-left: 0; }
+  .mr-app .seg button.on { background: var(--brand); color: #fff; }
+  .mr-app .field { margin-bottom: 10px; min-width: 0; }
+  .mr-app .field label, .mr-app .field .lab { display: block; font-weight: 600; font-size: .88rem; margin-bottom: 3px; }
+  .mr-app .field .hint { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .mr-app input[type=text], .mr-app input[type=number], .mr-app select, .mr-app textarea { width: 100%; padding: 9px 10px; font: inherit; font-size: 1rem; border: 1px solid #b9c3cf; border-radius: 7px; background: #fff; color: var(--ink); min-width: 0; }
+  .mr-app textarea { font-size: .85rem; font-family: ui-monospace, Menlo, Consolas, monospace; min-height: 90px; }
+  .mr-app .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .mr-app .note { font-size: .82rem; color: var(--muted); margin: 6px 0; }
+  .mr-app .flag { color: var(--flag); font-weight: 700; }
+  .mr-app .warnbox { background: #fff6e8; border-left: 4px solid var(--flag); padding: 7px 10px; font-size: .84rem; margin: 8px 0; border-radius: 4px; }
+  .mr-app .pill { display: inline-block; font-size: .75rem; padding: 2px 8px; border-radius: 10px; background: #e8edf2; font-weight: 600; }
+  .mr-app .pill.clearance { background: #e5f5ec; color: var(--good); }
+  .mr-app .pill.transition { background: #fff3d6; color: var(--amber); }
+  .mr-app .pill.interference { background: #fdecea; color: var(--bad); }
+  .mr-app .btn { appearance: none; border: 1px solid var(--brand); background: #fff; color: var(--brand); border-radius: 7px; padding: 8px 12px; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
+  .mr-app .btn.primary { background: var(--brand); color: #fff; }
+  .mr-app .btn:disabled { opacity: .45; cursor: default; }
+  .mr-app .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .mr-app .res { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 10px; }
+  .mr-app .big { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 4px 0 8px; }
+  .mr-app .big > div { background: #f4f7fb; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  .mr-app .big .k { font-size: .76rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .mr-app .big .v { font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
+  .mr-app .big .s { font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+  .mr-app .big .wide { grid-column: 1 / -1; }
+  .mr-app ul.notes { margin: 6px 0 0; padding-left: 18px; font-size: .84rem; }
+  .mr-app ul.notes li { margin: 0 0 4px; }
+  .mr-app .src { font-size: .76rem; color: var(--muted); margin-top: 8px; }
+  .mr-app .src a, .mr-app a { color: var(--brand); }
+  .mr-app .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  .mr-app table.data { border-collapse: collapse; font-size: .82rem; width: 100%; }
+  .mr-app table.data th, .mr-app table.data td { border: 1px solid var(--line); padding: 5px 6px; text-align: right; white-space: nowrap; }
+  .mr-app table.data th { background: #f0f3f7; font-weight: 600; }
+  .mr-app table.data td.l, .mr-app table.data th.l { text-align: left; white-space: normal; min-width: 120px; }
+  .mr-app table.data caption { caption-side: top; text-align: left; font-size: .78rem; color: var(--muted); padding: 0 0 4px; }
+  .mr-app table.kv { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .mr-app table.kv th { text-align: left; color: var(--muted); font-weight: 600; padding: 5px 8px 5px 0; vertical-align: top; width: 46%; }
+  .mr-app table.kv td { padding: 5px 0; border-bottom: 1px solid #f0f2f5; overflow-wrap: anywhere; }
+  .mr-app .mr-machine { background: #f7f9fc; border: 1px dashed #b9c3cf; border-radius: 8px; padding: 10px; margin: 4px 0 10px; }
+  .mr-app .mr-machine .lab { font-weight: 600; font-size: .88rem; }
+  .mr-app .mr-editor { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-top: 8px; }
+  .mr-app details.units { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: #fbfcfe; }
+  .mr-app details.units summary { cursor: pointer; font-size: .86rem; font-weight: 600; color: var(--brand); padding: 8px 0; }
+  .mr-app .conv { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; align-items: end; margin-bottom: 10px; }
+  .mr-app .conv .eq { padding-bottom: 10px; color: var(--muted); font-weight: 700; }
+  .mr-app .conv label { font-size: .8rem; font-weight: 600; display: block; margin-bottom: 2px; }
+  .mr-app .tip h3 { margin-top: 12px; }
+  .mr-app .tip ul { margin: 4px 0 8px; padding-left: 18px; font-size: .9rem; }
+  .mr-app .tip li { margin-bottom: 4px; }
+  .mr-app ol.srcs { padding-left: 20px; font-size: .88rem; }
+  .mr-app ol.srcs li { margin-bottom: 8px; overflow-wrap: anywhere; }
+  .mr-app footer { max-width: 1000px; margin: 0 auto; padding: 8px 14px 28px; font-size: .78rem; color: var(--muted); }
+  .mr-app .mr-credit { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--line); text-align: center; font-size: 12px; letter-spacing: .02em; color: var(--muted); }
+  .mr-app .mr-credit a { color: inherit; text-decoration: none; }
+  .mr-app .mr-credit a:hover { text-decoration: underline; }
+  .mr-app .copyok { color: var(--good); font-size: .82rem; margin-left: 6px; }
+  @media (max-width: 420px) { .mr-app .mr-nav button { font-size: .8rem; } .mr-app .seg button { font-size: .82rem; } }
+</style>
+</head>
+<body class="mr-app">
+<header>
+  <h1>Machining Reference</h1>
+  <p>Limits &amp; fits, lathe, milling and drilling speeds and feeds, threads and workshop charts.</p>
+</header>
+<nav class="mr-nav" id="mr-nav" aria-label="Sections">
+  <button type="button" data-tab="fits" class="on">Fits</button>
+  <button type="button" data-tab="lathe">Lathe</button>
+  <button type="button" data-tab="mill">Milling</button>
+  <button type="button" data-tab="drill">Drilling</button>
+  <button type="button" data-tab="threads">Threads</button>
+  <button type="button" data-tab="shop">Shop charts</button>
+  <button type="button" data-tab="units">Units</button>
+  <button type="button" data-tab="sources">Sources</button>
+</nav>
+<main id="mr-main"></main>
+<footer>
+  For guidance only. Starting values from published tables; your machine, tool and set-up decide what works. Check against the tool maker's data.
+  <p class="mr-credit"><a href="../tools/">Built by DJK</a></p>
+</footer>
+<script src="machining-data.js"></script>
+<script src="machining-logic.js"></script>
+<script src="machining-ui.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* not critical */ });
+}
+</script>
+</body>
+</html>

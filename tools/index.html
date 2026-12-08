@@ -21,6 +21,7 @@
       /pipes/     Pipe Reference          (its own manifest + service worker)
       /lube/      Lubricants Reference    (its own manifest + service worker)
       /bearings/  Bearing Reference       (its own manifest + service worker)
+      /machining/ Machining Reference     (its own manifest + service worker)
   The site root (/) redirects here. The root sw.js is only a clean-up
   worker for old Flange ID installs and is not registered by this page.
 -->
@@ -39,6 +40,7 @@
   a.tool h2 { margin: 0 0 3px; font-size: 1.25rem; color: var(--brand); }
   a.tool p { margin: 0; font-size: .9rem; color: var(--muted); }
   a.tool .go { display: inline-block; margin-top: 8px; font-weight: 600; font-size: .9rem; color: var(--brand); }
+  h2.cat { margin: 6px 2px -4px; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; font-size: .88rem; color: var(--muted); }
   .card h3 { margin: 0 0 6px; font-size: .95rem; color: var(--ink); }
   .card ol { margin: 6px 0 0; padding-left: 20px; }
@@ -62,6 +64,7 @@
 </header>
 
 <main>
+  <h2 class="cat">Field reference</h2>
   <a class="tool" href="../flange/">
     <img src="icons/flange-192.png" alt="" width="76" height="76">
     <div>
@@ -99,12 +102,22 @@
     </div>
   </a>
 
+  <h2 class="cat">Machining</h2>
+  <a class="tool" href="../machining/">
+    <img src="icons/machining-192.png" alt="" width="76" height="76">
+    <div>
+      <h2>Machining Reference</h2>
+      <p>ISO limits and fits, lathe, milling and drilling speeds and feeds (HSS and carbide) matched to your machine's speeds, tapping drills, tapers and a unit converter.</p>
+      <span class="go">Open Machining Reference →</span>
+    </div>
+  </a>
+
   <div class="card">
     <h3>Put this menu, or an app, on your home screen</h3>
-    <p style="margin:0">Each one installs on its own, so you can have five separate icons:</p>
+    <p style="margin:0">Each one installs on its own, so you can have six separate icons:</p>
     <ol>
       <li><b>This menu (Technician Tools):</b> on Android (Chrome) tap ⋮, then <b>Install app</b>. On iPhone (Safari) tap Share, then <b>Add to Home Screen</b>.</li>
-      <li><b>Flange ID</b>, <b>Pipe Reference</b>, <b>Lubricants Reference</b> and <b>Bearing Reference:</b> open the app first, then install it from there the same way.</li>
+      <li><b>Flange ID</b>, <b>Pipe Reference</b>, <b>Lubricants Reference</b>, <b>Bearing Reference</b> and <b>Machining Reference:</b> open the app first, then install it from there the same way.</li>
     </ol>
     <p style="margin:8px 0 0">Once a page has been opened online, it works offline.</p>
   </div>
@@ -116,7 +129,7 @@
 </footer>
 <script>
 // When this page is running as an installed app, open the apps (Flange ID,
-// Pipe Reference, Lubricants Reference, Bearing Reference) in a new window
+// Pipe Reference, Lubricants Reference, Bearing Reference, Machining Reference) in a new window
 // so the phone can hand them to their own icons instead of showing them
 // inside this menu.
 if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
