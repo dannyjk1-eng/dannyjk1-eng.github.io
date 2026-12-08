@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spanner Sizes</title>
+<meta name="theme-color" content="#0b5cad">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spanner Sizes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<!--
+  Spanner Sizes — index.html
+  Screen only: layout and CSS. Data, look-ups and screens live in:
+    spanner-data.js   every width, with its source       (global SPANNER_DATA)
+    spanner-logic.js  conversions, look-ups, near-fit    (global SpannerLogic)
+    spanner-ui.js     rendering and storage              (global SpannerUI)
+  Ids are sp-*, CSS is scoped to .sp-app, storage key spannerRef.state
+-->
+<style>
+  .sp-app {
+    --bg: #f3f5f8; --card: #fff; --ink: #1d2733; --muted: #5d6b7a; --line: #dde3ea;
+    --brand: #0b5cad; --good: #1a8a4a; --close: #c98a00; --bad: #c0392b; --flag: #a05a00; --hot: #d35400;
+  }
+  .sp-app, .sp-app * { box-sizing: border-box; }
+  .sp-app [hidden] { display: none !important; }
+  body.sp-app { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  .sp-app header { background: var(--brand); color: #fff; padding: 14px 16px; }
+  .sp-app header h1 { margin: 0; font-size: 1.3rem; }
+  .sp-app header p { margin: 2px 0 0; opacity: .85; font-size: .9rem; }
+  .sp-app .sp-modes { max-width: 1100px; margin: 12px auto 0; padding: 0 12px; }
+  .sp-app .seg { display: flex; border: 1px solid #b9c3cf; border-radius: 7px; overflow: hidden; background: #fff; }
+  .sp-app .seg button { flex: 1; min-width: 0; padding: 10px 2px; border: 0; background: #fff; font-size: .9rem; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .sp-app .seg button + button { border-left: 1px solid #e3e8ee; }
+  .sp-app .seg button.on { background: var(--brand); color: #fff; }
+  .sp-app .sp-main { max-width: 1100px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; grid-template-columns: 1fr; }
+  .sp-app .sp-main > * { min-width: 0; }
+  .sp-app .panel { display: grid; gap: 12px; grid-template-columns: 1fr; min-width: 0; }
+  .sp-app .panel > * { min-width: 0; }
+  @media (min-width: 900px) {
+    .sp-app .panel.split { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr); align-items: start; }
+    .sp-app .panel.split > .wide { grid-column: 1 / -1; }
+  }
+  .sp-app .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+  .sp-app h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .sp-app h3 { font-size: .95rem; margin: 14px 0 6px; }
+  .sp-app h3:first-child { margin-top: 0; }
+  .sp-app .field { margin-bottom: 10px; min-width: 0; }
+  .sp-app .field label, .sp-app .lbl { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 2px; }
+  .sp-app .field .hint { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .sp-app .field input, .sp-app .field select, .sp-app .field textarea { width: 100%; padding: 9px 10px; font-size: 1rem; border: 1px solid #b9c3cf; border-radius: 7px; background: #fff; color: var(--ink); font-family: inherit; }
+  .sp-app .field textarea { font: .82rem/1.35 ui-monospace, Menlo, Consolas, monospace; min-height: 120px; }
+  .sp-app .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .sp-app .row3 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .sp-app .note { font-size: .82rem; color: var(--muted); margin: 4px 0; }
+  .sp-app .flag { background: #fff6e8; border-left: 4px solid var(--flag); padding: 6px 10px; font-size: .84rem; margin: 8px 0; border-radius: 4px; }
+  .sp-app .hazard { background: #fdecea; border-left: 4px solid var(--bad); padding: 8px 10px; font-size: .86rem; margin: 0 0 10px; border-radius: 4px; }
+  .sp-app .hazard b { color: var(--bad); }
+  .sp-app .hazard ul { margin: 6px 0 0; padding-left: 1.1em; }
+  .sp-app .hazard li { margin: 0 0 4px; }
+  .sp-app .empty { color: var(--muted); text-align: center; padding: 18px 10px; }
+  .sp-app .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .sp-app table.data { border-collapse: collapse; font-size: .8rem; width: 100%; }
+  .sp-app table.data th, .sp-app table.data td { border: 1px solid var(--line); padding: 4px 6px; text-align: right; white-space: nowrap; }
+  .sp-app table.data th { background: #f0f3f7; }
+  .sp-app table.data td.l, .sp-app table.data th.l { text-align: left; }
+  .sp-app table.data td.wrap { white-space: normal; min-width: 140px; text-align: left; }
+  .sp-app table.data tr.hit td { background: #dcebff; }
+  .sp-app table.spec { width: 100%; border-collapse: collapse; font-size: .88rem; margin-top: 4px; }
+  .sp-app table.spec th { text-align: left; font-weight: 600; color: var(--muted); width: 42%; padding: 4px 8px 4px 0; vertical-align: top; }
+  .sp-app table.spec td { padding: 4px 0; border-bottom: 1px solid #f0f2f5; overflow-wrap: anywhere; }
+  .sp-app .sumgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 4px 0 10px; }
+  .sp-app .sum { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #f8fafc; min-width: 0; }
+  .sp-app .sum .k { font-size: .74rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .sp-app .sum .v { font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; }
+  .sp-app .sum .v small { font-weight: 500; color: var(--muted); font-size: .78rem; }
+  .sp-app .rowcard { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; background: #fff; }
+  .sp-app .rowcard .t { font-weight: 700; font-size: .92rem; }
+  .sp-app .rowcard .s { color: var(--muted); font-size: .8rem; }
+  .sp-app .pill { display: inline-block; font-size: .72rem; padding: 1px 7px; border-radius: 10px; background: #e8edf2; margin: 0 3px 2px 0; white-space: nowrap; }
+  .sp-app .pill.good { background: #e5f5ec; color: var(--good); }
+  .sp-app .pill.warn { background: #fff3d6; color: #8a5d00; }
+  .sp-app .pill.bad { background: #fdecea; color: var(--bad); }
+  .sp-app ul.checks { list-style: none; padding: 0; margin: 6px 0 10px; font-size: .86rem; }
+  .sp-app ul.checks li { padding: 3px 0 3px 22px; position: relative; }
+  .sp-app ul.checks li::before { position: absolute; left: 2px; font-weight: 700; }
+  .sp-app li.ok::before { content: "✓"; color: var(--good); }
+  .sp-app li.partial::before { content: "!"; color: var(--close); left: 6px; }
+  .sp-app li.outside::before { content: "✗"; color: var(--bad); }
+  .sp-app li.note::before { content: "i"; color: var(--brand); left: 6px; font-style: italic; }
+  .sp-app ul.plain { margin: 4px 0 8px; padding-left: 1.15em; font-size: .9rem; }
+  .sp-app ul.plain li { margin: 0 0 5px; }
+  .sp-app .cite { font-size: .74rem; color: var(--muted); }
+  .sp-app .cite a, .sp-app .note a, .sp-app footer a, .sp-app .srcs a { color: var(--brand); }
+  .sp-app .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
+  .sp-app .chips button { border: 1px solid var(--brand); background: #fff; color: var(--brand); border-radius: 16px; padding: 6px 12px; font-size: .85rem; cursor: pointer; }
+  .sp-app .chips button.on { background: var(--brand); color: #fff; }
+  .sp-app .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .sp-app .btn { border: 1px solid var(--brand); background: var(--brand); color: #fff; border-radius: 7px; padding: 8px 14px; font-size: .9rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+  .sp-app .btn.ghost { background: #fff; color: var(--brand); }
+  .sp-app .btn.danger { background: #fff; color: var(--bad); border-color: var(--bad); }
+  .sp-app .checkrow { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .92rem; }
+  .sp-app .checkrow label { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+  .sp-app .gascard { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; }
+  .sp-app .gascard .t { font-weight: 700; }
+  .sp-app .gascard .m { font-size: .84rem; color: var(--ink); }
+  .sp-app .gascard p { margin: 4px 0; font-size: .88rem; }
+  .sp-app .big { font-size: 1.5rem; font-weight: 700; margin: 4px 0; }
+  .sp-app .convlist { list-style: none; padding: 0; margin: 6px 0 0; }
+  .sp-app .convlist li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid #f0f2f5; padding: 6px 0; font-size: .92rem; }
+  .sp-app .convlist li span:first-child { color: var(--muted); min-width: 0; }
+  .sp-app .convlist li span:last-child { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+  .sp-app .sw { display: inline-block; width: 26px; height: 12px; border: 1px solid #8a97a6; border-radius: 2px; vertical-align: middle; }
+  .sp-app .svgbox svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 6px auto; }
+  .sp-app .decode { list-style: none; padding: 0; margin: 6px 0; }
+  .sp-app .decode li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; padding: 5px 0; border-bottom: 1px solid #f0f2f5; font-size: .88rem; }
+  .sp-app .decode li b { font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .sp-app .mach { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+  .sp-app .mach .t { font-weight: 700; }
+  .sp-app details { margin: 8px 0; }
+  .sp-app details summary { cursor: pointer; font-weight: 600; font-size: .92rem; color: var(--brand); }
+  .sp-app .srcs { font-size: .8rem; padding-left: 1.2em; margin: 0; }
+  .sp-app .srcs li { margin: 0 0 6px; overflow-wrap: anywhere; }
+  .sp-app footer { max-width: 1100px; margin: 0 auto; padding: 8px 14px 28px; font-size: .78rem; color: var(--muted); }
+  .sp-app .sp-credit { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--line); text-align: center; font-size: 12px; letter-spacing: .02em; color: var(--muted); }
+  .sp-app .sp-credit a { color: inherit; text-decoration: none; }
+  .sp-app .sp-credit b { letter-spacing: .08em; }
+  @media (max-width: 400px) {
+    .sp-app .seg button { font-size: .8rem; }
+    .sp-app .chips button { padding: 6px 10px; font-size: .82rem; }
+  }
+
+  /* ---- Spanner Sizes specifics ---- */
+  .sp-app .sp-modes { max-width: 1100px; margin: 12px auto 0; padding: 0 12px; }
+  .sp-app .sp-main { max-width: 1100px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; grid-template-columns: 1fr; }
+  .sp-app .sp-main > * { min-width: 0; }
+  .sp-app table.rt { border-collapse: collapse; width: 100%; font-size: .88rem; }
+  .sp-app table.rt th { background: #f0f3f7; border: 1px solid var(--line); padding: 6px 8px; text-align: left; font-size: .76rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+  .sp-app table.rt td { border: 1px solid var(--line); padding: 6px 8px; vertical-align: top; }
+  .sp-app table.rt td .sub { display: block; font-size: .74rem; color: var(--muted); }
+  .sp-app table.rt td.thr { font-weight: 700; font-size: 1rem; white-space: nowrap; }
+  .sp-app table.rt td.num b { font-size: 1rem; }
+  .sp-app table.rt td.diff { background: #fff3d6; }
+  .sp-app table.rt td.diff b { color: #8a5d00; }
+  .sp-app table.rt tr.fl td.thr { box-shadow: inset 4px 0 0 var(--brand); }
+  .sp-app .tag { display: inline-block; font-size: .7rem; font-weight: 600; padding: 1px 7px; border-radius: 10px; background: #fff3d6; color: #8a5d00; margin-left: 4px; vertical-align: middle; white-space: nowrap; }
+  .sp-app .tag.gray { background: #e8edf2; color: var(--muted); }
+  .sp-app .flagtxt { color: var(--flag); font-size: .78rem; display: block; margin-top: 2px; }
+  .sp-app .lrow { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 1px solid #f0f2f5; padding: 6px 0; font-size: .9rem; }
+  .sp-app .lrow .lt { min-width: 0; overflow-wrap: anywhere; }
+  .sp-app .lrow .lv { text-align: right; flex: 0 0 auto; max-width: 52%; font-weight: 600; overflow-wrap: anywhere; }
+  .sp-app .lrow .lv small { display: block; font-weight: 500; font-size: .74rem; }
+  .sp-app .lrow .lv small.good { color: var(--good); }
+  .sp-app .lrow .lv small.warn { color: #8a5d00; }
+  .sp-app .lrow .lv small.bad { color: var(--bad); }
+  .sp-app .jaw { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0 6px; }
+  .sp-app .jaw .big { margin: 0; }
+  .sp-app .jaw .eq { color: var(--muted); font-size: .9rem; }
+  .sp-app .lrow .lt .sub { display: block; font-size: .78rem; color: var(--muted); }
+  .sp-app .lrow .lt .sub:first-child { font-size: .9rem; color: var(--ink); }
+  .sp-app .sysname { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 10px 0 2px; font-weight: 700; }
+  .sp-app .calc { font-size: .72rem; font-weight: 600; background: #e8edf2; color: var(--muted); border-radius: 10px; padding: 1px 7px; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
+  .sp-app .tabsub { margin-top: 0; }
+  @media (max-width: 640px) {
+    .sp-app table.rt thead { display: none; }
+    .sp-app table.rt, .sp-app table.rt tbody { display: block; }
+    .sp-app table.rt tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; background: #fff; }
+    .sp-app table.rt tr.fl { border-left: 4px solid var(--brand); }
+    .sp-app table.rt td { display: block; border: 0; padding: 0; min-width: 0; overflow-wrap: anywhere; }
+    .sp-app table.rt td::before { content: attr(data-l); display: block; font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+    .sp-app table.rt td.thr { grid-column: 1 / -1; font-size: 1.1rem; border-bottom: 1px solid #f0f2f5; padding-bottom: 4px; }
+    .sp-app table.rt td.thr::before { display: none; }
+    .sp-app table.rt td.full { grid-column: 1 / -1; }
+    .sp-app table.rt td.nn { display: none; }
+    .sp-app table.rt.mt td:nth-child(3) { order: 1; } .sp-app table.rt.mt td:nth-child(4) { order: 2; }
+    .sp-app table.rt.mt td:nth-child(2) { order: 3; } .sp-app table.rt.mt td:nth-child(5) { order: 4; }
+    .sp-app table.rt.mt td:nth-child(6) { order: 5; } .sp-app table.rt.mt td:nth-child(7) { order: 6; }
+    .sp-app table.rt.mt td:nth-child(8) { order: 7; } .sp-app table.rt.mt td.thr { order: 0; }
+    .sp-app table.rt td.diff { background: #fff3d6; border-radius: 6px; padding: 3px 6px; }
+  }
+</style>
+</head>
+<body class="sp-app">
+<header>
+  <h1>Spanner Sizes</h1>
+  <p>Spanner and key sizes for nuts and bolts: metric, Whitworth, BSF, UNC/UNF and BA. Works offline.</p>
+</header>
+
+<div class="sp-modes">
+  <div class="seg" id="sp-modes" role="tablist">
+    <button type="button" class="on" data-mode="metric" id="sp-tabMetric">Metric</button>
+    <button type="button" data-mode="imp" id="sp-tabImp">Imperial</button>
+    <button type="button" data-mode="look" id="sp-tabLook">Lookup</button>
+    <button type="button" data-mode="keys" id="sp-tabKeys">Keys</button>
+    <button type="button" data-mode="src" id="sp-tabSrc">Sources</button>
+  </div>
+</div>
+
+<main class="sp-main">
+  <!-- METRIC -->
+  <section class="panel" data-panel="metric" id="sp-pMetric">
+    <div class="card">
+      <h2>Metric hex bolts and nuts</h2>
+      <p class="note">Spanner size = width across flats in mm. Old DIN and current ISO sizes differ at four threads (shaded). A blue edge marks M12–M36, the usual flange bolting range.</p>
+      <div class="field"><label for="sp-mq">Find a thread or a spanner size</label><input id="sp-mq" type="search" inputmode="text" autocomplete="off" placeholder="e.g. M12, or 19"></div>
+      <div class="chips" id="sp-mChips">
+        <button type="button" class="on" data-f="all">All</button>
+        <button type="button" data-f="flange">Flange bolting M12–M36</button>
+        <button type="button" data-f="diff">ISO ≠ DIN</button>
+        <button type="button" data-f="heavy">Heavy hex (HV)</button>
+      </div>
+      <p class="note" id="sp-mCount"></p>
+      <div id="sp-mTable"></div>
+      <details>
+        <summary>Hex flange-head bolts (not pipe flanges)</summary>
+        <div id="sp-mFlangeHead"></div>
+      </details>
+      <p class="note">Brackets in the standards mark second-choice sizes (shown with “2nd choice”). Fine pitches are from ISO 261; always state the pitch for a fine thread.</p>
+    </div>
+  </section>
+
+  <!-- IMPERIAL -->
+  <section class="panel" data-panel="imp" id="sp-pImp" hidden>
+    <div class="card">
+      <h2>Imperial sizes</h2>
+      <div class="chips" id="sp-iChips">
+        <button type="button" class="on" data-i="whit">Whitworth / BSF</button>
+        <button type="button" data-i="unf">UNC / UNF</button>
+        <button type="button" data-i="ba">BA</button>
+      </div>
+      <div id="sp-iBody"></div>
+    </div>
+  </section>
+
+  <!-- LOOKUP -->
+  <section class="panel" data-panel="look" id="sp-pLook" hidden>
+    <div class="card">
+      <h2>Lookup</h2>
+      <div class="chips" id="sp-lChips">
+        <button type="button" class="on" data-l="spanner">Have a spanner</button>
+        <button type="button" data-l="fastener">Have a bolt</button>
+        <button type="button" data-l="measure">Measured it</button>
+      </div>
+      <div id="sp-lForm"></div>
+    </div>
+    <div class="card" id="sp-lRes" aria-live="polite"></div>
+  </section>
+
+  <!-- KEYS -->
+  <section class="panel" data-panel="keys" id="sp-pKeys" hidden>
+    <div class="card">
+      <h2>Allen (hex) keys and Torx</h2>
+      <p class="note">Socket sizes for cap, button and countersunk screws, and the Torx size on ISO 14579 screws. Type a thread or a key size to filter.</p>
+      <div class="field"><label for="sp-kq">Find a thread or key</label><input id="sp-kq" type="search" autocomplete="off" placeholder="e.g. M8, 6, 5/16 or T30"></div>
+      <div id="sp-kMetric"></div>
+    </div>
+    <div class="card">
+      <h2>Which screws take this key?</h2>
+      <div id="sp-kForm"></div>
+      <div id="sp-kRes" aria-live="polite"></div>
+    </div>
+    <div class="card">
+      <h2>Inch socket head cap screws (UNC / UNF)</h2>
+      <div id="sp-kInch"></div>
+    </div>
+  </section>
+
+  <!-- SOURCES -->
+  <section class="panel" data-panel="src" id="sp-pSrc" hidden>
+    <div class="card" id="sp-srcBody"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Spanner Sizes v1. Widths are the standards’ <b>nominal</b> across-flats sizes; real parts vary by tolerance, wear and coating. For guidance only: check the part, and use the right size, before applying torque to pressure or safety-critical bolting.</p>
+  <p class="sp-credit"><a href="../tools/">Built by <b>DJK</b></a></p>
+</footer>
+
+<script src="spanner-data.js"></script>
+<script src="spanner-logic.js"></script>
+<script src="spanner-ui.js"></script>
+<script>
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register("sw.js").catch(() => { /* not critical */ }); });
+  }
+</script>
+</body>
+</html>
