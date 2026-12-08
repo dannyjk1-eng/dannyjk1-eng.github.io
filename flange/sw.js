@@ -3,7 +3,7 @@
  * below. After that it answers from that saved copy, so no signal is needed.
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
  */
-const CACHE = 'flange-id-v4';
+const CACHE = 'flange-id-v5';
 const FILES = [
   './', './index.html', './manifest.json',
   './flange-data.js', './flange-logic.js', './flange-drawing.js', './flange-browse.js',
@@ -18,7 +18,7 @@ const OWN = new Set(FILES.map((f) => new URL(f, self.registration.scope).href));
 
 // Install: download and save all the files.
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 // Activate: delete saved copies from older versions of THIS app only.

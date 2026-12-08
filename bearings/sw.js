@@ -2,7 +2,7 @@
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
  * Only touches caches named 'bearing-ref-*' so it never deletes Pipe Ref or Flange ID.
  */
-const CACHE = 'bearing-ref-v3';
+const CACHE = 'bearing-ref-v4';
 const FILES = [
   './', './index.html', './manifest.json',
   './bearing-data.js', './bearing-guide.js', './bearing-logic.js', './bearing-drawing.js',
@@ -12,7 +12,7 @@ const FILES = [
 const OWN = new Set(FILES.map((f) => new URL(f, self.registration.scope).href));
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

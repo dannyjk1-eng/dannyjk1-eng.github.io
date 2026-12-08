@@ -2,7 +2,7 @@
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
  * Only touches caches named 'torque-ref-*' so it never deletes the other apps' caches.
  */
-const CACHE = 'torque-ref-v1';
+const CACHE = 'torque-ref-v2';
 const FILES = [
   './', './index.html', './manifest.json',
   './tq-data.js', './tq-logic.js', './tq-ui.js',
@@ -12,7 +12,7 @@ const FILES = [
 const OWN = new Set(FILES.map((f) => new URL(f, self.registration.scope).href));
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

@@ -4,7 +4,7 @@
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
  * Only touches caches named 'tech-tools-*', and never handles /flange/, /pipes/, /lube/, /bearings/, /machining/, /welding/, /spanner/, /torque/ or /rigging/.
  */
-const CACHE = 'tech-tools-v9';
+const CACHE = 'tech-tools-v10';
 const FILES = [
   './', './index.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png',
@@ -16,7 +16,7 @@ const FILES = [
 const OWN = new Set(FILES.map((f) => new URL(f, self.registration.scope).href));
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
