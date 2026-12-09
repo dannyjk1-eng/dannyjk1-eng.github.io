@@ -110,6 +110,97 @@
   const state = { tab: get('tab', 'fits'), sub: get('sub', {}) };
   function subSeg(tab, opts) { const v = state.sub[tab] || opts[0][0]; return { v, html: seg('sub-' + tab, opts, v) }; }
 
+  /* ---------- "How to use these tables" panels (Reference views) ----------
+   * Every figure is computed from the app's own data with the app's own calculators (fixed example: 50 mm, mild steel),
+   * always in the tables' own units (m/min, mm), whatever units are chosen elsewhere. */
+  const HW_D = 50, HW_Z = 4;
+  const hwN = (v, dp) => fmt(v, dp);
+  const hwRpm = (n) => fmt(Math.round(n), 0);
+  const hwUm = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+  function howTo(tab, cols, rows, steps, foot) {
+    return '<details class="howto" data-howto="' + tab + '"><summary>How to use these tables</summary><div class="howto-body">' +
+      '<div class="scroll"><table class="data how"><tr>' + cols.map((c) => '<th class="l">' + c + '</th>').join('') + '</tr>' +
+      rows.map((r) => '<tr>' + r.map((c) => '<td class="l">' + c + '</td>').join('') + '</tr>').join('') + '</table></div>' +
+      '<h3>Worked example: 50 mm mild steel shaft</h3><ol class="steps">' + steps.map((s) => '<li>' + s + '</li>').join('') + '</ol>' +
+      (foot ? '<p class="note">' + foot + '</p>' : '') + '</div></details>';
+  }
+  function howToFits() {
+    const r = L.fitCalc(HW_D, 'H7/g6'), info = L.FITS.find((x) => x.fit === 'H7/g6');
+    const h = r.hole, s = r.shaft;
+    return howTo('fits', ['Table', 'What it shows / which row to use'], [
+      ['Clearance, transition and interference', 'Explains the three fit types and how to read a class: the letter sets where the tolerance sits, the number is the IT grade. Capitals = holes, lower case = shafts.'],
+      ['Preferred fits', 'Each preferred fit, its type and typical use. Pick the fit by the job (running, sliding, locating, press). The type shown is worked out at the size in the Fits calculator.'],
+      ['Deviations at … mm, µm', 'Upper / lower deviation for each hole and shaft class, in the size range of the calculator size. Limit = nominal size + deviation ÷ 1000 (mm).'],
+      ['IT tolerance grades, µm', 'Width of the tolerance zone by size range and grade. Find the row whose size range contains your size.'],
+    ], [
+      'Size range: 50 mm is in <b>' + esc(r.range) + '</b>, so use that row of the IT grades table and the deviations shown for 50 mm (ISO size ranges run from “over” the lower size “to” the upper size).',
+      'Hole H7 from the holes row: <b>' + hwUm(h.ES) + ' / ' + hwUm(h.EI) + ' µm</b> → ' + fmt(h.max, 3) + ' / ' + fmt(h.min, 3) + ' mm.',
+      'Shaft g6 from the shafts row: <b>' + hwUm(s.es) + ' / ' + hwUm(s.ei) + ' µm</b> → ' + fmt(s.max, 3) + ' / ' + fmt(s.min, 3) + ' mm.',
+      'Loosest: largest hole − smallest shaft = ' + fmt(h.max, 3) + ' − ' + fmt(s.min, 3) + ' = <b>' + fmt(r.maxClearance / 1000, 3) + ' mm clearance</b>.',
+      'Tightest: smallest hole − largest shaft = ' + fmt(h.min, 3) + ' − ' + fmt(s.max, 3) + ' = <b>' + fmt(r.minClearance / 1000, 3) + ' mm clearance</b>.',
+      'There is always a gap, so it is a <b>' + r.type + '</b> fit. Preferred fits lists H7/g6 as "' + esc(info.name) + '".',
+    ], 'The deviations tables follow the size typed in the Fits calculator; this example fixes it at 50 mm.');
+  }
+  function howToLathe() {
+    const hr = L.latheCalc({ material: 'mild', op: 'rough', tool: 'hss', dia: HW_D });
+    const hf = L.latheCalc({ material: 'mild', op: 'finish', tool: 'hss', dia: HW_D });
+    const cr = L.latheCalc({ material: 'mild', op: 'rough', tool: 'carbide', dia: HW_D });
+    const cf = L.latheCalc({ material: 'mild', op: 'finish', tool: 'carbide', dia: HW_D });
+    const fd = hr.feed;
+    return howTo('lathe', ['Table', 'What it shows / which row to use'], [
+      ['Turning speeds used by the calculator, m/min', 'Find your material row. HSS: lower end = roughing, higher end = finishing. Carbide: rough – finish.'],
+      ['RoyMech turning speeds, m/min (rough / finish)', 'The RoyMech source figures, rough / finish, for HSS and carbide.'],
+      ['Feeds, mm/rev', 'Roughing and finishing feed per revolution for the material row (HSS or carbide).'],
+      ['Parting off', 'Sandvik start feed for carbide parting inserts, by bar diameter and insert width.'],
+      ['Formulas', 'Spindle speed n = 1000 × Vc ÷ (π × D), Vc in m/min, D in mm.'],
+    ], [
+      'In <b>Turning speeds used by the calculator</b>, mild steel row: HSS <b>' + hwN(hr.vc.lo, 1) + '–' + hwN(hr.vc.hi, 1) + ' m/min</b> (rough–finish); carbide <b>' + hwN(cr.vc.lo, 0) + '–' + hwN(cr.vc.hi, 0) + ' m/min</b>.',
+      'In <b>Feeds</b>, mild steel row: roughing <b>' + hwN(fd.rough, 1) + ' mm/rev</b>, finishing <b>' + hwN(fd.finish, 1) + ' mm/rev</b>.',
+      'Convert to rpm at Ø50 with n = 1000 × Vc ÷ (π × 50): HSS roughing ' + hwN(hr.vc.lo, 1) + ' → <b>' + hwRpm(hr.rpm.use) + ' rpm</b>; HSS finishing ' + hwN(hf.vc.use, 1) + ' → <b>' + hwRpm(hf.rpm.use) + ' rpm</b>.',
+      'Carbide: roughing ' + hwN(cr.vc.lo, 0) + ' → <b>' + hwRpm(cr.rpm.use) + ' rpm</b>; finishing ' + hwN(cf.vc.use, 0) + ' → <b>' + hwRpm(cf.rpm.use) + ' rpm</b>.',
+      'Set the lathe to the nearest available speed, at or below the calculated one if in doubt, and use the matching feed: ' + hwN(fd.rough, 1) + ' mm/rev roughing, ' + hwN(fd.finish, 1) + ' mm/rev finishing.',
+    ], 'The Speed &amp; feed calculator gives the same results for a Ø50 mild steel job.');
+  }
+  function howToMill() {
+    const h = L.millCalc({ material: 'mild', cutter: 'face', tool: 'hss', dia: HW_D, teeth: HW_Z, op: 'rough' });
+    const c = L.millCalc({ material: 'mild', cutter: 'face', tool: 'carbide', dia: HW_D, teeth: HW_Z, op: 'rough' });
+    const tc = D.TC_FZ.face.carbide[D.TC_FZ_MAP.mild[0]];
+    const soft = D.TC_MILL_SFM.find((r) => r[0] === 'Steel, soft');
+    const sfmLo = +soft[1].split('–')[0], sfmHi = +soft[1].split('–')[1];
+    const vfAt = (fz, n) => L.tableFeed(fz, HW_Z, n);
+    return howTo('mill', ['Table', 'What it shows / which row to use'], [
+      ['HSS milling speeds, roughing, m/min (RoyMech)', 'Material row. For finishing, increase by 25–50%.'],
+      ['TC 9-524 Table 8-1, ft/min', 'HSS cutters in ft/min, plain or end mill, rough or finish. × 0.3048 = m/min. E.g. "' + soft[0] + '" plain rough ' + soft[1] + ' ft/min = ' + hwN(U.sfmToMmin(sfmLo), 1) + '–' + hwN(U.sfmToMmin(sfmHi), 1) + ' m/min.'],
+      ['HSS feed per tooth, mm (RoyMech)', 'Material row, then the cutter-type column (e.g. Face).'],
+      ['Carbide end mills (Harvey Tool)', 'End-type cutters only: speed (SFM and m/min) and chip load by cutter diameter.'],
+      ['Carbide-tipped (cermet) cutters (RoyMech)', 'Face, side and slitting cutters: speed m/min and feed mm/tooth. The feed printed for "Steel, unalloyed" is ⚠ (as printed), so the calculator takes carbide face-mill feed from TC 9-524 Table 8-3 instead.'],
+      ['TC 9-524 Table 8-3, chip per tooth, inches', 'Cutter-type row, then material column and tool (HSS / carbide). × 25.4 = mm/tooth.'],
+      ['Formulas', 'n = 1000 × Vc ÷ (π × D); table feed vf = fz × z × n.'],
+    ], [
+      'HSS speed: <b>HSS milling speeds</b>, Low carbon steel row = <b>' + hwN(h.vc.lo, 0) + '–' + hwN(h.vc.hi, 0) + ' m/min</b> (roughing). At the low end, n = 1000 × ' + hwN(h.vc.lo, 0) + ' ÷ (π × 50) = <b>' + hwRpm(h.rpm.lo) + ' rpm</b>.',
+      'HSS feed: <b>HSS feed per tooth</b>, "Steel, low carbon" row, Face column = <b>' + hwN(h.fz.lo, 2) + ' mm/tooth</b>.',
+      'Assumption: <b>' + HW_Z + ' inserts (teeth)</b>. Table feed vf = ' + hwN(h.fz.lo, 2) + ' × ' + HW_Z + ' × ' + hwRpm(h.rpm.lo) + ' = <b>' + hwN(h.vf.lo, 0) + ' mm/min</b>.',
+      'Carbide speed: <b>Carbide-tipped (cermet)</b>, "Steel, unalloyed" row = <b>' + hwN(c.vc.lo, 0) + '–' + hwN(c.vc.hi, 0) + ' m/min</b>. At the low end: <b>' + hwRpm(c.rpm.lo) + ' rpm</b>.',
+      'Carbide feed: <b>TC 9-524 Table 8-3</b>, Face mills row, "Free machining steel" carbide column = ' + tc[0] + '–' + tc[1] + ' in/tooth = <b>' + hwN(c.fz.lo, 3) + '–' + hwN(c.fz.hi, 3) + ' mm/tooth</b> ' + FLAG + ' (nearest match: mild steel has no column of its own).',
+      'Table feed with ' + HW_Z + ' inserts at ' + hwRpm(c.rpm.lo) + ' rpm: <b>' + hwN(c.vf.lo, 0) + '–' + hwN(c.vf.hi, 0) + ' mm/min</b>. RoyMech: use the lower feeds for finishing.',
+    ], 'Start at the low end and build up, as the calculator advises.');
+  }
+  function howToDrill() {
+    const steps = [10, 20].map((d) => L.drillCalc({ material: 'mild', tool: 'hss', dia: d }));
+    const stepTxt = (d, r, label) => label + ' <b>' + d + ' mm</b>: speed is the same ' + hwN(r.vc.lo, 2) + '–' + hwN(r.vc.hi, 2) + ' m/min; n = 1000 × ' + hwN(r.vc.lo, 2) + ' ÷ (π × ' + d + ') = <b>' + hwRpm(r.rpm.lo) + ' rpm</b> (starting speed). Feed: Table 4-4 row for a ' + fracIn(r.feed.rowDia).replace(' in', '') + ' in (' + hwN(r.feed.rowDia * U.IN_MM, 1) + ' mm) drill = <b>' + hwN(r.feed.lo, 3) + ' mm/rev</b>.';
+    return howTo('drill', ['Table', 'What it shows / which row to use'], [
+      ['HSS drilling speeds used by the calculator, m/min', 'Material row; the "Source row" column names the source line. Start at the lower speed (TC 9-524).'],
+      ['RoyMech drilling speeds (HSS), m/min', 'Alternative HSS figures by material, for comparison.'],
+      ['Feed per revolution by drill size (TC 9-524 Table 4-4)', 'Pick the row whose drill size is nearest to yours; read the feed in in/rev and mm/rev.'],
+    ], [
+      '<b>Centre drill</b> the end of the shaft to locate the hole. The app has no centre-drill figures, so none are given.',
+      'Speed from <b>HSS drilling speeds</b>, mild steel row ("' + esc(steps[0].row) + '"): <b>' + hwN(steps[0].vc.lo, 2) + '–' + hwN(steps[0].vc.hi, 2) + ' m/min</b>.',
+      stepTxt(10, steps[0], 'Pilot drill'),
+      stepTxt(20, steps[1], 'Open up to'),
+      'Peck and clear chips when the hole is deeper than 4× the drill diameter (TC 9-524).',
+    ], 'HSS twist drills. Carbide: TC 9-524 says 200–300% of HSS ' + FLAG + ' (wording garbled); no cobalt HSS figures in the sources used.');
+  }
+
   // ---- FITS ----
   function fitsScreen() {
     const s = subSeg('fits', [['calc', 'Fits calculator'], ['ref', 'Reference']]);
@@ -149,7 +240,7 @@
     const holes = ['H6', 'H7', 'H8', 'H9', 'H11', 'G7', 'F8', 'D9', 'C11', 'K7', 'N7', 'P7'];
     const shafts = ['c11', 'd9', 'e8', 'f7', 'g6', 'h6', 'h7', 'h9', 'h11', 'js6', 'k6', 'm6', 'n6', 'p6', 'r6', 's6', 'u6'];
     const dev = (cls, hole) => { const c = L.parseClass(cls); const d = hole ? L.holeDev(c.letter, c.grade, size) : L.shaftDev(c.letter, c.grade, size); if (!d) return '—'; const a = hole ? d.ES : d.es, b = hole ? d.EI : d.ei; const s = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v); return s(a) + ' / ' + s(b); };
-    let h = '<h3>Clearance, transition and interference</h3><ul class="notes" style="font-size:.88rem">' +
+    let h = howToFits() + '<h3>Clearance, transition and interference</h3><ul class="notes" style="font-size:.88rem">' +
       '<li><b>Clearance fit:</b> the smallest hole is still bigger than the largest shaft, so there is always a gap. Parts slide or run (e.g. H7/g6, H8/f7).</li>' +
       '<li><b>Transition fit:</b> depending on the actual sizes, there may be a small gap or a small interference. Used for accurate location; assembled by hand or with a soft mallet (e.g. H7/k6, H7/n6).</li>' +
       '<li><b>Interference fit:</b> the smallest shaft is bigger than the largest hole. Parts are pressed or shrunk together (e.g. H7/p6, H7/s6).</li>' +
@@ -204,7 +295,7 @@
   }
   function latheRef() {
     const m2 = (v) => fmt(v, 1);
-    let h = '<h3>Turning speeds used by the calculator, m/min</h3><div class="scroll"><table class="data"><tr><th class="l">Material</th><th>HSS rough–finish</th><th>Carbide rough–finish</th></tr>' +
+    let h = howToLathe() + '<h3>Turning speeds used by the calculator, m/min</h3><div class="scroll"><table class="data"><tr><th class="l">Material</th><th>HSS rough–finish</th><th>Carbide rough–finish</th></tr>' +
       D.MATERIALS.map((m) => { const a = L.turnSpeed(m.id, 'hss'), b = L.turnSpeed(m.id, 'carbide'); const cell = (s) => (s.rough != null ? m2(s.rough) + '–' + m2(s.finish) : m2(s.lo) + '–' + m2(s.hi)) + (s.flag ? ' ⚠' : ''); return '<tr><td class="l">' + esc(m.name) + '</td><td>' + cell(a) + '</td><td>' + cell(b) + '</td></tr>'; }).join('') +
       '</table></div><p class="note">HSS: TC 9-524 Table 7-2 ("lower end for rough cutting, higher end for finish cutting"). Carbide: RoyMech rough / finish figures; ⚠ = TC 9-524 "2 to 3 times HSS" rule, LittleMachineShop (alloy), or Ensinger (plastics, tool not split).</p>' +
       '<h3>RoyMech turning speeds, m/min (rough / finish)</h3><div class="scroll"><table class="data"><tr><th class="l">Material</th><th>HSS</th><th>Carbide</th></tr>' +
@@ -261,7 +352,7 @@
   function machineMatchRpm(kind, n) { const m = selectedMachine(kind); if (!m) return null; const o = L.machineMatch(m, n).overall; return o.below != null ? o.below : o.lowest; }
   function millRef() {
     const ipt = (v) => fmt(v, 4).replace(/^0/, '');
-    let h = '<h3>HSS milling speeds, roughing, m/min (RoyMech)</h3><div class="scroll"><table class="data"><tr><th class="l">Material</th><th>m/min</th></tr>' +
+    let h = howToMill() + '<h3>HSS milling speeds, roughing, m/min (RoyMech)</h3><div class="scroll"><table class="data"><tr><th class="l">Material</th><th>m/min</th></tr>' +
       [['Low carbon steel', '24–30'], ['Med. carbon steel annealed', '23–30'], ['High carbon steel annealed', '18–25'], ['Tool steel annealed', '18–25'], ['Stainless steel annealed', '18–25'], ['Grey cast iron', '18–25'], ['Malleable iron', '25–30'], ['Brass', '60–90'], ['Bronze', '30–60'], ['Aluminium / alloys', '120–300']].map((r) => '<tr><td class="l">' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('') +
       '</table></div><p class="note">Finishing: increase by 25–50% (RoyMech).</p>' +
       '<h3>TC 9-524 Table 8-1: HSS milling cutters, ft/min</h3><div class="scroll"><table class="data"><tr><th class="l">Material</th><th>Plain rough</th><th>Plain finish</th><th>End rough</th><th>End finish</th></tr>' +
@@ -309,7 +400,7 @@
   function fracIn(x) { for (const den of [2, 4, 8, 16]) { const n = Math.round(x * den); if (Math.abs(n / den - x) < 1e-6) { const w = Math.floor(n / den), r = n % den; return (w ? w + (r ? '-' : '') : '') + (r ? (r / gcd(r, den)) + '/' + (den / gcd(r, den)) : '') + ' in'; } } return fmt(x, 3) + ' in'; }
   function gcd(a, b) { return b ? gcd(b, a % b) : a; }
   function drillRef() {
-    let h = '<h3>HSS drilling speeds used by the calculator, m/min</h3><div class="scroll"><table class="data"><tr><th class="l">Material</th><th>m/min</th><th class="l">Source row</th></tr>' +
+    let h = howToDrill() + '<h3>HSS drilling speeds used by the calculator, m/min</h3><div class="scroll"><table class="data"><tr><th class="l">Material</th><th>m/min</th><th class="l">Source row</th></tr>' +
       D.MATERIALS.map((m) => { const e = D.DRILL_SPEED[m.id]; return '<tr><td class="l">' + esc(m.name) + '</td><td>' + fmt(e.lo, e.lo % 1 ? 2 : 0) + '–' + fmt(e.hi, e.hi % 1 ? 2 : 0) + (e.flag ? ' ⚠' : '') + '</td><td class="l">' + esc(e.row) + ' (' + esc(D.SOURCES[e.src].title.split(' — ')[0].split(',')[0]) + ')</td></tr>'; }).join('') +
       '</table></div><p class="note">Carbide twist drills: TC 9-524 says 200–300% of HSS (⚠ wording garbled). No cobalt HSS figures in the sources used.</p>' +
       '<h3>RoyMech drilling speeds (HSS), m/min</h3><div class="scroll"><table class="data"><tr><th class="l">Material</th><th>m/min</th></tr>' + D.RM_DRILL.map((r) => '<tr><td class="l">' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('') + '</table></div>' +
@@ -451,8 +542,10 @@
     if (!SCREENS[state.tab]) state.tab = 'fits';
     $$('#mr-nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === state.tab));
     const openUnits = !!$('details.units[open]');
+    const openHow = $$('details.howto[open]').map((d) => d.dataset.howto);
     $('#mr-main').innerHTML = SCREENS[state.tab]();
     if (openUnits && $('details.units')) $('details.units').open = true;
+    openHow.forEach((k) => { const d = $('details.howto[data-howto="' + k + '"]'); if (d) d.open = true; });
     compute();
   }
   function go(tab) { state.tab = tab; set('tab', tab); render(); window.scrollTo(0, 0); }
