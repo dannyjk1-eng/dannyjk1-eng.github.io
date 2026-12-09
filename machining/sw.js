@@ -2,7 +2,7 @@
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
  * Only touches caches named 'machining-ref-*' so it never deletes the other apps' caches.
  */
-const CACHE = 'machining-ref-v2';
+const CACHE = 'machining-ref-v3';
 const FILES = [
   './', './index.html', './manifest.json',
   './machining-data.js', './machining-logic.js', './machining-ui.js',
