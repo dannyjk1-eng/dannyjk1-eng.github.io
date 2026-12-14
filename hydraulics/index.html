@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hydraulics &amp; Pneumatics</title>
+<meta name="theme-color" content="#0b5cad">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hyd &amp; Pneu">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<!--
+  Hydraulics & Pneumatics — index.html
+  Screen only: layout and CSS. Data, formulas and screens live in:
+    hyd-data.js   sourced tables (hoses, threads, torques, ISO classes, couplers)   (global HYD_DATA)
+    hyd-logic.js  calculations and the fitting identifier                          (global HydLogic)
+    hyd-ui.js     builds the tabs, diagrams and results                            (global HydUI)
+  Ids are hp-*, CSS is scoped to .hp-app, storage key hydPneu.state
+-->
+<style>
+  .hp-app { --bg: #f3f5f8; --card: #fff; --ink: #1d2733; --muted: #5d6b7a; --line: #dde3ea; --brand: #0b5cad; --good: #1a8a4a; --bad: #c0392b; --flag: #a05a00; }
+  .hp-app, .hp-app * { box-sizing: border-box; }
+  .hp-app [hidden] { display: none !important; }
+  body.hp-app { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+  .hp-app header { background: var(--brand); color: #fff; padding: 14px 16px; }
+  .hp-app header h1 { margin: 0; font-size: 1.3rem; }
+  .hp-app header p { margin: 2px 0 0; opacity: .85; font-size: .9rem; }
+  .hp-app .hp-top { max-width: 1000px; margin: 12px auto 0; padding: 0 12px; display: grid; gap: 6px; }
+  .hp-app .hp-mode { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--brand); border-radius: 8px; overflow: hidden; background: #fff; }
+  .hp-app .hp-mode button { border: 0; background: #fff; color: var(--brand); min-height: 46px; font-size: 1rem; font-weight: 700; cursor: pointer; }
+  .hp-app .hp-mode button + button { border-left: 1px solid var(--brand); }
+  .hp-app .hp-mode button.on { background: var(--brand); color: #fff; }
+  .hp-app .hp-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .hp-app .hp-nav2 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .hp-app .hp-nav button, .hp-app .hp-nav2 button { border: 1px solid #b9c3cf; background: #fff; color: var(--ink); border-radius: 7px; padding: 9px 2px; min-height: 44px; font-size: .86rem; font-weight: 600; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+  .hp-app .hp-nav2 button { background: #eef3f9; border-color: #c4d3e4; }
+  .hp-app .hp-nav button.on, .hp-app .hp-nav2 button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .hp-app main { max-width: 1000px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+  .hp-app main > * { min-width: 0; }
+  .hp-app .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; scroll-margin-top: 8px; }
+  .hp-app h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .hp-app h3 { font-size: .95rem; margin: 14px 0 6px; }
+  .hp-app p { margin: 0 0 8px; overflow-wrap: anywhere; }
+  .hp-app .seg { display: flex; border: 1px solid #b9c3cf; border-radius: 7px; overflow: hidden; background: #fff; margin-bottom: 12px; }
+  .hp-app .seg button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 9px 2px; border: 0; border-left: 1px solid #dfe5ec; background: #fff; font-size: .88rem; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .hp-app .seg button:first-child { border-left: 0; }
+  .hp-app .seg button.on { background: var(--brand); color: #fff; }
+  .hp-app .field { margin-bottom: 10px; min-width: 0; }
+  .hp-app .field label { display: block; overflow-wrap: anywhere; font-weight: 600; font-size: .88rem; margin-bottom: 3px; }
+  .hp-app .field .hint { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .hp-app input[type=text], .hp-app select { width: 100%; min-height: 44px; padding: 9px 10px; font: inherit; font-size: 1rem; border: 1px solid #b9c3cf; border-radius: 7px; background: #fff; color: var(--ink); min-width: 0; }
+  .hp-app .pin { display: flex; gap: 6px; min-width: 0; }
+  .hp-app .pin input { flex: 1 1 auto; }
+  .hp-app .pin select { flex: 0 0 78px; width: 78px; padding: 9px 4px; }
+  .hp-app .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .hp-app .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  /* Multi-field rows: each field is a column with its label stretched, so inputs line up along the bottom even when a label wraps. */
+  .hp-app .row2 > .field, .hp-app .row3 > .field { display: flex; flex-direction: column; }
+  .hp-app .row2 > .field > .lh, .hp-app .row3 > .field > .lh { flex: 1 0 auto; overflow-wrap: anywhere; }
+  .hp-app .field .lh .hint { margin: -1px 0 4px; }
+  @media (max-width: 460px) {
+    /* phones: three-up rows become one column so labels and pickers are never cut off */
+    .hp-app .row3 { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .hp-app .row2:has(.pin) { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  }
+  .hp-app .note { font-size: .82rem; color: var(--muted); margin: 6px 0; }
+  .hp-app .muted { color: var(--muted); font-size: .82rem; }
+  .hp-app .warnbox { background: #fff6e8; border-left: 4px solid var(--flag); padding: 7px 10px; font-size: .86rem; margin: 8px 0; border-radius: 4px; overflow-wrap: anywhere; }
+  .hp-app .errbox { background: #fdecea; border-left: 4px solid var(--bad); padding: 8px 10px; font-size: .88rem; margin: 8px 0; border-radius: 4px; overflow-wrap: anywhere; }
+  .hp-app .btn { appearance: none; border: 1px solid var(--brand); background: #fff; color: var(--brand); border-radius: 7px; padding: 9px 12px; min-height: 42px; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; margin-top: 8px; }
+  .hp-app .res { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; }
+  .hp-app .big { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 4px 0 8px; }
+  .hp-app .big > div { background: #f4f7fb; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  .hp-app .big .k { font-size: .74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .hp-app .big .v { font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; }
+  .hp-app .big .s { font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+  .hp-app .big .wide { grid-column: 1 / -1; }
+  .hp-app .src { font-size: .76rem; color: var(--muted); margin-top: 8px; overflow-wrap: anywhere; }
+  .hp-app a { color: var(--brand); }
+  .hp-app .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  .hp-app table.data { border-collapse: collapse; font-size: .84rem; width: 100%; }
+  .hp-app table.data th, .hp-app table.data td { border: 1px solid var(--line); padding: 5px 6px; text-align: right; white-space: nowrap; }
+  .hp-app table.data th { background: #f0f3f7; font-weight: 600; }
+  .hp-app table.data td.l, .hp-app table.data th.l { text-align: left; white-space: normal; }
+  .hp-app table.how th, .hp-app table.how td { text-align: left; white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
+  .hp-app table.how td:first-child { width: 34%; font-weight: 600; }
+  .hp-app table.how thead th:empty { display: none; }
+  .hp-app details.ref { margin: 6px 0; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: #fbfcfe; }
+  .hp-app details.ref summary { cursor: pointer; font-size: .9rem; font-weight: 600; color: var(--brand); padding: 11px 0; }
+  .hp-app details.ref .body { padding: 0 0 10px; }
+  .hp-app ul.list { margin: 4px 0 8px; padding-left: 20px; font-size: .9rem; }
+  .hp-app ul.list li { margin: 0 0 6px; overflow-wrap: anywhere; }
+  .hp-app table.how ul.list { padding-left: 16px; font-size: .86rem; }
+  .hp-app ol.steps { margin: 4px 0 8px; padding-left: 22px; font-size: .88rem; }
+  .hp-app ol.steps li { margin: 0 0 6px; overflow-wrap: anywhere; }
+  .hp-app .dia { display: block; width: 100%; max-width: 420px; height: auto; margin: 4px auto 10px; background: #fbfcfe; border: 1px solid var(--line); border-radius: 8px; }
+  .hp-app svg text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .hp-app .symgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+  .hp-app .symgrid.fit { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .hp-app figure.sym { margin: 0; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfe; padding: 6px; text-align: center; min-width: 0; }
+  .hp-app .symsvg { width: 100%; max-width: 120px; height: auto; display: block; margin: 0 auto; }
+  .hp-app .fitsvg { width: 100%; max-width: 240px; height: auto; display: block; margin: 0 auto; }
+  .hp-app figure.sym figcaption { font-size: .8rem; font-weight: 600; margin-top: 4px; overflow-wrap: anywhere; }
+  .hp-app .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; background: #eef2f6; padding: 2px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .hp-app .pill { display: inline-block; font-size: .75rem; padding: 1px 7px; border-radius: 10px; background: #e8edf2; font-weight: 600; }
+  .hp-app .matches { display: grid; gap: 6px; }
+  .hp-app .match { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  .hp-app .match.top { border-color: var(--brand); background: #f2f7fd; }
+  .hp-app .match .mh { overflow-wrap: anywhere; }
+  .hp-app .match .ms { font-size: .82rem; overflow-wrap: anywhere; margin-top: 2px; }
+  .hp-app .grade { font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
+  .hp-app .g-strong { background: #dff3e6; color: var(--good); }
+  .hp-app .g-possible { background: #fff1d6; color: var(--flag); }
+  .hp-app .g-weak { background: #eceff3; color: var(--muted); }
+  .hp-app .jump { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hp-app .jump a { font-size: .82rem; font-weight: 600; border: 1px solid #c4d3e4; background: #eef3f9; border-radius: 16px; padding: 6px 10px; text-decoration: none; }
+  .hp-app .chk { display: grid; gap: 2px; }
+  .hp-app label.ck { display: flex; gap: 10px; align-items: flex-start; padding: 8px 2px; border-bottom: 1px solid #f0f2f5; font-size: .9rem; cursor: pointer; }
+  .hp-app label.ck input { width: 22px; height: 22px; flex: 0 0 22px; margin: 0; }
+  .hp-app label.ck span { overflow-wrap: anywhere; min-width: 0; }
+  .hp-app ol.srcs { padding-left: 20px; font-size: .86rem; }
+  .hp-app ol.srcs li { margin-bottom: 9px; overflow-wrap: anywhere; scroll-margin-top: 60px; }
+  .hp-app footer { max-width: 1000px; margin: 0 auto; padding: 8px 14px 28px; font-size: .78rem; color: var(--muted); }
+  .hp-app .hp-credit { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--line); text-align: center; font-size: 12px; letter-spacing: .02em; color: var(--muted); }
+  .hp-app .hp-credit a { color: inherit; text-decoration: none; }
+  @media (max-width: 420px) { .hp-app .hp-nav button, .hp-app .hp-nav2 button { font-size: .8rem; } .hp-app .seg button { font-size: .82rem; } }
+</style>
+</head>
+<body class="hp-app">
+<header>
+  <h1>Hydraulics &amp; Pneumatics</h1>
+  <p>Principles, components, hoses, fittings ID, calculations, fault finding and safety.</p>
+</header>
+<div class="hp-top">
+  <div class="hp-mode" id="hp-mode" role="group" aria-label="Hydraulics or pneumatics">
+    <button type="button" data-mode="hyd" class="on">Hydraulics</button>
+    <button type="button" data-mode="pne">Pneumatics</button>
+  </div>
+  <nav class="hp-nav" id="hp-nav" aria-label="Sections"></nav>
+  <nav class="hp-nav2" id="hp-nav2" aria-label="Shared sections"></nav>
+</div>
+<main id="hp-main"></main>
+<footer>
+  Reference only. Figures come from the makers’ catalogues and guidance in Sources; ⚠ marks values that vary by maker, are derived, or need checking. Always follow the equipment manual and your site’s safe system of work.
+  <p class="hp-credit"><a href="../tools/">Built by DJK</a></p>
+</footer>
+<script src="hyd-data.js"></script>
+<script src="hyd-logic.js"></script>
+<script src="hyd-ui.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* not critical */ });
+}
+</script>
+</body>
+</html>

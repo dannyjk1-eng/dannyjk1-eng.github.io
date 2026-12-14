@@ -1,0 +1,38 @@
+{
+  "id": "/hydraulics/",
+  "name": "Hydraulics & Pneumatics — principles, fittings ID, calcs and safety",
+  "short_name": "Hyd & Pneu",
+  "description": "Hydraulic and pneumatic reference: principles and ISO 1219 symbols, components, hose ratings, ISO VG and ISO 4406, fitting identifier (BSP, JIC, ORFS, metric 24°, NPT), calculators, compressors, aeration blowers, ISO 8573 air quality, fault finding, checklists and PSSR safety. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5f8",
+  "theme_color": "#0b5cad",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
