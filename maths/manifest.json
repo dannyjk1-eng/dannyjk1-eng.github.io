@@ -1,0 +1,18 @@
+{
+  "id": "/maths/",
+  "name": "Field Maths — triangles, circles, volumes and slopes",
+  "short_name": "Field Maths",
+  "description": "Triangle solver with diagram and steps, circles, chords and segments, density, mass and volume, PCD bolt-hole positions, pipe and tank volumes, offsets, mitres and slopes. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5f8",
+  "theme_color": "#0b5cad",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

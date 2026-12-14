@@ -26,6 +26,7 @@
       /spanner/   Spanner Sizes           (its own manifest + service worker)
       /torque/    Bolt Tightening         (its own manifest + service worker)
       /rigging/   Rigging & Lifting       (its own manifest + service worker)
+      /maths/     Field Maths             (its own manifest + service worker)
   The site root (/) redirects here. The root sw.js is only a clean-up
   worker for old Flange ID installs and is not registered by this page.
 -->
@@ -82,7 +83,7 @@
     <img src="icons/pipes-192.png" alt="" width="76" height="76">
     <div>
       <h2>Pipe Reference</h2>
-      <p>Pipe OD, wall and bore by DN and material, coatings and suitability, and which couplings and flange adaptors fit.</p>
+      <p>Pipe OD, wall and bore by DN and material, identify a pipe from a measurement, BSP threads, hose sizes, coatings and suitability, and which couplings and flange adaptors fit.</p>
       <span class="go">Open Pipe Reference →</span>
     </div>
   </a>
@@ -124,6 +125,15 @@
     </div>
   </a>
 
+  <a class="tool" href="../maths/">
+    <img src="icons/maths-192.png" alt="" width="76" height="76">
+    <div>
+      <h2>Field Maths</h2>
+      <p>Triangles and trig, circles and chords, density and mass, PCD bolt holes, tank volumes, pipe offsets and mitres, and slopes, with diagrams and formulas.</p>
+      <span class="go">Open Field Maths →</span>
+    </div>
+  </a>
+
   <h2 class="cat">Machining</h2>
   <a class="tool" href="../machining/">
     <img src="icons/machining-192.png" alt="" width="76" height="76">
@@ -156,10 +166,10 @@
 
   <div class="card">
     <h3>Put this menu, or an app, on your home screen</h3>
-    <p style="margin:0">Each one installs on its own, so you can have ten separate icons:</p>
+    <p style="margin:0">Each one installs on its own, so you can have eleven separate icons:</p>
     <ol>
       <li><b>This menu (Technician Tools):</b> on Android (Chrome) tap ⋮, then <b>Install app</b>. On iPhone (Safari) tap Share, then <b>Add to Home Screen</b>.</li>
-      <li><b>Flange ID</b>, <b>Pipe Reference</b>, <b>Lubricants Reference</b>, <b>Bearing Reference</b>, <b>Machining Reference</b>, <b>Welding &amp; Fabrication</b>, <b>Spanner Sizes</b>, <b>Bolt Tightening</b> and <b>Rigging &amp; Lifting:</b> open the app first, then install it from there the same way.</li>
+      <li><b>Flange ID</b>, <b>Pipe Reference</b>, <b>Lubricants Reference</b>, <b>Bearing Reference</b>, <b>Machining Reference</b>, <b>Welding &amp; Fabrication</b>, <b>Spanner Sizes</b>, <b>Bolt Tightening</b>, <b>Rigging &amp; Lifting</b> and <b>Field Maths:</b> open the app first, then install it from there the same way.</li>
     </ol>
     <p style="margin:8px 0 0">Once a page has been opened online, it works offline.</p>
   </div>
@@ -171,7 +181,7 @@
 </footer>
 <script>
 // When this page is running as an installed app, open the apps (Flange ID,
-// Pipe Reference, Lubricants Reference, Bearing Reference, Machining Reference, Welding & Fabrication, Spanner Sizes, Bolt Tightening, Rigging & Lifting) in a new window
+// Pipe Reference, Lubricants Reference, Bearing Reference, Machining Reference, Welding & Fabrication, Spanner Sizes, Bolt Tightening, Rigging & Lifting, Field Maths) in a new window
 // so the phone can hand them to their own icons instead of showing them
 // inside this menu.
 if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {

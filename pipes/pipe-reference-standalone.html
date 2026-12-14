@@ -141,6 +141,22 @@
   .pr-app .pr-cementcard { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-size: .84rem; background: #fff; }
   .pr-app .pr-cementcard h3 { margin: 0 0 4px; }
   @media (max-width: 640px) { .pr-app .pr-sizepicks { grid-template-columns: 1fr; } }
+  /* Identify, BSP and Hose (v10) */
+  .pr-app .pr-modes .seg { flex-wrap: wrap; }
+  .pr-app .pr-modes .seg button { flex: 1 1 30%; min-width: 0; padding: 9px 3px; font-size: .86rem; white-space: nowrap; }
+  .pr-app .pr-idm { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; background: #fff; }
+  .pr-app .pr-idm.top { border-left: 4px solid var(--good); background: #f7fcf9; }
+  .pr-app .pr-idm .t { font-weight: 700; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
+  .pr-app .pr-idm .t .d { font-weight: 600; color: var(--muted); font-size: .84rem; }
+  .pr-app .pr-idm .s { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+  .pr-app .pr-idm .w { font-size: .84rem; margin-top: 3px; }
+  .pr-app .pr-idm .w span { display: inline-block; margin-right: 10px; white-space: nowrap; }
+  .pr-app details.pr-nom summary { font-weight: 600; }
+  .pr-app table.data.pr-hose { font-size: .76rem; }
+  .pr-app table.data.pr-hose th, .pr-app table.data.pr-hose td { padding: 3px 3px; white-space: normal; }
+  .pr-app table.data.pr-hose td.l { overflow-wrap: anywhere; }
+  .pr-app table.data.pr-hose tr.grp td { font-size: .78rem; }
+  .pr-app .pr-typ { display: inline-block; font-size: .74rem; font-weight: 600; background: #fff3d6; color: #8a5d00; border-radius: 10px; padding: 1px 8px; }
 </style>
 </head>
 <body class="pr-app">
@@ -175,6 +191,8 @@
     <button type="button" data-mode="size" class="on">📏 By size</button>
     <button type="button" data-mode="couple">🔗 Couplings</button>
     <button type="button" data-mode="browse">📖 Browse</button>
+    <button type="button" data-mode="identify">🔍 Identify</button>
+    <button type="button" data-mode="hose">🧴 Hose</button>
     <button type="button" data-mode="plastics" id="pr-plTab">🧪 Plastics</button>
   </div>
 </nav>
@@ -340,13 +358,77 @@
   <div id="pr-plGroups"></div>
 </main>
 
+
+<!-- ================= IDENTIFY ================= -->
+<main class="pr-main" id="pr-identifyMain" hidden>
+  <section class="card">
+    <h2>Identify a pipe from a measurement</h2>
+    <details class="pr-nom" id="pr-nomNote"><summary>Nominal size vs actual size — why a 2" pipe isn’t 2" across</summary><div id="pr-nomBody"></div></details>
+    <div class="row2">
+      <div class="field">
+        <label for="pr-idVal">Measured size (mm)</label>
+        <input type="number" id="pr-idVal" inputmode="decimal" step="0.1" min="0" placeholder="e.g. 60">
+      </div>
+      <div class="field">
+        <label>Measured…</label>
+        <div class="seg" id="pr-idKind">
+          <button type="button" data-kind="od" class="on">Outside Ø</button>
+          <button type="button" data-kind="bore">Bore</button>
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="pr-idFilter">Material (optional)</label>
+      <select id="pr-idFilter"></select>
+    </div>
+    <div class="note">Type the measurement in mm. Bore = OD − 2 × wall, checked for every wall class. Follows the “Common in UK” switch above.</div>
+    <div id="pr-idOut"></div>
+  </section>
+  <section class="card">
+    <h2>BSP thread check</h2>
+    <div class="field">
+      <label for="pr-bspVal">Measured thread outside diameter (mm)</label>
+      <input type="number" id="pr-bspVal" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 59.6 for a 2&quot; BSP male thread">
+      <div class="hint">Measure across the crests of a male thread. BSP sizes: G (parallel, ISO 228-1) and R / Rp (taper, EN 10226-1).</div>
+    </div>
+    <div id="pr-bspOut"></div>
+    <details><summary>All BSP thread sizes</summary><div class="scroll" id="pr-bspTable"></div></details>
+  </section>
+</main>
+
+<!-- ================= HOSE ================= -->
+<main class="pr-main" id="pr-hoseMain" hidden>
+  <section class="card">
+    <h2>Hose reference <span class="pr-typ">typical, varies by maker</span></h2>
+    <div class="field">
+      <label for="pr-hoseCat">Hose category</label>
+      <select id="pr-hoseCat"></select>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="pr-hoseVal">Measured hose size (mm)</label>
+        <input type="number" id="pr-hoseVal" inputmode="decimal" step="0.1" min="0" placeholder="e.g. 25">
+      </div>
+      <div class="field">
+        <label>Measured…</label>
+        <div class="seg" id="pr-hoseKind">
+          <button type="button" data-kind="bore" class="on">Bore</button>
+          <button type="button" data-kind="od">Outside Ø</button>
+        </div>
+      </div>
+    </div>
+    <div id="pr-hoseSearch"></div>
+  </section>
+  <div id="pr-hoseTables"></div>
+</main>
+
 <footer>
   <p><b>For guidance only.</b> Dimensions are from the standards and maker datasheets listed in pipe-data.js (see Sources below);
     rows marked ⚠ could not be cross-checked or were derived. Suitability ratings are general guidance, not approvals —
     always check the manufacturer’s data, the WRAS / Regulation 31 listing for the exact product, and the asset record,
     and measure the OD before ordering a coupling or adaptor.</p>
   <details><summary>Sources</summary><ul class="pr-list" id="pr-sources"></ul></details>
-  <p><a href="../">← Flange ID</a> (sister app) · Pipe Reference v7</p>
+  <p><a href="../">← Flange ID</a> (sister app) · Pipe Reference v10</p>
 <p class="djk-credit"><a href="../tools/">Built by <b>DJK</b></a></p>
 </footer>
 
@@ -425,6 +507,16 @@ const PIPE_DATA = (() => {
       url: 'https://www.engineeringtoolbox.com/EN-1452-PVC-U-pipes-d_2142.html' },
     en1401: { title: 'UNI EN 1401-1 PVC-U sewer pipe table (Lareter)',
       url: 'https://lareter.it/pdf/tubi%20pvc%20fognatura/DisciplinareUNIEN1401.pdf' },
+    bspRoymech: { title: 'RoyMech — BSP pipe thread sizes to BS EN ISO 228-1 (G) and BS EN 10226-1 (R / Rp): TPI and major diameter',
+      url: 'https://www.roymech.co.uk/Useful_Tables/Flanges/Pipe_Threads.html' },
+    hoseGriflexHN: { title: 'Griflex HN clear braided PVC hose datasheet (polyester fibre braid, BS EN ISO 6224 / 5774)',
+      url: 'https://www.griflex.com/wp-content/uploads/2019/04/Griflex_Datasheet_HN.pdf' },
+    hoseCopelyPVK: { title: 'Copely PVK Glass clear PVC hose datasheet (polyester fibre braid, BS EN ISO 6224)',
+      url: 'https://copely.com/wp-content/uploads/2025-Copely-Datasheets_09-PVK-v1.pdf' },
+    hoseGriflexCU: { title: 'Griflex CU medium suction and delivery hose (PVC helix)',
+      url: 'https://www.griflex.com/product/cu/' },
+    hosePar6306: { title: 'PAR Group 6306 rubber water suction and delivery hose (EPDM, steel helix)',
+      url: 'https://www.par-group.co.uk/hose-and-ducting/rubber-hose/rubber-water-hose/6306-rubber-water-suction-and-delivery-hose/' },
     hepworth: { title: 'Hepworth (Wavin) clay pipe weights and dimensions, Mar 2020',
       url: 'https://mediahub.wavin.com/m/4ec71850569904d4/original/Hepworth-Clay-pipe-weights-and-dimensions.pdf' },
     vjMaxiFit: { title: 'Viking Johnson MaxiFit & MaxiFitXtra couplings datasheet (DN40–300)',
@@ -1668,7 +1760,150 @@ const PIPE_DATA = (() => {
     sources: ['galvprice', 'zvm', 'bafsa', 'kalkpl', 'wrasDir', 'en10255'],
   };
 
-  return { sources, services, materials, series, peDnEquiv, couplings, steppedTeekay, liningEN545, families, plastics, galvanised };
+  /* ------------------------------------------------------------------
+   * IDENTIFY / BSP / HOSE (v10)
+   * ------------------------------------------------------------------ */
+
+  /* Nominal vs actual size — facts already used elsewhere in this app. */
+  const nominalNote = {
+    lines: [
+      'DN is a label, not a measurement: the number after DN is not a measurable value (ISO 6708). DN50 steel pipe is not 50 mm across — it is 60.3 mm OD.',
+      'Steel tube and valves: the nominal size (DN, or inches such as 2") is roughly the bore of older, thick-walled tube. The OD is fixed for each size, and the bore changes with the wall. Example: DN50 / 2" EN 10255 is 60.3 mm OD, with a 53.1 mm bore (medium) or 51.3 mm (heavy).',
+      'BSP threads are named by the same nominal size as the pipe they fit: a 2" BSP thread is about 59.6 mm across the thread, not 2 inches.',
+      'Metric plastic is named by outside diameter: a 63 mm (d63) plastic pipe is 63 mm OD (ISO 161-1).',
+      'Imperial plastic is named by bore, like steel: 2" imperial PVC-U is 60.3 mm OD, the same OD as 2" steel.',
+      'So a valve marked 2" takes 2" steel, galvanised or imperial plastic (60.3 mm OD), but not 50 mm plastic (50 mm OD). Always measure the OD.',
+    ],
+    sources: ['iso6708', 'iso161', 'en10255', 'bspRoymech', 'durapipePvc'],
+  };
+
+  /* BSP pipe threads. major = basic major diameter (mm). iso228 = G parallel;
+   * en10226 = R taper / Rp parallel (pressure-tight). Basic diameters are the
+   * same in both tables on the source page. dn = the pipe DN the app already
+   * pairs with that inch size (null where the app has no such pairing). */
+  const bsp = {
+    note: 'Measure across the crests of a male thread with a calliper. On a taper (R) thread the diameter changes along the thread, so measure near the middle; worn or damaged threads read small.',
+    notNpt: 'BSP is not NPT: American NPT threads have a 60° form and different sizes, and are not interchangeable with BSP.',
+    rows: [
+      // size, tpi, major, dn, iso228, en10226
+      ['1/16"', 28, 7.723, null, true, true],
+      ['1/8"', 28, 9.728, null, true, true],
+      ['1/4"', 19, 13.157, null, true, true],
+      ['3/8"', 19, 16.662, 10, true, true],
+      ['1/2"', 14, 20.955, 15, true, true],
+      ['5/8"', 14, 22.911, null, true, false],
+      ['3/4"', 14, 26.411, 20, true, true],
+      ['7/8"', 14, 30.201, null, true, false],
+      ['1"', 11, 33.249, 25, true, true],
+      ['1 1/8"', 11, 37.897, null, true, false],
+      ['1 1/4"', 11, 41.910, 32, true, true],
+      ['1 1/2"', 11, 47.803, 40, true, true],
+      ['1 3/4"', 11, 53.746, null, true, false],
+      ['2"', 11, 59.614, 50, true, true],
+      ['2 1/4"', 11, 65.710, null, true, false],
+      ['2 1/2"', 11, 75.184, 65, true, true],
+      ['2 3/4"', 11, 81.534, null, true, false],
+      ['3"', 11, 87.884, 80, true, true],
+      ['3 1/2"', 11, 100.83, null, true, false],
+      ['4"', 11, 113.030, 100, true, true],
+      ['4 1/2"', 11, 125.730, null, true, false],
+      ['5"', 11, 138.430, 125, true, true],
+      ['5 1/2"', 11, 151.130, null, true, false],
+      ['6"', 11, 163.830, 150, true, true],
+    ].map(([size, tpi, major, dn, iso228, en10226]) => ({ size, tpi, major, dn, iso228, en10226 })),
+    flags: { '3 1/2"': 'Shown as printed on the source page: 100,83 mm. Other references usually give 100.330 mm, so this may be a misprint.' },
+    sources: ['bspRoymech'],
+  };
+
+  /* Hose — typical maker figures, not standards: sizes vary by maker.
+   * row: [ref, inch (as printed, or null), bore mm, OD mm, working bar, burst bar, min bend radius mm] */
+  const hose = {
+    label: 'Typical, varies by maker',
+    categories: [
+      { id: 'braided', name: 'Nylon / polyester braided PVC hose',
+        note: 'Clear reinforced PVC hose. Both makers below use a polyester fibre braid; nylon-braided hose is sold too, with maker-specific sizes.',
+        products: [
+          { id: 'HN', maker: 'Griflex', name: 'HN clear braided PVC hose (polyester fibres)', source: 'hoseGriflexHN',
+            rows: [
+              ['HN10', '3/16"', 5.0, 10.0, 25, null, 33],
+              ['HN30', '1/4"', 6.3, 11.4, 22, null, 41],
+              ['HN40', '5/16"', 8.0, 13.2, 21, null, 52],
+              ['HN45', '3/8"', 10.0, 16.0, 20, null, 65],
+              ['HN50', '1/2"', 12.5, 18.2, 16, null, 81],
+              ['HN70', '5/8"', 16.0, 23.0, 15, null, 104],
+              ['HN80', '3/4"', 19.0, 25.6, 15, null, 124],
+              ['HN85', '7/8"', 22.0, 29.0, 14, null, 143],
+              ['HN90', '1"', 25.0, 32.6, 13, null, 163],
+              ['HN100', '1 1/4"', 32.0, 41.6, 8, null, 208],
+              ['HN110', '1 1/2"', 38.0, 48.0, 8, null, 247],
+              ['HN160', '2"', 50.0, 61.6, 7, null, 325],
+            ] },
+          { id: 'PVK', maker: 'Copely', name: 'PVK Glass clear PVC hose (polyester fibre braid)', source: 'hoseCopelyPVK',
+            rows: [
+              ['PVK06', null, 6.3, 10.5, 10, 30, 30],
+              ['PVK08', null, 8, 12, 10, 30, 40],
+              ['PVK10', null, 10, 14, 10, 30, 50],
+              ['PVK12', null, 12.5, 17.5, 10, 30, 60],
+              ['PVK16', null, 16, 20, 10, 30, 80],
+              ['PVK19', null, 19, 24, 10, 30, 95],
+              ['PVK25', null, 25, 31, 10, 30, 125],
+              ['PVK32', null, 32, 40, 8, 24, 175],
+              ['PVK38', null, 38, 46, 8, 24, 250],
+              ['PVK50', null, 50, 60, 6, 18, 400],
+            ] },
+        ] },
+      { id: 'suction', name: 'Suction & delivery hose (PVC helix and rubber)',
+        note: 'Helix-reinforced hose for suction and delivery on pumps and tankers.',
+        products: [
+          { id: 'CU', maker: 'Griflex', name: 'CU medium suction & delivery hose (PVC helix)', source: 'hoseGriflexCU',
+            rows: [
+              ['CU10', '1"', 25.4, 33.8, 9.3, null, 113],
+              ['CUM28', null, 28.0, 36.6, 8.4, null, 120],
+              ['CUM30', null, 30.0, 38.6, 8.2, null, 130],
+              ['CU12', '1 1/4"', 32.0, 40.8, 8, null, 144],
+              ['CUM35', null, 35.0, 43.8, 8, null, 160],
+              ['CU15', '1 1/2"', 38.0, 47.0, 8, null, 171],
+              ['CUM40', null, 40.0, 49.0, 7.3, null, 200],
+              ['CUM45', null, 45.0, 54.2, 7.3, null, 215],
+              ['CU20', '2"', 51.6, 61.0, 7.3, null, 230],
+              ['CUM60', null, 60.0, 70.0, 6.7, null, 260],
+              ['CU25', '2 1/2"', 63.5, 73.4, 6.7, null, 284],
+              ['CU30', '3"', 76.0, 87.6, 6, null, 342],
+              ['CUM80', null, 80.0, 92.0, 5, null, 360],
+              ['CU35', '3 1/2"', 90.0, 102.4, 5, null, 401],
+              ['CU40', '4"', 102.0, 115.6, 4.7, null, 459],
+              ['CU50', '5"', 127.0, 141.4, 4, null, 572],
+              ['CUM140', '5 1/2"', 140.0, 155.2, 3.3, null, 646],
+              ['CU60', '6"', 152.0, 169.4, 3.3, null, 684],
+              ['CU80', '8"', 204.0, 229.4, 2.7, null, 914],
+              ['CU100', '10"', 254.0, 280.0, 2, null, 1143],
+            ] },
+          { id: '6306', maker: 'PAR Group', name: '6306 rubber water suction & delivery hose (EPDM, steel helix)', source: 'hosePar6306',
+            rows: [
+              [null, null, 25, 35, 10, 30, 125],
+              [null, null, 30, 40, 10, 30, 150],
+              [null, null, 32, 42, 10, 30, 160],
+              [null, null, 35, 45, 10, 30, 175],
+              [null, null, 38, 48, 10, 30, 190],
+              [null, null, 40, 50, 10, 30, 200],
+              [null, null, 45, 55, 10, 30, 225],
+              [null, null, 51, 61, 10, 30, 250],
+              [null, null, 60, 71, 10, 30, 300],
+              [null, null, 63, 74, 10, 30, 315],
+              [null, null, 76, 88, 10, 30, 380],
+              [null, null, 80, 92, 10, 30, 400],
+              [null, null, 90, 103, 10, 30, 450],
+              [null, null, 102, 118, 10, 30, 500],
+              [null, null, 114, 131, 10, 30, 570],
+              [null, null, 127, 144, 10, 30, 625],
+              [null, null, 152, 170, 10, 30, 750],
+            ] },
+        ] },
+    ],
+  };
+
+  return { sources, services, materials, series, peDnEquiv, couplings, steppedTeekay, liningEN545, families, plastics, galvanised,
+    nominalNote, bsp, hose };
 })();
 
 if (typeof module !== 'undefined') module.exports = { PIPE_DATA };
@@ -2075,11 +2310,155 @@ const PipeLogic = (() => {
     return Object.fromEntries(Object.entries(byMat).map(([k, v]) => [k, { rows: v.rows, dns: v.dns.size, flags: v.flags }]));
   }
 
+  /* ---------- Identify, BSP thread check, hose search (v10) ---------- */
+
+  // DN -> inch nominal, taken only from rows in this app that carry both (e.g. ASME, BS 3505, imperial CI).
+  const DN_INCH = (() => {
+    const m = {};
+    for (const r of ROWS) if (r.nps && r.dn != null && r.dnBasis === 'nominal' && !m[r.dn]) m[r.dn] = r.nps;
+    return m;
+  })();
+
+  /** Dual nominal size for a pipe row: { dn, inch, text } e.g. "DN50 = 2\"". */
+  function dualNominal(r) {
+    const inch = r.nps || (r.dn != null && r.dnBasis === 'nominal' ? DN_INCH[r.dn] || null : null);
+    if (isOdPlastic(r)) {
+      const nm = sizeName(r).primary;
+      return { dn: null, inch: null, text: nm + (r.dn != null ? ` (≈ DN${r.dn}${DN_INCH[r.dn] ? ' = ' + DN_INCH[r.dn] : ''} steel)` : '') };
+    }
+    if (r.family === 'plastic' && r.nps) return { dn: r.dn, inch: r.nps, text: `${r.dn != null ? 'DN' + r.dn + ' = ' : ''}${r.nps}` };
+    if (r.dn == null) return { dn: null, inch, text: inch || `${odTxt(r.od)} mm OD` };
+    return { dn: r.dn, inch, text: `DN${r.dn}${inch ? ' = ' + inch : ''}` };
+  }
+
+  /** Identify filter choices: All, Galvanised steel, then each material. */
+  function identifyFilters() {
+    return [{ id: 'all', name: 'All materials' }, { id: 'galv', name: 'Galvanised steel (EN 10255)' }]
+      .concat(D.materials.map((m) => ({ id: m.id, name: m.name })));
+  }
+  function inIdentifyFilter(r, f) {
+    if (!f || f === 'all') return true;
+    if (f === 'galv') return !!r.galv;
+    return r.material === f;
+  }
+
+  const matName = (r) => (r.galv ? 'Steel tube, black or galvanised' : MAT[r.material].name);
+  const stdText = (r) => `${r.standard}${r.cls ? ' ' + r.cls : ''}`;
+
+  /**
+   * Identify a pipe from one measurement (mm).
+   * opts = { kind: 'od' | 'bore', filter: 'all' | 'galv' | materialId, ukOnly, limit }
+   * Returns { value, kind, matches[], hint } — matches ranked by |difference|, grouped where
+   * rows share material, standard, nominal size and OD (wall classes of the same pipe).
+   */
+  function identify(value, opts = {}) {
+    const v = +value, kind = opts.kind === 'bore' ? 'bore' : 'od';
+    if (!(v > 0)) return { value: v, kind, matches: [], hint: null };
+    const src = ROWS.filter((r) => inIdentifyFilter(r, opts.filter) && (!opts.ukOnly || r.ukCommon)
+      && (kind === 'od' || r.id != null));
+    const groups = new Map();
+    for (const r of src) {
+      const k = [r.material, r.standard, r.dn, r.nps, r.nom, r.od, r.galv].join('|');
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(r);
+    }
+    const out = [];
+    for (const rows of groups.values()) {
+      const r0 = rows[0];
+      let diff, matchedBore = null;
+      if (kind === 'od') diff = r0.od - v;
+      else {
+        const withBore = rows.filter((r) => r.id != null);
+        if (!withBore.length) continue;
+        const best = withBore.reduce((a, b) => (Math.abs(b.id - v) < Math.abs(a.id - v) ? b : a));
+        diff = best.id - v; matchedBore = best;
+      }
+      out.push({
+        rows: rows.slice().sort((a, b) => (a.wall ?? 0) - (b.wall ?? 0)), row: matchedBore || r0,
+        nominal: dualNominal(r0), material: matName(r0), materialId: r0.material, galv: r0.galv,
+        standard: r0.standard, od: r0.od, diff: round(diff, 2), absDiff: Math.abs(diff),
+        ukCommon: rows.some((r) => r.ukCommon), flag: rows.some((r) => r.flag),
+      });
+    }
+    out.sort((a, b) => a.absDiff - b.absDiff || (b.ukCommon - a.ukCommon) || a.od - b.od);
+    const matches = out.slice(0, opts.limit || 8);
+
+    // Hint when the top matches are close: say which extra measurement separates them.
+    let hint = null;
+    if (matches.length > 1) {
+      const top = matches[0];
+      const band = Math.max(1.5, v * 0.03);
+      const close = matches.filter((m) => m.absDiff <= top.absDiff + band);
+      if (close.length > 1) {
+        const sameOd = close.every((m) => Math.abs(m.od - top.od) < 0.15);
+        const mats = new Set(close.map((m) => m.materialId));
+        const parts = [];
+        if (kind === 'od') {
+          if (sameOd) parts.push('these share the same OD, so measure the wall thickness (or the bore) to tell the wall classes apart');
+          else parts.push('measure the bore or wall thickness as well: pipes with similar ODs can have different walls');
+        } else {
+          if (!sameOd) parts.push('measure the outside diameter as well — it separates pipes with similar bores');
+          else parts.push('measure the wall thickness to tell the classes apart');
+        }
+        if (mats.size > 1) parts.push('check the material (metal, plastic, colour, magnet or markings)');
+        const names = close.slice(0, 4).map((m) => `${m.nominal.text} ${m.standard}`).join('; ');
+        hint = `Close matches: ${names}. To separate them, ${parts.join('; ')}.`;
+      }
+    }
+    if (matches.length && matches[0].absDiff > Math.max(3, v * 0.06)) {
+      hint = `No pipe in this app is within ${n2(Math.max(3, v * 0.06))} mm of ${n2(v)} mm. Check the measurement (OD or bore?) and the units.` + (hint ? ' ' + hint : '');
+    }
+    return { value: v, kind, matches, hint };
+  }
+  const n2 = (x) => String(round(x, 2));
+
+  /** BSP thread check: measured male thread OD (mm) → nearest BSP sizes. */
+  function bspCheck(value, limit = 3) {
+    const v = +value;
+    if (!(v > 0)) return { value: v, matches: [], hint: null };
+    const all = D.bsp.rows.map((t) => ({
+      ...t, diff: round(t.major - v, 2), absDiff: Math.abs(t.major - v),
+      pipe: t.dn != null ? `DN${t.dn} = ${t.size}` : `${t.size} (no DN pairing in this app)`,
+      flag: D.bsp.flags[t.size] || null,
+    })).sort((a, b) => a.absDiff - b.absDiff);
+    const matches = all.slice(0, limit);
+    let hint = null;
+    const b = matches[0];
+    if (b.absDiff > 1.0) hint = `Nearest BSP size is ${b.size} at ${b.major} mm, ${n2(b.absDiff)} mm away. It may not be BSP (NPT?), or the thread may be worn. Count the threads per inch to check.`;
+    else if (matches[1] && matches[1].absDiff - b.absDiff < 0.6) hint = b.tpi !== matches[1].tpi
+      ? `${b.size} and ${matches[1].size} are both close — count the threads per inch (${b.tpi} vs ${matches[1].tpi} TPI) to separate them.`
+      : `${b.size} and ${matches[1].size} are both close and both have ${b.tpi} TPI — re-measure the thread OD carefully (a worn thread reads small).`;
+    return { value: v, matches, hint };
+  }
+
+  /** Flat list of hose rows for a category ('all' or category id). */
+  function hoseRows(category = 'all') {
+    const out = [];
+    for (const c of D.hose.categories) {
+      if (category !== 'all' && c.id !== category) continue;
+      for (const p of c.products) for (const [ref, inch, bore, od, wp, bp, bend] of p.rows) {
+        out.push({ category: c.id, categoryName: c.name, product: p.id, maker: p.maker, productName: p.name, source: p.source,
+          ref, inch, bore, od, wp, bp, bend });
+      }
+    }
+    return out;
+  }
+
+  /** Hose search: measured bore or OD (mm) → closest hose sizes in the category. */
+  function hoseSearch(value, opts = {}) {
+    const v = +value, kind = opts.kind === 'od' ? 'od' : 'bore';
+    if (!(v > 0)) return [];
+    return hoseRows(opts.category || 'all').map((h) => {
+      const d = (kind === 'od' ? h.od : h.bore) - v;
+      return { ...h, diff: round(d, 2), absDiff: Math.abs(d) };
+    }).sort((a, b) => a.absDiff - b.absDiff || a.bore - b.bore).slice(0, opts.limit || 6);
+  }
+
   return { data: D, MAT, SERIES, ROWS, similarDN, liningFor, dnList, rowsForDN, suit, filterRows,
     matchCouplings, twoPipe, coverage, round, UK_COMMON_DEFAULT, ukCommonGet, ukCommonSet, hiddenNonUk,
     FAMILY_DEFAULT, inFamily, materialsInFamily, couplingInFamily, familyGet, familySet, hiddenByFamily, plasticGroups,
     ISO161_DN, parseSizeQuery, isOdPlastic, sizeName, sizeKeyForRow, plasticSizeList, rowsForPlasticSize,
-    odTxt };
+    odTxt, DN_INCH, dualNominal, identifyFilters, identify, bspCheck, hoseRows, hoseSearch };
 })();
 
 if (typeof module !== 'undefined') module.exports = { PipeLogic };
@@ -2294,10 +2673,13 @@ const PipeUI = (() => {
     document.querySelectorAll('#pr-modeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === t));
     $('sizeMain').hidden = t !== 'size'; $('coupleMain').hidden = t !== 'couple'; $('browseMain').hidden = t !== 'browse';
     $('plasticsMain').hidden = t !== 'plastics';
+    $('identifyMain').hidden = t !== 'identify'; $('hoseMain').hidden = t !== 'hose';
     if (t === 'plastics') renderPlastics();
     if (t === 'size') renderSize();
     if (t === 'couple') renderCouple();
     if (t === 'browse') renderBrowse();
+    if (t === 'identify') { renderIdentify(); renderBsp(); }
+    if (t === 'hose') renderHose();
   }
 
   /* ---------- BY SIZE ---------- */
@@ -2687,6 +3069,100 @@ const PipeUI = (() => {
       }).join('') + '</tr>').join('') + '</tbody>';
   }
 
+  /* ---------- IDENTIFY, BSP, HOSE (v10) ---------- */
+  const idState = { kind: store.get('idKind', 'od'), hoseKind: store.get('hoseKind', 'bore') };
+  const signed = (d) => (d > 0 ? '+' : d < 0 ? '−' : '±') + String(Math.abs(L.round(d, 2)));
+  const wallTxt = (r) => (r.wall == null ? '—' : n(r.wall));
+  const srcLinks = (ids) => src(ids);
+
+  function nominalBody() {
+    const N = D.nominalNote;
+    $('nomBody').innerHTML = `<ul class="pr-list">${N.lines.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><div class="note">Sources: ${srcLinks(N.sources)}</div>`;
+  }
+
+  function idMatchHTML(m, i, kind) {
+    const rows = m.rows;
+    const classes = rows.map((r) => {
+      const nm = r.cls || r.label || '';
+      const mark = kind === 'bore' && r === m.row && rows.length > 1 ? ' ◀' : '';
+      return `<span>${esc(nm)}: wall ${wallTxt(r)}${r.wall != null ? ', bore ' + n(r.id) : ' (wall to order)'}${r.flag ? ' ⚠' : ''}${mark}</span>`;
+    }).join('');
+    const legacy = m.standard === 'EN 10255' ? ' <span class="pill">old BS 1387</span>' : '';
+    return `<div class="pr-idm${i === 0 ? ' top' : ''}">
+      <div class="t"><span>${i + 1}. ${esc(m.nominal.text)}</span><span class="d">${signed(m.diff)} mm</span></div>
+      <div class="s">${esc(m.material)} · ${esc(m.standard)}${legacy}${m.ukCommon ? '' : ' <span class="pill nonuk">not common UK</span>'}</div>
+      <div class="w"><span>OD ${n(m.od)} mm</span></div>
+      <div class="w">${classes}</div>
+    </div>`;
+  }
+
+  function renderIdentify() {
+    const raw = $('idVal').value;
+    const v = parseFloat(String(raw).replace(',', '.'));
+    document.querySelectorAll('#pr-idKind button').forEach((b) => b.classList.toggle('on', b.dataset.kind === idState.kind));
+    if (!(v > 0)) { $('idOut').innerHTML = '<div class="empty">Enter a measurement in mm to see the closest pipe sizes.</div>'; return; }
+    const res = L.identify(v, { kind: idState.kind, filter: $('idFilter').value, ukOnly: st.ukOnly });
+    let h = `<h3>Closest matches for ${n(v)} mm ${idState.kind === 'bore' ? 'bore' : 'OD'}</h3>`;
+    if (!res.matches.length) h += '<div class="empty">No pipe in this app matches that filter' + (idState.kind === 'bore' ? ' with a listed bore' : '') + '.</div>';
+    h += res.matches.map((m, i) => idMatchHTML(m, i, idState.kind)).join('');
+    if (res.hint) h += `<div class="twin">${esc(res.hint)}</div>`;
+    if (res.matches.length) h += '<div class="note">Difference = table value − your measurement. Walls and bores are nominal (OD − 2 × wall); galvanised tube is sized before galvanising, and linings make the real bore smaller. ◀ marks the wall class whose bore is closest.</div>';
+    $('idOut').innerHTML = h;
+  }
+
+  function bspRowHTML(t, i) {
+    const std = [t.iso228 ? 'G' : '', t.en10226 ? 'R/Rp' : ''].filter(Boolean).join(', ');
+    return `<div class="pr-idm${i === 0 ? ' top' : ''}">
+      <div class="t"><span>${i + 1}. ${esc(t.size)} BSP${t.flag ? ' ⚠' : ''}</span><span class="d">${signed(t.diff)} mm</span></div>
+      <div class="w"><span>${t.tpi} TPI</span> <span>major Ø ${t.major} mm${t.flag ? ' ⚠' : ''}</span> <span>${esc(std)}</span></div>
+      <div class="s">Matching pipe nominal size: ${esc(t.pipe)}</div>
+      ${t.flag ? `<div class="flag">⚠ ${esc(t.flag)}</div>` : ''}
+    </div>`;
+  }
+  function renderBsp() {
+    const v = parseFloat(String($('bspVal').value).replace(',', '.'));
+    if (!(v > 0)) { $('bspOut').innerHTML = '<div class="note">Enter a measured thread OD in mm.</div>'; return; }
+    const res = L.bspCheck(v);
+    let h = res.matches.map(bspRowHTML).join('');
+    if (res.hint) h += `<div class="twin">${esc(res.hint)}</div>`;
+    h += `<div class="note">${esc(D.bsp.note)} ${esc(D.bsp.notNpt)} Source: ${srcLinks(D.bsp.sources)}</div>`;
+    $('bspOut').innerHTML = h;
+  }
+  function bspTable() {
+    $('bspTable').innerHTML = `<table class="data"><thead><tr><th class="l">BSP</th><th>TPI</th><th>Major Ø<br>mm</th><th class="l">Pipe size</th><th class="l">Threads</th></tr></thead><tbody>${D.bsp.rows.map((t) => `<tr><td class="l">${esc(t.size)}${D.bsp.flags[t.size] ? ' ⚠' : ''}</td><td>${t.tpi}</td><td>${t.major}</td><td class="l">${t.dn != null ? 'DN' + t.dn : '—'}</td><td class="l">${[t.iso228 ? 'G' : '', t.en10226 ? 'R/Rp' : ''].filter(Boolean).join(', ')}</td></tr>`).join('')}</tbody></table>
+      <div class="note">${Object.entries(D.bsp.flags).map(([k, f]) => `⚠ ${esc(k)}: ${esc(f)}`).join(' ')} Source: ${srcLinks(D.bsp.sources)}</div>`;
+  }
+
+  function hoseCell(x, unit) { return x == null ? '—' : String(x) + (unit || ''); }
+  function hoseTableHTML(cat) {
+    let h = `<section class="card"><h2>${esc(cat.name)} <span class="pr-typ">typical, varies by maker</span></h2><div class="note">${esc(cat.note)}</div>`;
+    h += '<div class="scroll"><table class="data pr-hose"><thead><tr><th class="l">Size</th><th>Bore<br>mm</th><th>OD<br>mm</th><th>WP<br>bar</th><th>Burst<br>bar</th><th>Min bend<br>mm</th></tr></thead><tbody>';
+    for (const p of cat.products) {
+      h += `<tr class="grp"><td colspan="6">${esc(p.maker)} — ${esc(p.name)}</td></tr>`;
+      for (const r of L.hoseRows(cat.id).filter((x) => x.product === p.id)) {
+        const size = r.inch ? `${r.inch} (${r.bore} mm)` : `${r.bore} mm`;
+        h += `<tr><td class="l">${esc(size)}${r.ref ? `<small>${esc(r.ref)}</small>` : ''}</td><td>${hoseCell(r.bore)}</td><td>${hoseCell(r.od)}</td><td>${hoseCell(r.wp)}</td><td>${hoseCell(r.bp)}</td><td>${hoseCell(r.bend)}</td></tr>`;
+      }
+    }
+    h += '</tbody></table></div>';
+    const noBurst = cat.products.filter((p) => p.rows.every((r) => r[5] == null)).map((p) => p.maker);
+    const noInch = cat.products.filter((p) => p.rows.every((r) => r[1] == null)).map((p) => p.maker);
+    h += `<div class="note">WP = maximum working pressure. ${noBurst.length ? `Burst pressure not published by ${esc(noBurst.join(', '))} (—). ` : ''}${noInch.length ? `${esc(noInch.join(', '))} gives sizes in mm only, so no inch size is shown. ` : ''}Sources: ${srcLinks(cat.products.map((p) => p.source))}</div></section>`;
+    return h;
+  }
+  function renderHose() {
+    const cat = $('hoseCat').value || 'all';
+    document.querySelectorAll('#pr-hoseKind button').forEach((b) => b.classList.toggle('on', b.dataset.kind === idState.hoseKind));
+    $('hoseTables').innerHTML = D.hose.categories.filter((c) => cat === 'all' || c.id === cat).map(hoseTableHTML).join('');
+    const v = parseFloat(String($('hoseVal').value).replace(',', '.'));
+    if (!(v > 0)) { $('hoseSearch').innerHTML = '<div class="note">Enter a measured bore or OD in mm to find the closest hose sizes.</div>'; return; }
+    const hits = L.hoseSearch(v, { kind: idState.hoseKind, category: cat });
+    $('hoseSearch').innerHTML = `<h3>Closest hose sizes for ${n(v)} mm ${idState.hoseKind === 'od' ? 'OD' : 'bore'}</h3>` + hits.map((h, i) => `<div class="pr-idm${i === 0 ? ' top' : ''}">
+      <div class="t"><span>${esc(h.inch ? h.inch + ' (' + h.bore + ' mm)' : h.bore + ' mm')} · ${esc(h.maker)}</span><span class="d">${signed(h.diff)} mm</span></div>
+      <div class="s">${esc(h.productName)}</div>
+      <div class="w"><span>bore ${h.bore}</span> <span>OD ${h.od}</span> <span>WP ${hoseCell(h.wp)} bar</span> <span>bend ${hoseCell(h.bend)}</span></div></div>`).join('');
+  }
+
   /* ---------- wiring ---------- */
   function init() {
     fillDnSelect();
@@ -2739,7 +3215,7 @@ const PipeUI = (() => {
       fillDnSelect();
       const fillPick = (w) => { $(w + 'Pick').innerHTML = sizeOptions($(w + 'Mat').value); };
       fillPick('a'); fillPick('b');
-      renderSize(); renderCouple(); renderBrowse(); if (st.tab === 'plastics') renderPlastics();
+      renderSize(); renderCouple(); renderBrowse(); if (st.tab === 'plastics') renderPlastics(); if (st.tab === 'identify') renderIdentify();
     });
     document.querySelectorAll('#pr-famSeg button').forEach((b) => b.addEventListener('click', () => applyFamily(b.dataset.fam, 'all')));
     $('dnOdNote').addEventListener('click', (e) => {
@@ -2793,6 +3269,25 @@ const PipeUI = (() => {
     ['q', 'fMat', 'fSvc'].forEach((id) => $(id).addEventListener('input', renderBrowse));
     document.querySelectorAll('#pr-fLevel button').forEach((b) => b.addEventListener('click', () => {
       level = b.dataset.level; document.querySelectorAll('#pr-fLevel button').forEach((x) => x.classList.toggle('on', x === b)); renderBrowse(); }));
+
+    $('idFilter').innerHTML = L.identifyFilters().map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('');
+    $('idFilter').value = store.get('idFilter', 'all'); if (!$('idFilter').value) $('idFilter').value = 'all';
+    $('idVal').value = store.get('idVal', ''); $('bspVal').value = store.get('bspVal', '');
+    $('hoseCat').innerHTML = '<option value="all">All hose categories</option>' + D.hose.categories.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+    $('hoseCat').value = store.get('hoseCat', 'all'); if (!$('hoseCat').value) $('hoseCat').value = 'all';
+    $('hoseVal').value = store.get('hoseVal', '');
+    nominalBody(); bspTable();
+    $('idVal').addEventListener('input', () => { store.set('idVal', $('idVal').value); renderIdentify(); });
+    $('idFilter').addEventListener('change', () => { store.set('idFilter', $('idFilter').value); renderIdentify(); });
+    document.querySelectorAll('#pr-idKind button').forEach((b) => b.addEventListener('click', () => { idState.kind = b.dataset.kind; store.set('idKind', idState.kind); renderIdentify(); }));
+    $('bspVal').addEventListener('input', () => { store.set('bspVal', $('bspVal').value); renderBsp(); });
+    $('hoseCat').addEventListener('change', () => { store.set('hoseCat', $('hoseCat').value); renderHose(); });
+    $('hoseVal').addEventListener('input', () => { store.set('hoseVal', $('hoseVal').value); renderHose(); });
+    document.querySelectorAll('#pr-hoseKind button').forEach((b) => b.addEventListener('click', () => { idState.hoseKind = b.dataset.kind; store.set('hoseKind', idState.hoseKind); renderHose(); }));
+    // Links such as index.html#identify&od=60 open that tab with the value filled in (used for checks).
+    const hp = new URLSearchParams(location.hash.slice(1));
+    if (hp.has('identify')) { st.tab = 'identify'; if (hp.get('od')) { $('idVal').value = hp.get('od'); idState.kind = 'od'; } if (hp.get('bore')) { $('idVal').value = hp.get('bore'); idState.kind = 'bore'; } if (hp.get('bsp')) $('bspVal').value = hp.get('bsp'); if (hp.get('f')) $('idFilter').value = hp.get('f'); }
+    if (hp.has('hose')) { st.tab = 'hose'; if (hp.get('cat')) $('hoseCat').value = hp.get('cat'); }
 
     renderSize(); renderCouple(); renderCatalogue(); renderSuitGrid(); setTab(st.tab);
     renderFamBar();
