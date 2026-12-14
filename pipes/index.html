@@ -156,6 +156,17 @@
   .pr-app table.data.pr-hose th, .pr-app table.data.pr-hose td { padding: 3px 3px; white-space: normal; }
   .pr-app table.data.pr-hose td.l { overflow-wrap: anywhere; }
   .pr-app table.data.pr-hose tr.grp td { font-size: .78rem; }
+  /* Metal DN + imperial inch pickers and size search (v11) */
+  .pr-app .pr-metpicks { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 10px; align-items: end; }
+  .pr-app .pr-metpicks .field { margin-bottom: 0; min-width: 0; display: flex; flex-direction: column; }
+  .pr-app .pr-metpicks .field label { margin-bottom: 4px; }
+  .pr-app .pr-metpicks .stepper { margin-top: auto; }
+  .pr-app .pr-metpicks .stepper select, .pr-app .pr-metpicks input { min-width: 0; }
+  .pr-app .pr-metpicks input { border: 1px solid #b9c3cf; border-radius: 7px; }
+  .pr-app .pr-metpicks .stepper { grid-template-columns: 40px minmax(0, 1fr) 40px; }
+  .pr-app .pr-metmsg { margin: 4px 0 0; font-size: .82rem; color: var(--muted); overflow-wrap: anywhere; }
+  .pr-app .pr-metmsg.bad { color: var(--bad, #b3261e); }
+  @media (min-width: 760px) { .pr-app .pr-metpicks { grid-template-columns: 1.1fr 1.1fr .9fr; } }
   .pr-app .pr-typ { display: inline-block; font-size: .74rem; font-weight: 600; background: #fff3d6; color: #8a5d00; border-radius: 10px; padding: 1px 8px; }
 </style>
 </head>
@@ -201,12 +212,28 @@
 <main class="pr-main pr-split" id="pr-sizeMain">
   <section class="card">
     <h2 id="pr-sizeHead">Pick a nominal size</h2>
-    <div class="field" id="pr-dnField">
-      <div class="stepper">
-        <button type="button" id="pr-dnPrev" aria-label="Smaller size">‹</button>
-        <select id="pr-dn" aria-label="Nominal size DN"></select>
-        <button type="button" id="pr-dnNext" aria-label="Larger size">›</button>
+    <div class="pr-metpicks" id="pr-metPicks">
+      <div class="field" id="pr-dnField">
+        <label for="pr-dn" id="pr-dnLabel">Metric (DN)</label>
+        <div class="stepper">
+          <button type="button" id="pr-dnPrev" aria-label="Smaller size">‹</button>
+          <select id="pr-dn" aria-label="Nominal size DN"></select>
+          <button type="button" id="pr-dnNext" aria-label="Larger size">›</button>
+        </div>
       </div>
+      <div class="field" id="pr-dnInchWrap">
+        <label for="pr-dnInch">Imperial (nominal inch)</label>
+        <div class="stepper">
+          <button type="button" id="pr-inchPrev" aria-label="Smaller imperial size">‹</button>
+          <select id="pr-dnInch" aria-label="Imperial metal size by nominal inch"></select>
+          <button type="button" id="pr-inchNext" aria-label="Larger imperial size">›</button>
+        </div>
+      </div>
+      <div class="field" id="pr-metFindWrap">
+        <label for="pr-metFind">Find a size</label>
+        <input id="pr-metFind" type="text" inputmode="text" autocomplete="off" enterkeyhint="search" placeholder='e.g. 2", 1½ or DN50' aria-describedby="pr-metFindMsg">
+      </div>
+      <p class="pr-metmsg" id="pr-metFindMsg" role="status" aria-live="polite" style="grid-column:1/-1"></p>
     </div>
     <div class="pr-sizepicks" id="pr-plSizeWrap" hidden>
       <div class="field">
@@ -428,7 +455,7 @@
     always check the manufacturer’s data, the WRAS / Regulation 31 listing for the exact product, and the asset record,
     and measure the OD before ordering a coupling or adaptor.</p>
   <details><summary>Sources</summary><ul class="pr-list" id="pr-sources"></ul></details>
-  <p><a href="../">← Flange ID</a> (sister app) · Pipe Reference v10</p>
+  <p><a href="../">← Flange ID</a> (sister app) · Pipe Reference v11</p>
 <p class="djk-credit"><a href="../tools/">Built by <b>DJK</b></a></p>
 </footer>
 
@@ -540,6 +567,7 @@ const PipeUI = (() => {
   function fillDnSelect() {
     const plastic = st.family === 'plastic';
     $('dnField').hidden = plastic;
+    $('metPicks').hidden = plastic;
     $('plSizeWrap').hidden = !plastic;
     $('mixNote').hidden = !plastic;
     if (plastic) {
@@ -552,7 +580,58 @@ const PipeUI = (() => {
     if (st.dn && !list.includes(st.dn) && L.dnList().includes(st.dn)) {
       list.push(st.dn); list.sort((a, b) => a - b);
     }
-    $('dn').innerHTML = list.map((d) => `<option value="${d}">DN ${d}</option>`).join('');
+    $('dn').innerHTML = list.map((d) => `<option value="${d}">DN${d}${L.metalInch(d) ? ' · ' + L.metalInch(d) : ' · no inch size'}</option>`).join('');
+    fillMetalInch();
+  }
+
+  /* ---------- metal imperial inch picker + size search (v11) ---------- */
+  // Inch sizes from the DNs currently listed (plus the selected DN if it was kept).
+  function metalInchOptions() {
+    const dns = [...$('dn').options].map((o) => +o.value);
+    const seen = new Map();
+    for (const dn of dns) { const inch = L.metalInch(dn); if (inch && !seen.has(dn)) seen.set(dn, { dn, inch }); }
+    return [...seen.values()].sort((a, b) => a.dn - b.dn);
+  }
+  function fillMetalInch() {
+    const opts = metalInchOptions();
+    const cur = L.metalInch(st.dn);
+    let html = opts.map((o) => `<option value="${o.dn}">${esc(o.inch)} · DN${o.dn}</option>`).join('');
+    if (!cur) html = `<option value="">DN${st.dn} · no inch size</option>` + html;
+    $('dnInch').innerHTML = html;
+    $('dnInch').value = cur ? String(st.dn) : '';
+    const i = opts.findIndex((o) => o.dn === st.dn);
+    $('inchPrev').disabled = i >= 0 ? i <= 0 : !opts.some((o) => o.dn < st.dn);
+    $('inchNext').disabled = i >= 0 ? i >= opts.length - 1 : !opts.some((o) => o.dn > st.dn);
+  }
+  function stepInch(dir) {
+    const opts = metalInchOptions();
+    if (!opts.length) return;
+    const i = opts.findIndex((o) => o.dn === st.dn);
+    let j;
+    if (i >= 0) j = i + dir;
+    else if (dir > 0) j = opts.findIndex((o) => o.dn > st.dn);
+    else { j = -1; opts.forEach((o, k) => { if (o.dn < st.dn) j = k; }); }
+    if (j < 0 || j >= opts.length) return;
+    st.dn = opts[j].dn; st.sel = null; clearFindMsg(); renderSize();
+  }
+  function clearFindMsg() { const m = $('metFindMsg'); m.textContent = ''; m.hidden = true; m.classList.remove('bad'); }
+  function runMetalFind() {
+    const q = $('metFind').value;
+    const m = $('metFindMsg');
+    if (!q.trim()) { clearFindMsg(); return; }
+    const res = L.parseMetalSize(q);
+    const list = [...$('dn').options].map((o) => +o.value);
+    m.hidden = false;
+    if (res.dn == null || (!list.includes(res.dn) && !L.dnList().includes(res.dn))) {
+      m.classList.add('bad');
+      m.textContent = res.error && res.error !== 'empty' ? res.error.replace(/\.$/, '') + ' (' + famLabel() + ').' : 'No size matching “' + q.trim() + '” (' + famLabel() + ').';
+      return;
+    }
+    m.classList.remove('bad');
+    st.dn = res.dn; st.sel = null; renderSize();
+    const inch = L.metalInch(res.dn);
+    const read = res.kind === 'inch' ? q.trim() + ' read as ' + inch : q.trim() + ' read as DN' + res.dn;
+    m.textContent = read + ' → DN' + res.dn + (inch ? ' · ' + inch : ' · no inch size') + '.' + (res.note ? ' ' + res.note : '');
   }
 
   /* ---------- tabs ---------- */
@@ -577,7 +656,8 @@ const PipeUI = (() => {
     const flag = r.flag ? ` <span title="${esc(r.flag)}">⚠</span>` : '';
     const badge = (!st.ukOnly && !r.ukCommon) ? ' ' + pill('nonuk', 'non-UK') : '';
     const nm = L.sizeName(r);
-    const sub = [r.family === 'plastic' ? nm.long : r.nps, r.family !== 'plastic' ? r.nom : null,
+    const metalInchSub = r.family === 'metal' && r.dnBasis === 'nominal' && !r.nps ? (L.metalInch(r.dn) || 'no inch size') : null;
+    const sub = [r.family === 'plastic' ? nm.long : r.nps, metalInchSub, r.family !== 'plastic' ? r.nom : null,
       r.family !== 'plastic' && r.dnBasis !== 'nominal' ? dnTag(r) : null,
       r.wallBasis === 'derived' ? 'wall derived' : null].filter(Boolean).join(' · ');
     const cells = { mat: `<td class="l pr-hide-sm">${esc(MAT[r.material].short)}</td>`,
@@ -632,7 +712,7 @@ const PipeUI = (() => {
     if (!L.dnList().includes(st.dn)) st.dn = 100;
     fillDnSelect();
     $('dn').value = st.dn; store.set('dn', st.dn);
-    $('sizeHead').textContent = 'Pick a nominal size';
+    $('sizeHead').textContent = L.metalInch(st.dn) ? 'Pick a nominal size — DN' + st.dn + ' · ' + L.metalInch(st.dn) : 'Pick a nominal size';
     $('dnOdNote').innerHTML = dnOdNoteHtml();
     const stepList = DNS.length ? DNS : L.dnList();
     const stepAt = stepList.indexOf(st.dn);
@@ -1075,6 +1155,12 @@ const PipeUI = (() => {
       st.dn = list[Math.max(0, Math.min(list.length - 1, i + dir))]; st.sel = null; renderSize();
     };
     $('dnPrev').addEventListener('click', () => stepDn(-1));
+    $('dnInch').addEventListener('change', () => { if ($('dnInch').value) { st.dn = +$('dnInch').value; st.sel = null; clearFindMsg(); renderSize(); } });
+    $('inchPrev').addEventListener('click', () => stepInch(-1));
+    $('inchNext').addEventListener('click', () => stepInch(1));
+    $('metFind').addEventListener('input', runMetalFind);
+    $('metFind').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runMetalFind(); $('metFind').blur(); } });
+    clearFindMsg();
     $('dnNext').addEventListener('click', () => stepDn(1));
     $('dnMet').addEventListener('change', () => { if ($('dnMet').value) setPlasticSize($('dnMet').value); });
     $('dnImp').addEventListener('change', () => { if ($('dnImp').value) setPlasticSize($('dnImp').value); });
