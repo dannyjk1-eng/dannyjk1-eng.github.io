@@ -407,6 +407,79 @@ const PipeLogic = (() => {
     return m;
   })();
 
+  /* ---------- Metal DN <-> imperial nominal inch (v11) ----------
+   * Built only from pairings already in this app: DN_INCH (rows that carry both DN and
+   * an inch size, e.g. ASME B36.10/B36.19, imperial cast iron) plus the BSP table's
+   * dn pairings. A DN with conflicting inch sizes, or none, gets no inch size. */
+  const METAL_DN_INCH = (() => {
+    const m = {}, clash = new Set();
+    const put = (dn, inch) => { if (dn == null || !inch) return; if (m[dn] && m[dn] !== inch) clash.add(dn); else m[dn] = inch; };
+    for (const [dn, inch] of Object.entries(DN_INCH)) put(+dn, inch);
+    for (const t of D.bsp.rows) put(t.dn, t.size);
+    for (const dn of clash) delete m[dn];
+    return m;
+  })();
+  const metalInch = (dn) => (dn != null && METAL_DN_INCH[dn]) || null;
+
+  /** Inch sizes for the metal imperial picker, from the DNs in dnList (opts as dnList). */
+  function metalInchList(opts = {}) {
+    const seen = new Map();
+    for (const dn of dnList(opts)) { const inch = metalInch(dn); if (inch && !seen.has(inch)) seen.set(inch, { inch, dn }); }
+    return [...seen.values()].sort((a, b) => a.dn - b.dn);
+  }
+  function inchValue(txt) {
+    // '1 1/2' | '1-1/2' | '1/2' | '2' | '1.5' -> number or null
+    const t = txt.trim();
+    let m = t.match(/^(\d+)\s*[\s-]\s*(\d+)\s*\/\s*(\d+)$/);
+    if (m) return +m[3] ? +m[1] + (+m[2]) / (+m[3]) : null;
+    m = t.match(/^(\d+)\s*\/\s*(\d+)$/);
+    if (m) return +m[2] ? (+m[1]) / (+m[2]) : null;
+    m = t.match(/^\d+(?:\.\d+)?$/);
+    return m ? +t : null;
+  }
+  const VULGAR = { '\u00bd': '1/2', '\u00bc': '1/4', '\u00be': '3/4', '\u215b': '1/8', '\u215c': '3/8', '\u215d': '5/8', '\u215e': '7/8' };
+  const inchNum = (inch) => inchValue(String(inch).replace(/"$/, ''));
+
+  /**
+   * Parse a typed metal size: '2', '2"', '2 in', '1/2', '½', '1½', '1 1/2', '1-1/2', 'DN50', '50'.
+   * Returns { raw, dn, inch, kind: 'dn'|'inch'|null, note, error }.
+   * Bare number <= 6 (or any fraction) = inch; bare number > 6 = DN. A bare DN that is not a size
+   * in this app but is an inch size (e.g. 8) falls back to inch, with a note.
+   */
+  function parseMetalSize(q) {
+    const raw = String(q || '').trim();
+    const out = { raw, dn: null, inch: null, kind: null, note: null, error: null };
+    if (!raw) { out.error = 'empty'; return out; }
+    let s = raw.toLowerCase().replace(/[\u2033\u201d\u201c\u02ba]/g, '"').replace(/[\u2044\u2215]/g, '/');
+    s = s.replace(/(\d)\s*([\u00bd\u00bc\u00be\u215b-\u215e])/g, (a, d, f) => d + ' ' + VULGAR[f])
+      .replace(/[\u00bd\u00bc\u00be\u215b-\u215e]/g, (f) => VULGAR[f]);
+    const dnToInch = (dn) => metalInch(dn);
+    const inchToDn = (v) => { const hit = Object.keys(METAL_DN_INCH).find((dn) => Math.abs(inchNum(METAL_DN_INCH[dn]) - v) < 1e-6); return hit ? +hit : null; };
+    const done = (dn, kind) => { out.dn = dn; out.inch = dnToInch(dn); out.kind = kind; return out; };
+    let m = s.match(/^dn\s*(\d+)$/);
+    if (m) {
+      const dn = +m[1];
+      if (dnList().includes(dn)) return done(dn, 'dn');
+      out.error = 'DN' + dn + ' is not a size in this app.'; return out;
+    }
+    m = s.match(/^(.*?)\s*(?:"|''|in|ins|inch|inches|nb)$/);
+    const explicitInch = !!m;
+    const body = (m ? m[1] : s).trim();
+    const isFraction = /\//.test(body);
+    const v = inchValue(body);
+    if (v == null) { out.error = 'Could not read "' + raw + '". Try 2", 1 1/2 or DN50.'; return out; }
+    const bare = !explicitInch && !isFraction;
+    if (bare && /^\d+$/.test(body) && v > 6) {
+      if (dnList().includes(v)) return done(v, 'dn');
+      const dn = inchToDn(v);
+      if (dn != null) { done(dn, 'inch'); out.note = 'DN' + v + ' is not a size in this app, so ' + v + ' was read as ' + v + '" = DN' + dn + '.'; return out; }
+      out.error = 'DN' + v + ' is not a size in this app.'; return out;
+    }
+    const dn = inchToDn(v);
+    if (dn == null) { out.error = 'No ' + body + '" size in this app\'s inch pairings.'; return out; }
+    return done(dn, 'inch');
+  }
+
   /** Dual nominal size for a pipe row: { dn, inch, text } e.g. "DN50 = 2\"". */
   function dualNominal(r) {
     const inch = r.nps || (r.dn != null && r.dnBasis === 'nominal' ? DN_INCH[r.dn] || null : null);
@@ -546,7 +619,7 @@ const PipeLogic = (() => {
     matchCouplings, twoPipe, coverage, round, UK_COMMON_DEFAULT, ukCommonGet, ukCommonSet, hiddenNonUk,
     FAMILY_DEFAULT, inFamily, materialsInFamily, couplingInFamily, familyGet, familySet, hiddenByFamily, plasticGroups,
     ISO161_DN, parseSizeQuery, isOdPlastic, sizeName, sizeKeyForRow, plasticSizeList, rowsForPlasticSize,
-    odTxt, DN_INCH, dualNominal, identifyFilters, identify, bspCheck, hoseRows, hoseSearch };
+    odTxt, DN_INCH, dualNominal, METAL_DN_INCH, metalInch, metalInchList, parseMetalSize, identifyFilters, identify, bspCheck, hoseRows, hoseSearch };
 })();
 
 if (typeof module !== 'undefined') module.exports = { PipeLogic };

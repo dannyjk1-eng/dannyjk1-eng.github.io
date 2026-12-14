@@ -2,7 +2,7 @@
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
  * Only touches caches named 'field-maths-*' so it never deletes the other apps' caches.
  */
-const CACHE = 'field-maths-v1';
+const CACHE = 'field-maths-v2';
 const FILES = [
   './', './index.html', './manifest.json',
   './maths-data.js', './maths-logic.js', './maths-ui.js',
