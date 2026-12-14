@@ -398,11 +398,155 @@ const PipeLogic = (() => {
     return Object.fromEntries(Object.entries(byMat).map(([k, v]) => [k, { rows: v.rows, dns: v.dns.size, flags: v.flags }]));
   }
 
+  /* ---------- Identify, BSP thread check, hose search (v10) ---------- */
+
+  // DN -> inch nominal, taken only from rows in this app that carry both (e.g. ASME, BS 3505, imperial CI).
+  const DN_INCH = (() => {
+    const m = {};
+    for (const r of ROWS) if (r.nps && r.dn != null && r.dnBasis === 'nominal' && !m[r.dn]) m[r.dn] = r.nps;
+    return m;
+  })();
+
+  /** Dual nominal size for a pipe row: { dn, inch, text } e.g. "DN50 = 2\"". */
+  function dualNominal(r) {
+    const inch = r.nps || (r.dn != null && r.dnBasis === 'nominal' ? DN_INCH[r.dn] || null : null);
+    if (isOdPlastic(r)) {
+      const nm = sizeName(r).primary;
+      return { dn: null, inch: null, text: nm + (r.dn != null ? ` (≈ DN${r.dn}${DN_INCH[r.dn] ? ' = ' + DN_INCH[r.dn] : ''} steel)` : '') };
+    }
+    if (r.family === 'plastic' && r.nps) return { dn: r.dn, inch: r.nps, text: `${r.dn != null ? 'DN' + r.dn + ' = ' : ''}${r.nps}` };
+    if (r.dn == null) return { dn: null, inch, text: inch || `${odTxt(r.od)} mm OD` };
+    return { dn: r.dn, inch, text: `DN${r.dn}${inch ? ' = ' + inch : ''}` };
+  }
+
+  /** Identify filter choices: All, Galvanised steel, then each material. */
+  function identifyFilters() {
+    return [{ id: 'all', name: 'All materials' }, { id: 'galv', name: 'Galvanised steel (EN 10255)' }]
+      .concat(D.materials.map((m) => ({ id: m.id, name: m.name })));
+  }
+  function inIdentifyFilter(r, f) {
+    if (!f || f === 'all') return true;
+    if (f === 'galv') return !!r.galv;
+    return r.material === f;
+  }
+
+  const matName = (r) => (r.galv ? 'Steel tube, black or galvanised' : MAT[r.material].name);
+  const stdText = (r) => `${r.standard}${r.cls ? ' ' + r.cls : ''}`;
+
+  /**
+   * Identify a pipe from one measurement (mm).
+   * opts = { kind: 'od' | 'bore', filter: 'all' | 'galv' | materialId, ukOnly, limit }
+   * Returns { value, kind, matches[], hint } — matches ranked by |difference|, grouped where
+   * rows share material, standard, nominal size and OD (wall classes of the same pipe).
+   */
+  function identify(value, opts = {}) {
+    const v = +value, kind = opts.kind === 'bore' ? 'bore' : 'od';
+    if (!(v > 0)) return { value: v, kind, matches: [], hint: null };
+    const src = ROWS.filter((r) => inIdentifyFilter(r, opts.filter) && (!opts.ukOnly || r.ukCommon)
+      && (kind === 'od' || r.id != null));
+    const groups = new Map();
+    for (const r of src) {
+      const k = [r.material, r.standard, r.dn, r.nps, r.nom, r.od, r.galv].join('|');
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(r);
+    }
+    const out = [];
+    for (const rows of groups.values()) {
+      const r0 = rows[0];
+      let diff, matchedBore = null;
+      if (kind === 'od') diff = r0.od - v;
+      else {
+        const withBore = rows.filter((r) => r.id != null);
+        if (!withBore.length) continue;
+        const best = withBore.reduce((a, b) => (Math.abs(b.id - v) < Math.abs(a.id - v) ? b : a));
+        diff = best.id - v; matchedBore = best;
+      }
+      out.push({
+        rows: rows.slice().sort((a, b) => (a.wall ?? 0) - (b.wall ?? 0)), row: matchedBore || r0,
+        nominal: dualNominal(r0), material: matName(r0), materialId: r0.material, galv: r0.galv,
+        standard: r0.standard, od: r0.od, diff: round(diff, 2), absDiff: Math.abs(diff),
+        ukCommon: rows.some((r) => r.ukCommon), flag: rows.some((r) => r.flag),
+      });
+    }
+    out.sort((a, b) => a.absDiff - b.absDiff || (b.ukCommon - a.ukCommon) || a.od - b.od);
+    const matches = out.slice(0, opts.limit || 8);
+
+    // Hint when the top matches are close: say which extra measurement separates them.
+    let hint = null;
+    if (matches.length > 1) {
+      const top = matches[0];
+      const band = Math.max(1.5, v * 0.03);
+      const close = matches.filter((m) => m.absDiff <= top.absDiff + band);
+      if (close.length > 1) {
+        const sameOd = close.every((m) => Math.abs(m.od - top.od) < 0.15);
+        const mats = new Set(close.map((m) => m.materialId));
+        const parts = [];
+        if (kind === 'od') {
+          if (sameOd) parts.push('these share the same OD, so measure the wall thickness (or the bore) to tell the wall classes apart');
+          else parts.push('measure the bore or wall thickness as well: pipes with similar ODs can have different walls');
+        } else {
+          if (!sameOd) parts.push('measure the outside diameter as well — it separates pipes with similar bores');
+          else parts.push('measure the wall thickness to tell the classes apart');
+        }
+        if (mats.size > 1) parts.push('check the material (metal, plastic, colour, magnet or markings)');
+        const names = close.slice(0, 4).map((m) => `${m.nominal.text} ${m.standard}`).join('; ');
+        hint = `Close matches: ${names}. To separate them, ${parts.join('; ')}.`;
+      }
+    }
+    if (matches.length && matches[0].absDiff > Math.max(3, v * 0.06)) {
+      hint = `No pipe in this app is within ${n2(Math.max(3, v * 0.06))} mm of ${n2(v)} mm. Check the measurement (OD or bore?) and the units.` + (hint ? ' ' + hint : '');
+    }
+    return { value: v, kind, matches, hint };
+  }
+  const n2 = (x) => String(round(x, 2));
+
+  /** BSP thread check: measured male thread OD (mm) → nearest BSP sizes. */
+  function bspCheck(value, limit = 3) {
+    const v = +value;
+    if (!(v > 0)) return { value: v, matches: [], hint: null };
+    const all = D.bsp.rows.map((t) => ({
+      ...t, diff: round(t.major - v, 2), absDiff: Math.abs(t.major - v),
+      pipe: t.dn != null ? `DN${t.dn} = ${t.size}` : `${t.size} (no DN pairing in this app)`,
+      flag: D.bsp.flags[t.size] || null,
+    })).sort((a, b) => a.absDiff - b.absDiff);
+    const matches = all.slice(0, limit);
+    let hint = null;
+    const b = matches[0];
+    if (b.absDiff > 1.0) hint = `Nearest BSP size is ${b.size} at ${b.major} mm, ${n2(b.absDiff)} mm away. It may not be BSP (NPT?), or the thread may be worn. Count the threads per inch to check.`;
+    else if (matches[1] && matches[1].absDiff - b.absDiff < 0.6) hint = b.tpi !== matches[1].tpi
+      ? `${b.size} and ${matches[1].size} are both close — count the threads per inch (${b.tpi} vs ${matches[1].tpi} TPI) to separate them.`
+      : `${b.size} and ${matches[1].size} are both close and both have ${b.tpi} TPI — re-measure the thread OD carefully (a worn thread reads small).`;
+    return { value: v, matches, hint };
+  }
+
+  /** Flat list of hose rows for a category ('all' or category id). */
+  function hoseRows(category = 'all') {
+    const out = [];
+    for (const c of D.hose.categories) {
+      if (category !== 'all' && c.id !== category) continue;
+      for (const p of c.products) for (const [ref, inch, bore, od, wp, bp, bend] of p.rows) {
+        out.push({ category: c.id, categoryName: c.name, product: p.id, maker: p.maker, productName: p.name, source: p.source,
+          ref, inch, bore, od, wp, bp, bend });
+      }
+    }
+    return out;
+  }
+
+  /** Hose search: measured bore or OD (mm) → closest hose sizes in the category. */
+  function hoseSearch(value, opts = {}) {
+    const v = +value, kind = opts.kind === 'od' ? 'od' : 'bore';
+    if (!(v > 0)) return [];
+    return hoseRows(opts.category || 'all').map((h) => {
+      const d = (kind === 'od' ? h.od : h.bore) - v;
+      return { ...h, diff: round(d, 2), absDiff: Math.abs(d) };
+    }).sort((a, b) => a.absDiff - b.absDiff || a.bore - b.bore).slice(0, opts.limit || 6);
+  }
+
   return { data: D, MAT, SERIES, ROWS, similarDN, liningFor, dnList, rowsForDN, suit, filterRows,
     matchCouplings, twoPipe, coverage, round, UK_COMMON_DEFAULT, ukCommonGet, ukCommonSet, hiddenNonUk,
     FAMILY_DEFAULT, inFamily, materialsInFamily, couplingInFamily, familyGet, familySet, hiddenByFamily, plasticGroups,
     ISO161_DN, parseSizeQuery, isOdPlastic, sizeName, sizeKeyForRow, plasticSizeList, rowsForPlasticSize,
-    odTxt };
+    odTxt, DN_INCH, dualNominal, identifyFilters, identify, bspCheck, hoseRows, hoseSearch };
 })();
 
 if (typeof module !== 'undefined') module.exports = { PipeLogic };

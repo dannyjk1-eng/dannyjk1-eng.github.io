@@ -72,6 +72,16 @@ const PIPE_DATA = (() => {
       url: 'https://www.engineeringtoolbox.com/EN-1452-PVC-U-pipes-d_2142.html' },
     en1401: { title: 'UNI EN 1401-1 PVC-U sewer pipe table (Lareter)',
       url: 'https://lareter.it/pdf/tubi%20pvc%20fognatura/DisciplinareUNIEN1401.pdf' },
+    bspRoymech: { title: 'RoyMech — BSP pipe thread sizes to BS EN ISO 228-1 (G) and BS EN 10226-1 (R / Rp): TPI and major diameter',
+      url: 'https://www.roymech.co.uk/Useful_Tables/Flanges/Pipe_Threads.html' },
+    hoseGriflexHN: { title: 'Griflex HN clear braided PVC hose datasheet (polyester fibre braid, BS EN ISO 6224 / 5774)',
+      url: 'https://www.griflex.com/wp-content/uploads/2019/04/Griflex_Datasheet_HN.pdf' },
+    hoseCopelyPVK: { title: 'Copely PVK Glass clear PVC hose datasheet (polyester fibre braid, BS EN ISO 6224)',
+      url: 'https://copely.com/wp-content/uploads/2025-Copely-Datasheets_09-PVK-v1.pdf' },
+    hoseGriflexCU: { title: 'Griflex CU medium suction and delivery hose (PVC helix)',
+      url: 'https://www.griflex.com/product/cu/' },
+    hosePar6306: { title: 'PAR Group 6306 rubber water suction and delivery hose (EPDM, steel helix)',
+      url: 'https://www.par-group.co.uk/hose-and-ducting/rubber-hose/rubber-water-hose/6306-rubber-water-suction-and-delivery-hose/' },
     hepworth: { title: 'Hepworth (Wavin) clay pipe weights and dimensions, Mar 2020',
       url: 'https://mediahub.wavin.com/m/4ec71850569904d4/original/Hepworth-Clay-pipe-weights-and-dimensions.pdf' },
     vjMaxiFit: { title: 'Viking Johnson MaxiFit & MaxiFitXtra couplings datasheet (DN40–300)',
@@ -1315,7 +1325,150 @@ const PIPE_DATA = (() => {
     sources: ['galvprice', 'zvm', 'bafsa', 'kalkpl', 'wrasDir', 'en10255'],
   };
 
-  return { sources, services, materials, series, peDnEquiv, couplings, steppedTeekay, liningEN545, families, plastics, galvanised };
+  /* ------------------------------------------------------------------
+   * IDENTIFY / BSP / HOSE (v10)
+   * ------------------------------------------------------------------ */
+
+  /* Nominal vs actual size — facts already used elsewhere in this app. */
+  const nominalNote = {
+    lines: [
+      'DN is a label, not a measurement: the number after DN is not a measurable value (ISO 6708). DN50 steel pipe is not 50 mm across — it is 60.3 mm OD.',
+      'Steel tube and valves: the nominal size (DN, or inches such as 2") is roughly the bore of older, thick-walled tube. The OD is fixed for each size, and the bore changes with the wall. Example: DN50 / 2" EN 10255 is 60.3 mm OD, with a 53.1 mm bore (medium) or 51.3 mm (heavy).',
+      'BSP threads are named by the same nominal size as the pipe they fit: a 2" BSP thread is about 59.6 mm across the thread, not 2 inches.',
+      'Metric plastic is named by outside diameter: a 63 mm (d63) plastic pipe is 63 mm OD (ISO 161-1).',
+      'Imperial plastic is named by bore, like steel: 2" imperial PVC-U is 60.3 mm OD, the same OD as 2" steel.',
+      'So a valve marked 2" takes 2" steel, galvanised or imperial plastic (60.3 mm OD), but not 50 mm plastic (50 mm OD). Always measure the OD.',
+    ],
+    sources: ['iso6708', 'iso161', 'en10255', 'bspRoymech', 'durapipePvc'],
+  };
+
+  /* BSP pipe threads. major = basic major diameter (mm). iso228 = G parallel;
+   * en10226 = R taper / Rp parallel (pressure-tight). Basic diameters are the
+   * same in both tables on the source page. dn = the pipe DN the app already
+   * pairs with that inch size (null where the app has no such pairing). */
+  const bsp = {
+    note: 'Measure across the crests of a male thread with a calliper. On a taper (R) thread the diameter changes along the thread, so measure near the middle; worn or damaged threads read small.',
+    notNpt: 'BSP is not NPT: American NPT threads have a 60° form and different sizes, and are not interchangeable with BSP.',
+    rows: [
+      // size, tpi, major, dn, iso228, en10226
+      ['1/16"', 28, 7.723, null, true, true],
+      ['1/8"', 28, 9.728, null, true, true],
+      ['1/4"', 19, 13.157, null, true, true],
+      ['3/8"', 19, 16.662, 10, true, true],
+      ['1/2"', 14, 20.955, 15, true, true],
+      ['5/8"', 14, 22.911, null, true, false],
+      ['3/4"', 14, 26.411, 20, true, true],
+      ['7/8"', 14, 30.201, null, true, false],
+      ['1"', 11, 33.249, 25, true, true],
+      ['1 1/8"', 11, 37.897, null, true, false],
+      ['1 1/4"', 11, 41.910, 32, true, true],
+      ['1 1/2"', 11, 47.803, 40, true, true],
+      ['1 3/4"', 11, 53.746, null, true, false],
+      ['2"', 11, 59.614, 50, true, true],
+      ['2 1/4"', 11, 65.710, null, true, false],
+      ['2 1/2"', 11, 75.184, 65, true, true],
+      ['2 3/4"', 11, 81.534, null, true, false],
+      ['3"', 11, 87.884, 80, true, true],
+      ['3 1/2"', 11, 100.83, null, true, false],
+      ['4"', 11, 113.030, 100, true, true],
+      ['4 1/2"', 11, 125.730, null, true, false],
+      ['5"', 11, 138.430, 125, true, true],
+      ['5 1/2"', 11, 151.130, null, true, false],
+      ['6"', 11, 163.830, 150, true, true],
+    ].map(([size, tpi, major, dn, iso228, en10226]) => ({ size, tpi, major, dn, iso228, en10226 })),
+    flags: { '3 1/2"': 'Shown as printed on the source page: 100,83 mm. Other references usually give 100.330 mm, so this may be a misprint.' },
+    sources: ['bspRoymech'],
+  };
+
+  /* Hose — typical maker figures, not standards: sizes vary by maker.
+   * row: [ref, inch (as printed, or null), bore mm, OD mm, working bar, burst bar, min bend radius mm] */
+  const hose = {
+    label: 'Typical, varies by maker',
+    categories: [
+      { id: 'braided', name: 'Nylon / polyester braided PVC hose',
+        note: 'Clear reinforced PVC hose. Both makers below use a polyester fibre braid; nylon-braided hose is sold too, with maker-specific sizes.',
+        products: [
+          { id: 'HN', maker: 'Griflex', name: 'HN clear braided PVC hose (polyester fibres)', source: 'hoseGriflexHN',
+            rows: [
+              ['HN10', '3/16"', 5.0, 10.0, 25, null, 33],
+              ['HN30', '1/4"', 6.3, 11.4, 22, null, 41],
+              ['HN40', '5/16"', 8.0, 13.2, 21, null, 52],
+              ['HN45', '3/8"', 10.0, 16.0, 20, null, 65],
+              ['HN50', '1/2"', 12.5, 18.2, 16, null, 81],
+              ['HN70', '5/8"', 16.0, 23.0, 15, null, 104],
+              ['HN80', '3/4"', 19.0, 25.6, 15, null, 124],
+              ['HN85', '7/8"', 22.0, 29.0, 14, null, 143],
+              ['HN90', '1"', 25.0, 32.6, 13, null, 163],
+              ['HN100', '1 1/4"', 32.0, 41.6, 8, null, 208],
+              ['HN110', '1 1/2"', 38.0, 48.0, 8, null, 247],
+              ['HN160', '2"', 50.0, 61.6, 7, null, 325],
+            ] },
+          { id: 'PVK', maker: 'Copely', name: 'PVK Glass clear PVC hose (polyester fibre braid)', source: 'hoseCopelyPVK',
+            rows: [
+              ['PVK06', null, 6.3, 10.5, 10, 30, 30],
+              ['PVK08', null, 8, 12, 10, 30, 40],
+              ['PVK10', null, 10, 14, 10, 30, 50],
+              ['PVK12', null, 12.5, 17.5, 10, 30, 60],
+              ['PVK16', null, 16, 20, 10, 30, 80],
+              ['PVK19', null, 19, 24, 10, 30, 95],
+              ['PVK25', null, 25, 31, 10, 30, 125],
+              ['PVK32', null, 32, 40, 8, 24, 175],
+              ['PVK38', null, 38, 46, 8, 24, 250],
+              ['PVK50', null, 50, 60, 6, 18, 400],
+            ] },
+        ] },
+      { id: 'suction', name: 'Suction & delivery hose (PVC helix and rubber)',
+        note: 'Helix-reinforced hose for suction and delivery on pumps and tankers.',
+        products: [
+          { id: 'CU', maker: 'Griflex', name: 'CU medium suction & delivery hose (PVC helix)', source: 'hoseGriflexCU',
+            rows: [
+              ['CU10', '1"', 25.4, 33.8, 9.3, null, 113],
+              ['CUM28', null, 28.0, 36.6, 8.4, null, 120],
+              ['CUM30', null, 30.0, 38.6, 8.2, null, 130],
+              ['CU12', '1 1/4"', 32.0, 40.8, 8, null, 144],
+              ['CUM35', null, 35.0, 43.8, 8, null, 160],
+              ['CU15', '1 1/2"', 38.0, 47.0, 8, null, 171],
+              ['CUM40', null, 40.0, 49.0, 7.3, null, 200],
+              ['CUM45', null, 45.0, 54.2, 7.3, null, 215],
+              ['CU20', '2"', 51.6, 61.0, 7.3, null, 230],
+              ['CUM60', null, 60.0, 70.0, 6.7, null, 260],
+              ['CU25', '2 1/2"', 63.5, 73.4, 6.7, null, 284],
+              ['CU30', '3"', 76.0, 87.6, 6, null, 342],
+              ['CUM80', null, 80.0, 92.0, 5, null, 360],
+              ['CU35', '3 1/2"', 90.0, 102.4, 5, null, 401],
+              ['CU40', '4"', 102.0, 115.6, 4.7, null, 459],
+              ['CU50', '5"', 127.0, 141.4, 4, null, 572],
+              ['CUM140', '5 1/2"', 140.0, 155.2, 3.3, null, 646],
+              ['CU60', '6"', 152.0, 169.4, 3.3, null, 684],
+              ['CU80', '8"', 204.0, 229.4, 2.7, null, 914],
+              ['CU100', '10"', 254.0, 280.0, 2, null, 1143],
+            ] },
+          { id: '6306', maker: 'PAR Group', name: '6306 rubber water suction & delivery hose (EPDM, steel helix)', source: 'hosePar6306',
+            rows: [
+              [null, null, 25, 35, 10, 30, 125],
+              [null, null, 30, 40, 10, 30, 150],
+              [null, null, 32, 42, 10, 30, 160],
+              [null, null, 35, 45, 10, 30, 175],
+              [null, null, 38, 48, 10, 30, 190],
+              [null, null, 40, 50, 10, 30, 200],
+              [null, null, 45, 55, 10, 30, 225],
+              [null, null, 51, 61, 10, 30, 250],
+              [null, null, 60, 71, 10, 30, 300],
+              [null, null, 63, 74, 10, 30, 315],
+              [null, null, 76, 88, 10, 30, 380],
+              [null, null, 80, 92, 10, 30, 400],
+              [null, null, 90, 103, 10, 30, 450],
+              [null, null, 102, 118, 10, 30, 500],
+              [null, null, 114, 131, 10, 30, 570],
+              [null, null, 127, 144, 10, 30, 625],
+              [null, null, 152, 170, 10, 30, 750],
+            ] },
+        ] },
+    ],
+  };
+
+  return { sources, services, materials, series, peDnEquiv, couplings, steppedTeekay, liningEN545, families, plastics, galvanised,
+    nominalNote, bsp, hose };
 })();
 
 if (typeof module !== 'undefined') module.exports = { PIPE_DATA };

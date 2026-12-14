@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field Maths</title>
+<meta name="theme-color" content="#0b5cad">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Field Maths">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<!--
+  Field Maths — index.html
+  Screen only: layout and CSS. Data, formulas and screens live in:
+    maths-data.js   material densities with their sources   (global MATHS_DATA)
+    maths-logic.js  calculations                           (global MathsLogic)
+    maths-ui.js     builds the tabs, diagrams and results  (global MathsUI)
+  Ids are fm-*, CSS is scoped to .fm-app, storage key fieldMaths.state
+-->
+<style>
+  .fm-app {
+    --bg: #f3f5f8; --card: #fff; --ink: #1d2733; --muted: #5d6b7a; --line: #dde3ea;
+    --brand: #0b5cad; --good: #1a8a4a; --bad: #c0392b; --flag: #a05a00;
+  }
+  .fm-app, .fm-app * { box-sizing: border-box; }
+  .fm-app [hidden] { display: none !important; }
+  body.fm-app { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+  .fm-app header { background: var(--brand); color: #fff; padding: 14px 16px; }
+  .fm-app header h1 { margin: 0; font-size: 1.3rem; }
+  .fm-app header p { margin: 2px 0 0; opacity: .85; font-size: .9rem; }
+  .fm-app .fm-nav { max-width: 1000px; margin: 12px auto 0; padding: 0 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .fm-app .fm-nav button { border: 1px solid #b9c3cf; background: #fff; color: var(--ink); border-radius: 7px; padding: 10px 2px; min-height: 44px; font-size: .86rem; font-weight: 600; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+  .fm-app .fm-nav button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .fm-app main { max-width: 1000px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+  .fm-app main > * { min-width: 0; }
+  .fm-app .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+  .fm-app h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .fm-app h3 { font-size: .95rem; margin: 14px 0 6px; }
+  .fm-app h3:first-child { margin-top: 0; }
+  .fm-app .seg { display: flex; border: 1px solid #b9c3cf; border-radius: 7px; overflow: hidden; background: #fff; margin-bottom: 12px; }
+  .fm-app .seg button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 9px 4px; border: 0; border-left: 1px solid #dfe5ec; background: #fff; font-size: .88rem; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .fm-app .seg button:first-child { border-left: 0; }
+  .fm-app .seg button.on { background: var(--brand); color: #fff; }
+  .fm-app .field { margin-bottom: 10px; min-width: 0; }
+  .fm-app .field label, .fm-app .field .lab { display: block; font-weight: 600; font-size: .88rem; margin-bottom: 3px; }
+  .fm-app .field .hint { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .fm-app input[type=text], .fm-app select { width: 100%; min-height: 44px; padding: 9px 10px; font: inherit; font-size: 1rem; border: 1px solid #b9c3cf; border-radius: 7px; background: #fff; color: var(--ink); min-width: 0; }
+  .fm-app .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .fm-app .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .fm-app .note { font-size: .82rem; color: var(--muted); margin: 6px 0; }
+  .fm-app .flag { color: var(--flag); font-weight: 700; }
+  .fm-app .warnbox { background: #fff6e8; border-left: 4px solid var(--flag); padding: 7px 10px; font-size: .86rem; margin: 8px 0; border-radius: 4px; }
+  .fm-app .errbox { background: #fdecea; border-left: 4px solid var(--bad); padding: 7px 10px; font-size: .86rem; margin: 8px 0; border-radius: 4px; }
+  .fm-app .btn { appearance: none; border: 1px solid var(--brand); background: #fff; color: var(--brand); border-radius: 7px; padding: 9px 12px; min-height: 42px; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
+  .fm-app .btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+  .fm-app .res { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; }
+  .fm-app .big { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 4px 0 8px; }
+  .fm-app .big > div { background: #f4f7fb; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  .fm-app .big .k { font-size: .74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .fm-app .big .v { font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; }
+  .fm-app .big .s { font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+  .fm-app .big .wide { grid-column: 1 / -1; }
+  .fm-app .src { font-size: .76rem; color: var(--muted); margin-top: 8px; overflow-wrap: anywhere; }
+  .fm-app a { color: var(--brand); }
+  .fm-app .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  .fm-app table.data { border-collapse: collapse; font-size: .84rem; width: 100%; }
+  .fm-app table.data th, .fm-app table.data td { border: 1px solid var(--line); padding: 5px 6px; text-align: right; white-space: nowrap; }
+  .fm-app table.data th { background: #f0f3f7; font-weight: 600; }
+  .fm-app table.data td.l, .fm-app table.data th.l { text-align: left; white-space: normal; }
+  .fm-app table.kv { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .fm-app table.kv th { text-align: left; color: var(--muted); font-weight: 600; padding: 5px 8px 5px 0; vertical-align: top; width: 46%; }
+  .fm-app table.kv td { padding: 5px 0; border-bottom: 1px solid #f0f2f5; overflow-wrap: anywhere; }
+  .fm-app details.ref { margin: 0; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: #fbfcfe; }
+  .fm-app details.ref summary { cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--brand); padding: 11px 0; }
+  .fm-app details.ref .body { padding: 0 0 10px; }
+  .fm-app table.how th, .fm-app table.how td { text-align: left; white-space: normal; vertical-align: top; min-width: 0; overflow-wrap: anywhere; }
+  .fm-app table.how td:first-child { width: 40%; font-weight: 600; }
+  .fm-app ol.steps { margin: 4px 0 0; padding-left: 20px; font-size: .86rem; }
+  .fm-app ol.steps li { margin: 0 0 6px; overflow-wrap: anywhere; }
+  .fm-app ol.steps .f { font-weight: 600; display: block; }
+  .fm-app ol.steps .w { color: #33404e; display: block; }
+  .fm-app .dia { display: block; width: 100%; max-width: 420px; height: auto; margin: 4px auto 8px; background: #fbfcfe; border: 1px solid var(--line); border-radius: 8px; }
+  .fm-app .dia text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .fm-app .sol { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-top: 10px; }
+  .fm-app .sol h3 { margin-top: 0; }
+  .fm-app .pill { display: inline-block; font-size: .75rem; padding: 2px 8px; border-radius: 10px; background: #e8edf2; font-weight: 600; }
+  .fm-app ol.srcs { padding-left: 20px; font-size: .86rem; }
+  .fm-app ol.srcs li { margin-bottom: 8px; overflow-wrap: anywhere; }
+  .fm-app footer { max-width: 1000px; margin: 0 auto; padding: 8px 14px 28px; font-size: .78rem; color: var(--muted); }
+  .fm-app .fm-credit { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--line); text-align: center; font-size: 12px; letter-spacing: .02em; color: var(--muted); }
+  .fm-app .fm-credit a { color: inherit; text-decoration: none; }
+  @media (max-width: 420px) { .fm-app .fm-nav button { font-size: .8rem; } .fm-app .seg button { font-size: .82rem; } }
+</style>
+</head>
+<body class="fm-app">
+<header>
+  <h1>Field Maths</h1>
+  <p>Triangles and trig, circles, density and mass, PCD holes, tank volumes, offsets and slopes.</p>
+</header>
+<nav class="fm-nav" id="fm-nav" aria-label="Sections">
+  <button type="button" data-tab="tri" class="on">Triangles</button>
+  <button type="button" data-tab="circ">Circles</button>
+  <button type="button" data-tab="dens">Density</button>
+  <button type="button" data-tab="pcd">PCD holes</button>
+  <button type="button" data-tab="tank">Tanks</button>
+  <button type="button" data-tab="off">Offsets</button>
+  <button type="button" data-tab="slope">Slopes</button>
+  <button type="button" data-tab="src">Sources</button>
+</nav>
+<main id="fm-main"></main>
+<footer>
+  Calculated results, rounded for display. Densities are nominal values from the cited sources; real material varies, so check weights that matter. ⚠ marks a rounded or derived density.
+  <p class="fm-credit"><a href="../tools/">Built by DJK</a></p>
+</footer>
+<script src="maths-data.js"></script>
+<script src="maths-logic.js"></script>
+<script src="maths-ui.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* not critical */ });
+}
+</script>
+</body>
+</html>
