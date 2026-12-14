@@ -2,7 +2,7 @@
   "id": "/tools/",
   "name": "Technician Tools",
   "short_name": "Tech Tools",
-  "description": "A home-screen menu for the field reference apps: Flange ID, Pipe Reference, Lubricants Reference, Bearing Reference, Machining Reference, Welding & Fabrication, Spanner Sizes, Bolt Tightening, Rigging & Lifting and Field Maths.",
+  "description": "A home-screen menu for the field reference apps: Flange ID, Pipe Reference, Lubricants Reference, Bearing Reference, Machining Reference, Welding & Fabrication, Spanner Sizes, Bolt Tightening, Rigging & Lifting, Field Maths and Pump Manuals.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
