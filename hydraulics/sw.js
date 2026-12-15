@@ -2,7 +2,7 @@
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
  * Only touches caches named 'hydraulics-ref-*' so it never deletes the other apps' caches.
  */
-const CACHE = 'hydraulics-ref-v1';
+const CACHE = 'hydraulics-ref-v2';
 const FILES = [
   './', './index.html', './manifest.json',
   './hyd-data.js', './hyd-logic.js', './hyd-ui.js',
