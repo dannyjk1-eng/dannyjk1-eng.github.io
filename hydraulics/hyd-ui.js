@@ -67,7 +67,7 @@
     b += rc(30, 62, 70, 12, { f: '#8796a8' }) + rc(200, 42, 130, 12, { f: '#8796a8' });
     b += ln(65, 20, 65, 56, { c: AMB, w: 3 }) + pg('58,48 72,48 65,58', { f: AMB, c: AMB });
     b += ln(265, 38, 265, 10, { c: B, w: 3 }) + pg('258,16 272,16 265,6', { f: B, c: B });
-    b += tx(65, 12, 'F1 (small)', { size: 12 }) + tx(300, 22, 'F2 = F1 × A2/A1', { size: 12, anchor: 'end' });
+    b += tx(65, 12, 'F1 (small)', { size: 12 }) + tx(252, 20, 'F2 = F1 × A2/A1', { size: 12, anchor: 'end' });
     b += tx(65, 115, 'A1', { size: 14 }) + tx(265, 105, 'A2', { size: 14 });
     b += tx(180, 186, 'Same pressure p everywhere in the oil', { size: 12, w: 500, fill: '#33404e' });
     return svg(360, 200, 'Pascal’s law: a small force on a small piston makes a large force on a large piston', b);
@@ -78,7 +78,7 @@
     b += pa('M20 95 L20 120 L80 120 L80 95') + tx(50, 135, 'Tank', { size: 11 });
     b += ci(50, 60, 16) + pg('50,46 43,58 57,58') + tx(50, 26, 'Pump', { size: 11 });
     b += ln(50, 76, 50, 110);
-    b += rc(130, 40, 60, 40, { f: '#eef4fb' }) + tx(160, 60, open ? 'Valve' : 'Pump/valve', { size: 11 });
+    b += rc(130, 40, 60, 40, { f: '#eef4fb' }) + (open ? tx(160, 60, 'Valve', { size: 11 }) : tx(160, 53, 'Pump/', { size: 11 }) + tx(160, 67, 'valve', { size: 11 }));
     b += ln(66, 60, 130, 60);
     b += rc(240, 40, 100, 40, { f: '#eef4fb' }) + tx(290, 60, open ? 'Actuator' : 'Motor', { size: 11 });
     b += ln(190, 52, 240, 52) + ln(190, 68, 240, 68);
@@ -111,10 +111,10 @@
     if (kind === 'cone60' || kind === 'cone24') {
       b += hex + thr(54, 150, 30, 60) + rc(150, 30, 20, 30, { f: '#eef2f6', c: '#8796a8', w: 1 });
       b += pa(kind === 'cone60' ? 'M170 30 L150 40 L150 50 L170 60' : 'M170 30 L140 40 L140 50 L170 60', { c: B, w: 3 });
-      b += tx(196, 18, kind === 'cone60' ? '60° seat' : '24° seat', { size: 12, fill: B }) + tx(196, 34, 'cut inwards', { size: 11, w: 500, fill: B });
+      b += tx(236, 14, kind === 'cone60' ? '60° seat' : '24° seat', { size: 12, fill: B, anchor: 'end' }) + tx(236, 46, 'cut inwards', { size: 11, w: 500, fill: B, anchor: 'end' });
     } else if (kind === 'cone37') {
       b += hex + thr(54, 140, 30, 60) + pa('M140 32 L176 40 L176 50 L140 58', { c: B, w: 3, f: '#d8e7f8' });
-      b += tx(198, 22, '37° nose', { size: 12, fill: B }) + tx(198, 38, 'sticks out', { size: 11, w: 500, fill: B });
+      b += tx(236, 14, '37° nose', { size: 12, fill: B, anchor: 'end' }) + tx(236, 46, 'sticks out', { size: 11, w: 500, fill: B, anchor: 'end' });
     } else if (kind === 'faceO') {
       b += hex + thr(54, 150, 30, 60) + rc(150, 28, 10, 34, { f: '#eef2f6', c: '#8796a8', w: 1 }) + ln(160, 28, 160, 62, { c: B, w: 3 }) + ci(160, 37, 3.5, { f: AMB, c: AMB, w: 1 }) + ci(160, 53, 3.5, { f: AMB, c: AMB, w: 1 });
       b += tx(194, 22, 'Flat face', { size: 12, fill: B }) + tx(194, 38, '+ O-ring', { size: 11, w: 500, fill: AMB });
