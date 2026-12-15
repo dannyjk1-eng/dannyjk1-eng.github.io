@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measurement</title>
+<meta name="theme-color" content="#0b5cad">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Measure">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<!--
+  Measurement — index.html
+  Screen only: layout and CSS. Data, drawings and screens live in:
+    ms-data.js    sourced tables (ISO 286-2 fits, cosine table, M88 set, sources)   (global MS_DATA)
+    ms-scales.js  SVG vernier and micrometer scales for examples and practice        (global MsScales)
+    ms-ui.js      tabs, worked examples, practice mode, calculators                  (global MsUI)
+  Ids are ms-*, CSS is scoped to .ms-app, storage keys measureRef.state and measureRef.practice
+-->
+<style>
+  .ms-app { --bg: #f3f5f8; --card: #fff; --ink: #1d2733; --muted: #5d6b7a; --line: #dde3ea; --brand: #0b5cad; --good: #1a8a4a; --bad: #c0392b; --flag: #a05a00; }
+  .ms-app, .ms-app * { box-sizing: border-box; }
+  .ms-app [hidden] { display: none !important; }
+  body.ms-app { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+  .ms-app header { background: var(--brand); color: #fff; padding: 14px 16px; }
+  .ms-app header h1 { margin: 0; font-size: 1.3rem; }
+  .ms-app header p { margin: 2px 0 0; opacity: .85; font-size: .9rem; }
+  .ms-app .ms-top { max-width: 1000px; margin: 12px auto 0; padding: 0 12px; display: grid; gap: 6px; }
+  .ms-app .ms-mode { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--brand); border-radius: 8px; overflow: hidden; background: #fff; }
+  .ms-app .ms-mode button { border: 0; background: #fff; color: var(--brand); min-height: 46px; font-size: 1rem; font-weight: 700; cursor: pointer; }
+  .ms-app .ms-mode button + button { border-left: 1px solid var(--brand); }
+  .ms-app .ms-mode button.on { background: var(--brand); color: #fff; }
+  .ms-app .ms-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .ms-app .ms-nav2 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .ms-app .ms-nav button, .ms-app .ms-nav2 button { border: 1px solid #b9c3cf; background: #fff; color: var(--ink); border-radius: 7px; padding: 9px 2px; min-height: 44px; font-size: .86rem; font-weight: 600; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+  .ms-app .ms-nav2 button { background: #eef3f9; border-color: #c4d3e4; }
+  .ms-app .ms-nav button.on, .ms-app .ms-nav2 button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .ms-app main { max-width: 1000px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+  .ms-app main > * { min-width: 0; }
+  .ms-app .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; scroll-margin-top: 8px; }
+  .ms-app h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .ms-app h3 { font-size: .95rem; margin: 14px 0 6px; }
+  .ms-app p { margin: 0 0 8px; overflow-wrap: anywhere; }
+  .ms-app .seg { display: flex; border: 1px solid #b9c3cf; border-radius: 7px; overflow: hidden; background: #fff; margin-bottom: 12px; }
+  .ms-app .seg button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 9px 2px; border: 0; border-left: 1px solid #dfe5ec; background: #fff; font-size: .88rem; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .ms-app .seg button:first-child { border-left: 0; }
+  .ms-app .seg button.on { background: var(--brand); color: #fff; }
+  .ms-app .field { margin-bottom: 10px; min-width: 0; }
+  .ms-app .field label { display: block; overflow-wrap: anywhere; font-weight: 600; font-size: .88rem; margin-bottom: 3px; }
+  .ms-app .field .hint { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .ms-app input[type=text], .ms-app select { width: 100%; min-height: 44px; padding: 9px 10px; font: inherit; font-size: 1rem; border: 1px solid #b9c3cf; border-radius: 7px; background: #fff; color: var(--ink); min-width: 0; }
+  .ms-app .pin { display: flex; gap: 6px; min-width: 0; }
+  .ms-app .pin input { flex: 1 1 auto; }
+  .ms-app .pin select { flex: 0 0 78px; width: 78px; padding: 9px 4px; }
+  .ms-app .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .ms-app .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  /* Multi-field rows: each field is a column with its label stretched, so inputs line up along the bottom even when a label wraps. */
+  .ms-app .row2 > .field, .ms-app .row3 > .field { display: flex; flex-direction: column; }
+  .ms-app .row2 > .field > .lh, .ms-app .row3 > .field > .lh { flex: 1 0 auto; overflow-wrap: anywhere; }
+  .ms-app .field .lh .hint { margin: -1px 0 4px; }
+  @media (max-width: 460px) {
+    /* phones: three-up rows become one column so labels and pickers are never cut off */
+    .ms-app .row3 { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .ms-app .row2:has(.pin) { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  }
+  .ms-app .note { font-size: .82rem; color: var(--muted); margin: 6px 0; }
+  .ms-app .muted { color: var(--muted); font-size: .82rem; }
+  .ms-app .warnbox { background: #fff6e8; border-left: 4px solid var(--flag); padding: 7px 10px; font-size: .86rem; margin: 8px 0; border-radius: 4px; overflow-wrap: anywhere; }
+  .ms-app .errbox { background: #fdecea; border-left: 4px solid var(--bad); padding: 8px 10px; font-size: .88rem; margin: 8px 0; border-radius: 4px; overflow-wrap: anywhere; }
+  .ms-app .btn { appearance: none; border: 1px solid var(--brand); background: #fff; color: var(--brand); border-radius: 7px; padding: 9px 12px; min-height: 42px; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; margin-top: 8px; }
+  .ms-app .res { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; }
+  .ms-app .big { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 4px 0 8px; }
+  .ms-app .big > div { background: #f4f7fb; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  .ms-app .big .k { font-size: .74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .ms-app .big .v { font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; }
+  .ms-app .big .s { font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+  .ms-app .big .wide { grid-column: 1 / -1; }
+  .ms-app .src { font-size: .76rem; color: var(--muted); margin-top: 8px; overflow-wrap: anywhere; }
+  .ms-app a { color: var(--brand); }
+  .ms-app .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  .ms-app table.data { border-collapse: collapse; font-size: .84rem; width: 100%; }
+  .ms-app table.data th, .ms-app table.data td { border: 1px solid var(--line); padding: 5px 6px; text-align: right; white-space: nowrap; }
+  .ms-app table.data th { background: #f0f3f7; font-weight: 600; }
+  .ms-app table.data td.l, .ms-app table.data th.l { text-align: left; white-space: normal; }
+  .ms-app table.how th, .ms-app table.how td { text-align: left; white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
+  .ms-app table.how td:first-child { width: 34%; font-weight: 600; }
+  .ms-app table.how thead th:empty { display: none; }
+  .ms-app details.ref { margin: 6px 0; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: #fbfcfe; }
+  .ms-app details.ref summary { cursor: pointer; font-size: .9rem; font-weight: 600; color: var(--brand); padding: 11px 0; }
+  .ms-app details.ref .body { padding: 0 0 10px; }
+  .ms-app ul.list { margin: 4px 0 8px; padding-left: 20px; font-size: .9rem; }
+  .ms-app ul.list li { margin: 0 0 6px; overflow-wrap: anywhere; }
+  .ms-app table.how ul.list { padding-left: 16px; font-size: .86rem; }
+  .ms-app ol.steps { margin: 4px 0 8px; padding-left: 22px; font-size: .88rem; }
+  .ms-app ol.steps li { margin: 0 0 6px; overflow-wrap: anywhere; }
+  .ms-app .dia { display: block; width: 100%; max-width: 420px; height: auto; margin: 4px auto 10px; background: #fbfcfe; border: 1px solid var(--line); border-radius: 8px; }
+  .ms-app svg text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .ms-app .symgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+  .ms-app .symgrid.fit { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .ms-app figure.sym { margin: 0; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfe; padding: 6px; text-align: center; min-width: 0; }
+  .ms-app .symsvg { width: 100%; max-width: 120px; height: auto; display: block; margin: 0 auto; }
+  .ms-app .fitsvg { width: 100%; max-width: 240px; height: auto; display: block; margin: 0 auto; }
+  .ms-app figure.sym figcaption { font-size: .8rem; font-weight: 600; margin-top: 4px; overflow-wrap: anywhere; }
+  .ms-app .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; background: #eef2f6; padding: 2px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .ms-app .pill { display: inline-block; font-size: .75rem; padding: 1px 7px; border-radius: 10px; background: #e8edf2; font-weight: 600; }
+  .ms-app .matches { display: grid; gap: 6px; }
+  .ms-app .match { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  .ms-app .match.top { border-color: var(--brand); background: #f2f7fd; }
+  .ms-app .match .mh { overflow-wrap: anywhere; }
+  .ms-app .match .ms { font-size: .82rem; overflow-wrap: anywhere; margin-top: 2px; }
+  .ms-app .grade { font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
+  .ms-app .g-strong { background: #dff3e6; color: var(--good); }
+  .ms-app .g-possible { background: #fff1d6; color: var(--flag); }
+  .ms-app .g-weak { background: #eceff3; color: var(--muted); }
+  .ms-app .jump { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ms-app .jump a { font-size: .82rem; font-weight: 600; border: 1px solid #c4d3e4; background: #eef3f9; border-radius: 16px; padding: 6px 10px; text-decoration: none; }
+  .ms-app .chk { display: grid; gap: 2px; }
+  .ms-app label.ck { display: flex; gap: 10px; align-items: flex-start; padding: 8px 2px; border-bottom: 1px solid #f0f2f5; font-size: .9rem; cursor: pointer; }
+  .ms-app label.ck input { width: 22px; height: 22px; flex: 0 0 22px; margin: 0; }
+  .ms-app label.ck span { overflow-wrap: anywhere; min-width: 0; }
+  .ms-app ol.srcs { padding-left: 20px; font-size: .86rem; }
+  .ms-app ol.srcs li { margin-bottom: 9px; overflow-wrap: anywhere; scroll-margin-top: 60px; }
+  .ms-app footer { max-width: 1000px; margin: 0 auto; padding: 8px 14px 28px; font-size: .78rem; color: var(--muted); }
+  .ms-app .ms-credit { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--line); text-align: center; font-size: 12px; letter-spacing: .02em; color: var(--muted); }
+  .ms-app .ms-credit a { color: inherit; text-decoration: none; }
+  @media (max-width: 420px) { .ms-app .ms-nav button, .ms-app .ms-nav2 button { font-size: .8rem; } .ms-app .seg button { font-size: .82rem; } }
+
+  /* Measurement additions */
+  .ms-app .scalebox { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfe; margin: 4px 0 8px; }
+  .ms-app .scalebox svg.scale { display: block; max-width: none; }
+  .ms-app svg.scale.mic { display: block; width: 100%; max-width: 420px; height: auto; margin: 4px auto 8px; background: #fbfcfe; border: 1px solid var(--line); border-radius: 8px; }
+  .ms-app .worked { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 4px; }
+  .ms-app .okbox { background: #e9f6ee; border-left: 4px solid var(--good); padding: 8px 10px; font-size: .9rem; margin: 8px 0; border-radius: 4px; overflow-wrap: anywhere; }
+  .ms-app .infobox { background: #eef4fb; border-left: 4px solid var(--brand); padding: 8px 10px; font-size: .9rem; margin: 8px 0; border-radius: 4px; overflow-wrap: anywhere; }
+  .ms-app .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0 10px; }
+  .ms-app .chips button { border: 1px solid #b9c3cf; background: #fff; color: var(--ink); border-radius: 18px; min-height: 40px; padding: 6px 8px; font-size: .84rem; font-weight: 600; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+  .ms-app .chips button.on { background: #e5effa; border-color: var(--brand); color: var(--brand); }
+  .ms-app .chips button.on::before { content: "✓ "; }
+  .ms-app .ansl { display: block; font-weight: 600; font-size: .88rem; margin: 8px 0 3px; }
+  .ms-app .ansrow { display: flex; gap: 6px; align-items: stretch; min-width: 0; }
+  .ms-app .ansrow input { flex: 1 1 auto; min-width: 0; font-size: 1.1rem; }
+  .ms-app .ansrow .btn { margin-top: 0; flex: 0 0 auto; min-height: 44px; }
+  .ms-app .btnrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 6px; }
+  .ms-app .btn.pri { background: var(--brand); color: #fff; }
+  .ms-app .btn:disabled { opacity: .45; cursor: default; }
+  .ms-app .seg.zoom { margin-bottom: 6px; }
+  .ms-app .seg.zoom button { min-height: 36px; font-size: .82rem; }
+  .ms-app .ms-nav2 button.star { background: #fff4df; border-color: #f0c070; color: #7a4a00; }
+  .ms-app .ms-nav2 button.star.on { background: var(--flag); border-color: var(--flag); color: #fff; }
+  .ms-app table.frac tr.eighth td { font-weight: 700; }
+  .ms-app table.data tr.hl td { background: #fff1c2; }
+  .ms-app .flag { color: var(--flag); font-size: .82rem; font-weight: 600; }
+  .ms-app .g-ok { color: var(--good); font-weight: 700; }
+  .ms-app .g-bad { color: var(--bad); font-weight: 700; }
+  .ms-app a.btn { display: inline-block; text-decoration: none; }
+</style>
+</head>
+<body class="ms-app">
+<header>
+  <h1>Measurement</h1>
+  <p>Verniers, micrometers, bore and dial gauges, fits, fractions — and practice reading scales.</p>
+</header>
+<div class="ms-top">
+  <nav class="ms-nav" id="ms-nav" aria-label="Sections"></nav>
+  <nav class="ms-nav2" id="ms-nav2" aria-label="Practice and reference"></nav>
+</div>
+<main id="ms-main"></main>
+<footer>
+  Reference only. Figures come from the makers’ guides and tables in Sources; ⚠ marks values that vary by maker, are general guidance, or need checking on your own instrument. Always follow the equipment manual and your site’s procedures.
+  <p class="ms-credit"><a href="../tools/">Built by DJK</a></p>
+</footer>
+<script src="ms-data.js"></script>
+<script src="ms-scales.js"></script>
+<script src="ms-ui.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* not critical */ });
+}
+</script>
+</body>
+</html>

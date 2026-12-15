@@ -1,0 +1,38 @@
+{
+  "id": "/gearboxes/",
+  "name": "Gearboxes — types, calcs, lip seals, oil, maintenance and alignment",
+  "short_name": "Gearboxes",
+  "description": "Gearbox reference: helical, bevel-helical, worm, planetary and shaft-mounted types; parts; ratio, torque, power, service factor, gear module and worm efficiency calcs; DIN 3760 lip seals with a size finder; gear oils and PAG mixing; maintenance, fault finding, couplings and alignment tolerances; BS 4235-1 key sizes. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5f8",
+  "theme_color": "#0b5cad",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

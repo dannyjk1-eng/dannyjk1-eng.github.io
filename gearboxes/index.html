@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gearboxes</title>
+<meta name="theme-color" content="#0b5cad">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gearboxes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<!--
+  Gearboxes — index.html
+  Screen only: layout and CSS. Data, formulas and screens live in:
+    gb-data.js   sourced tables (keys, seal sizes, oils, service factors, alignment, worm friction)   (global GB_DATA)
+    gb-logic.js  calculations                                                                        (global GbLogic)
+    gb-ui.js     builds the tabs, diagrams and results                                               (global GbUI)
+  Ids are gb-*, CSS is scoped to .gb-app, storage key gearboxes.state
+-->
+<style>
+  .gb-app { --bg: #f3f5f8; --card: #fff; --ink: #1d2733; --muted: #5d6b7a; --line: #dde3ea; --brand: #0b5cad; --good: #1a8a4a; --bad: #c0392b; --flag: #a05a00; }
+  .gb-app, .gb-app * { box-sizing: border-box; }
+  .gb-app [hidden] { display: none !important; }
+  body.gb-app { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+  .gb-app header { background: var(--brand); color: #fff; padding: 14px 16px; }
+  .gb-app header h1 { margin: 0; font-size: 1.3rem; }
+  .gb-app header p { margin: 2px 0 0; opacity: .85; font-size: .9rem; }
+  .gb-app .gb-top { max-width: 1000px; margin: 12px auto 0; padding: 0 12px; display: grid; gap: 6px; }
+  .gb-app .gb-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .gb-app .gb-nav button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .gb-app main { max-width: 1000px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+  .gb-app main > * { min-width: 0; }
+  .gb-app .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; scroll-margin-top: 8px; }
+  .gb-app h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .gb-app h3 { font-size: .95rem; margin: 14px 0 6px; }
+  .gb-app p { margin: 0 0 8px; overflow-wrap: anywhere; }
+  .gb-app .seg { display: flex; border: 1px solid #b9c3cf; border-radius: 7px; overflow: hidden; background: #fff; margin-bottom: 12px; }
+  .gb-app .seg button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 9px 2px; border: 0; border-left: 1px solid #dfe5ec; background: #fff; font-size: .88rem; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .gb-app .seg button:first-child { border-left: 0; }
+  .gb-app .seg button.on { background: var(--brand); color: #fff; }
+  .gb-app .field { margin-bottom: 10px; min-width: 0; }
+  .gb-app .field label { display: block; overflow-wrap: anywhere; font-weight: 600; font-size: .88rem; margin-bottom: 3px; }
+  .gb-app .field .hint { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .gb-app input[type=text], .gb-app select { width: 100%; min-height: 44px; padding: 9px 10px; font: inherit; font-size: 1rem; border: 1px solid #b9c3cf; border-radius: 7px; background: #fff; color: var(--ink); min-width: 0; }
+  .gb-app .pin { display: flex; gap: 6px; min-width: 0; }
+  .gb-app .pin input { flex: 1 1 auto; }
+  .gb-app .pin select { flex: 0 0 78px; width: 78px; padding: 9px 4px; }
+  .gb-app .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .gb-app .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  /* Multi-field rows: each field is a column with its label stretched, so inputs line up along the bottom even when a label wraps. */
+  .gb-app .row2 > .field, .gb-app .row3 > .field { display: flex; flex-direction: column; }
+  .gb-app .row2 > .field > .lh, .gb-app .row3 > .field > .lh { flex: 1 0 auto; overflow-wrap: anywhere; }
+  .gb-app .field .lh .hint { margin: -1px 0 4px; }
+  @media (max-width: 460px) {
+    /* phones: three-up rows become one column so labels and pickers are never cut off */
+    .gb-app .row3 { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .gb-app .row2:has(.pin) { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  }
+  .gb-app .note { font-size: .82rem; color: var(--muted); margin: 6px 0; }
+  .gb-app .muted { color: var(--muted); font-size: .82rem; }
+  .gb-app .warnbox { background: #fff6e8; border-left: 4px solid var(--flag); padding: 7px 10px; font-size: .86rem; margin: 8px 0; border-radius: 4px; overflow-wrap: anywhere; }
+  .gb-app .errbox { background: #fdecea; border-left: 4px solid var(--bad); padding: 8px 10px; font-size: .88rem; margin: 8px 0; border-radius: 4px; overflow-wrap: anywhere; }
+  .gb-app .btn { appearance: none; border: 1px solid var(--brand); background: #fff; color: var(--brand); border-radius: 7px; padding: 9px 12px; min-height: 42px; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; margin-top: 8px; }
+  .gb-app .res { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; }
+  .gb-app .big { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 4px 0 8px; }
+  .gb-app .big > div { background: #f4f7fb; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  .gb-app .big .k { font-size: .74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .gb-app .big .v { font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; }
+  .gb-app .big .s { font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+  .gb-app .big .wide { grid-column: 1 / -1; }
+  .gb-app .src { font-size: .76rem; color: var(--muted); margin-top: 8px; overflow-wrap: anywhere; }
+  .gb-app a { color: var(--brand); }
+  .gb-app .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  .gb-app table.data { border-collapse: collapse; font-size: .84rem; width: 100%; }
+  .gb-app table.data th, .gb-app table.data td { border: 1px solid var(--line); padding: 5px 6px; text-align: right; white-space: nowrap; }
+  .gb-app table.data th { background: #f0f3f7; font-weight: 600; }
+  .gb-app table.data td.l, .gb-app table.data th.l { text-align: left; white-space: normal; }
+  .gb-app table.how th, .gb-app table.how td { text-align: left; white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
+  .gb-app table.how td:first-child { width: 34%; font-weight: 600; }
+  .gb-app table.how thead th:empty { display: none; }
+  .gb-app details.ref { margin: 6px 0; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: #fbfcfe; }
+  .gb-app details.ref summary { cursor: pointer; font-size: .9rem; font-weight: 600; color: var(--brand); padding: 11px 0; }
+  .gb-app details.ref .body { padding: 0 0 10px; }
+  .gb-app ul.list { margin: 4px 0 8px; padding-left: 20px; font-size: .9rem; }
+  .gb-app ul.list li { margin: 0 0 6px; overflow-wrap: anywhere; }
+  .gb-app table.how ul.list { padding-left: 16px; font-size: .86rem; }
+  .gb-app ol.steps { margin: 4px 0 8px; padding-left: 22px; font-size: .88rem; }
+  .gb-app ol.steps li { margin: 0 0 6px; overflow-wrap: anywhere; }
+  .gb-app .dia { display: block; width: 100%; max-width: 420px; height: auto; margin: 4px auto 10px; background: #fbfcfe; border: 1px solid var(--line); border-radius: 8px; }
+  .gb-app svg text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .gb-app .symgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+  .gb-app .symgrid.fit { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .gb-app figure.sym { margin: 0; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfe; padding: 6px; text-align: center; min-width: 0; }
+  .gb-app .symsvg { width: 100%; max-width: 120px; height: auto; display: block; margin: 0 auto; }
+  .gb-app .fitsvg { width: 100%; max-width: 240px; height: auto; display: block; margin: 0 auto; }
+  .gb-app figure.sym figcaption { font-size: .8rem; font-weight: 600; margin-top: 4px; overflow-wrap: anywhere; }
+  .gb-app .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; background: #eef2f6; padding: 2px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .gb-app .pill { display: inline-block; font-size: .75rem; padding: 1px 7px; border-radius: 10px; background: #e8edf2; font-weight: 600; }
+  .gb-app .matches { display: grid; gap: 6px; }
+  .gb-app .match { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  .gb-app .match.top { border-color: var(--brand); background: #f2f7fd; }
+  .gb-app .match .mh { overflow-wrap: anywhere; }
+  .gb-app .match .ms { font-size: .82rem; overflow-wrap: anywhere; margin-top: 2px; }
+  .gb-app .grade { font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
+  .gb-app .g-strong { background: #dff3e6; color: var(--good); }
+  .gb-app .g-possible { background: #fff1d6; color: var(--flag); }
+  .gb-app .g-weak { background: #eceff3; color: var(--muted); }
+  .gb-app .jump { display: flex; flex-wrap: wrap; gap: 6px; }
+  .gb-app .jump a { font-size: .82rem; font-weight: 600; border: 1px solid #c4d3e4; background: #eef3f9; border-radius: 16px; padding: 6px 10px; text-decoration: none; }
+  .gb-app .chk { display: grid; gap: 2px; }
+  .gb-app label.ck { display: flex; gap: 10px; align-items: flex-start; padding: 8px 2px; border-bottom: 1px solid #f0f2f5; font-size: .9rem; cursor: pointer; }
+  .gb-app label.ck input { width: 22px; height: 22px; flex: 0 0 22px; margin: 0; }
+  .gb-app label.ck span { overflow-wrap: anywhere; min-width: 0; }
+  .gb-app ol.srcs { padding-left: 20px; font-size: .86rem; }
+  .gb-app ol.srcs li { margin-bottom: 9px; overflow-wrap: anywhere; scroll-margin-top: 60px; }
+  .gb-app footer { max-width: 1000px; margin: 0 auto; padding: 8px 14px 28px; font-size: .78rem; color: var(--muted); }
+  .gb-app .gb-credit { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--line); text-align: center; font-size: 12px; letter-spacing: .02em; color: var(--muted); }
+  .gb-app .gb-credit a { color: inherit; text-decoration: none; }
+</style>
+</head>
+<body class="gb-app">
+<header>
+  <h1>Gearboxes</h1>
+  <p>Types, parts, calcs, lip seals, oil, maintenance, faults, couplings and keys.</p>
+</header>
+<div class="gb-top">
+  <nav class="gb-nav" id="gb-nav" aria-label="Sections"></nav>
+</div>
+<main id="gb-main"></main>
+<footer>
+  Reference only. Figures come from the makers’ catalogues and guidance in Sources; ⚠ marks values that vary by maker, are partial, derived, or need checking. Always follow the gearbox manual and your site’s safe system of work.
+  <p class="gb-credit"><a href="../tools/">Built by DJK</a></p>
+</footer>
+<script src="gb-data.js"></script>
+<script src="gb-logic.js"></script>
+<script src="gb-ui.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* not critical */ });
+}
+</script>
+</body>
+</html>

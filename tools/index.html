@@ -28,6 +28,8 @@
       /rigging/   Rigging & Lifting       (its own manifest + service worker)
       /maths/     Field Maths             (its own manifest + service worker)
       /hydraulics/ Hydraulics & Pneumatics (its own manifest + service worker)
+      /gearboxes/ Gearboxes               (its own manifest + service worker)
+      /measure/   Measurement             (its own manifest + service worker)
       https://pump-manuals.pages.dev/  Manuals  (private, Cloudflare Access login)
   The site root (/) redirects here. The root sw.js is only a clean-up
   worker for old Flange ID installs and is not registered by this page.
@@ -146,6 +148,15 @@
     </div>
   </a>
 
+  <a class="tool" href="../measure/">
+    <img src="icons/measure-192.png" alt="" width="76" height="76">
+    <div>
+      <h2>Measurement</h2>
+      <p>Reading verniers and micrometers (metric and inch), depth and bore gauges, DTIs and cosine error, ISO 286 fits lookup, a fraction/inch/mm chart and a scored practice mode.</p>
+      <span class="go">Open Measurement →</span>
+    </div>
+  </a>
+
   <h2 class="cat">Welding &amp; fabrication</h2>
   <a class="tool" href="../welding/">
     <img src="icons/welding-192.png" alt="" width="76" height="76">
@@ -163,6 +174,16 @@
       <h2>Rigging &amp; Lifting</h2>
       <p>Sling SWL calculator, colour codes, angles, CoG and load weights, accessories, banksman signals, inspection and LOLER.</p>
       <span class="go">Open Rigging &amp; Lifting →</span>
+    </div>
+  </a>
+
+  <h2 class="cat">Power transmission</h2>
+  <a class="tool" href="../gearboxes/">
+    <img src="icons/gearboxes-192.png" alt="" width="76" height="76">
+    <div>
+      <h2>Gearboxes</h2>
+      <p>Gearbox types and parts, ratio, torque, service factor and gear module calcs, lip seal size finder, gear oils, maintenance, faults, couplings and alignment, and key sizes.</p>
+      <span class="go">Open Gearboxes →</span>
     </div>
   </a>
 
@@ -188,10 +209,10 @@
 
   <div class="card">
     <h3>Put this menu, or an app, on your home screen</h3>
-    <p style="margin:0">Each one installs on its own, so you can have thirteen separate icons:</p>
+    <p style="margin:0">Each one installs on its own, so you can have fifteen separate icons:</p>
     <ol>
       <li><b>This menu (Technician Tools):</b> on Android (Chrome) tap ⋮, then <b>Install app</b>. On iPhone (Safari) tap Share, then <b>Add to Home Screen</b>.</li>
-      <li><b>Flange ID</b>, <b>Pipe Reference</b>, <b>Lubricants Reference</b>, <b>Bearing Reference</b>, <b>Machining Reference</b>, <b>Welding &amp; Fabrication</b>, <b>Spanner Sizes</b>, <b>Bolt Tightening</b>, <b>Rigging &amp; Lifting</b>, <b>Field Maths</b>, <b>Hydraulics &amp; Pneumatics</b> and <b>Manuals:</b> open the app first, then install it from there the same way.</li>
+      <li><b>Flange ID</b>, <b>Pipe Reference</b>, <b>Lubricants Reference</b>, <b>Bearing Reference</b>, <b>Machining Reference</b>, <b>Welding &amp; Fabrication</b>, <b>Spanner Sizes</b>, <b>Bolt Tightening</b>, <b>Rigging &amp; Lifting</b>, <b>Field Maths</b>, <b>Hydraulics &amp; Pneumatics</b>, <b>Gearboxes</b>, <b>Measurement</b> and <b>Manuals:</b> open the app first, then install it from there the same way.</li>
     </ol>
     <p style="margin:8px 0 0">Once a page has been opened online, it works offline.</p>
   </div>
@@ -203,7 +224,7 @@
 </footer>
 <script>
 // When this page is running as an installed app, open the apps (Flange ID,
-// Pipe Reference, Lubricants Reference, Bearing Reference, Machining Reference, Welding & Fabrication, Spanner Sizes, Bolt Tightening, Rigging & Lifting, Field Maths, Hydraulics & Pneumatics, Manuals) in a new window
+// Pipe Reference, Lubricants Reference, Bearing Reference, Machining Reference, Welding & Fabrication, Spanner Sizes, Bolt Tightening, Rigging & Lifting, Field Maths, Hydraulics & Pneumatics, Gearboxes, Measurement, Manuals) in a new window
 // so the phone can hand them to their own icons instead of showing them
 // inside this menu.
 if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
