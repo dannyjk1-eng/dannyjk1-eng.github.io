@@ -90,7 +90,7 @@
   }
   function slingDiagram(legs, hitch, beta, bnd) {
     const col = { v: '#1a8a4a', a: '#1a8a4a', b: '#c98a00', x: '#c0392b' }[bnd] || '#5d6b7a';
-    const W = 320, H = 200, hx = 160, hy = 34, len = 120;
+    const W = 320, H = 214, hx = 160, hy = 34, len = 120;
     const b = Math.max(0, Math.min(isFinite(beta) ? beta : 0, 80));
     const rr = (d) => d * Math.PI / 180;
     let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Sling angle diagram">';
@@ -111,12 +111,13 @@
       if (b > 2) {
         const ar = 46; const ax = hx + ar * Math.sin(rr(b)), ay = hy + ar * Math.cos(rr(b));
         s += '<path d="M' + hx + ' ' + (hy + ar) + ' A' + ar + ' ' + ar + ' 0 0 0 ' + ax.toFixed(1) + ' ' + ay.toFixed(1) + '" fill="none" stroke="#0b5cad" stroke-width="2"/>';
-        s += '<text x="' + (hx + 52) + '" y="' + (hy + 22) + '" font-size="13" fill="#0b5cad">β = ' + fmt(b, 1) + '°</text>';
-        s += '<text x="' + (hx - 52) + '" y="' + (hy + 22) + '" font-size="12" text-anchor="end" fill="#5d6b7a">' + fmt(2 * b, 1) + '° incl.</text>';
+        // angle labels sit in the top corners, clear of the legs at any angle
+        s += '<text x="' + (W - 8) + '" y="18" font-size="13" text-anchor="end" fill="#0b5cad">β = ' + fmt(b, 1) + '°</text>';
+        s += '<text x="8" y="18" font-size="12" fill="#5d6b7a">' + fmt(2 * b, 1) + '° incl.</text>';
       }
     }
     const msg = bnd === 'x' ? 'Over 60° — never lift' : bnd === 'b' ? '45°–60°: reduced rating' : 'Within 0°–45°';
-    s += '<text x="' + hx + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" font-weight="700" fill="' + col + '">' + msg + '</text>';
+    s += '<text x="' + hx + '" y="' + (H - 8) + '" text-anchor="middle" font-size="12" font-weight="700" fill="' + col + '">' + msg + '</text>';
     return s + '</svg>';
   }
 
@@ -184,10 +185,11 @@
     s += '<line x1="' + xG + '" y1="' + yH + '" x2="' + xG + '" y2="' + (yP + 22) + '" stroke="#8a97a6" stroke-dasharray="4 4"/>';
     s += '<line x1="' + xG + '" y1="' + yH + '" x2="' + xA + '" y2="' + yP + '" stroke="#0b5cad" stroke-width="3"/><line x1="' + xG + '" y1="' + yH + '" x2="' + xB + '" y2="' + yP + '" stroke="#0b5cad" stroke-width="3"/>';
     s += '<circle cx="' + xG + '" cy="' + (yP + 11) + '" r="6" fill="#fff" stroke="#c0392b" stroke-width="2"/><path d="M' + (xG - 6) + ' ' + (yP + 11) + 'h12M' + xG + ' ' + (yP + 5) + 'v12" stroke="#c0392b" stroke-width="2"/>';
-    s += '<text x="' + (xA - 4) + '" y="' + (yP - 6) + '" font-size="13" text-anchor="end" fill="#1d2733">A</text><text x="' + (xB + 4) + '" y="' + (yP - 6) + '" font-size="13" fill="#1d2733">B</text>';
+    s += '<text x="' + (xA - 9) + '" y="' + (yP - 6) + '" font-size="13" text-anchor="end" fill="#1d2733">A</text><text x="' + (xB + 9) + '" y="' + (yP - 6) + '" font-size="13" fill="#1d2733">B</text>';
     s += '<text x="' + ((xA + xG) / 2) + '" y="' + (yP + 40) + '" font-size="12" text-anchor="middle" fill="#5d6b7a">a = ' + fmt(a, 2) + ' m</text>';
     s += '<text x="' + ((xG + xB) / 2) + '" y="' + (yP + 56) + '" font-size="12" text-anchor="middle" fill="#5d6b7a">b = ' + fmt(b, 2) + ' m</text>';
-    s += '<text x="' + (xG + 8) + '" y="' + (yH - 4) + '" font-size="12" fill="#1d2733">hook</text>';
+    // 'hook' label centred above the apex, clear of both legs and the dashed CoG line
+    s += '<text x="' + xG.toFixed(1) + '" y="' + Math.max(12, yH - 10) + '" font-size="12" text-anchor="middle" fill="#1d2733">hook</text>';
     return s + '</svg>';
   }
   function cogFind() {

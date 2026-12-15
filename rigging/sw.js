@@ -2,7 +2,7 @@
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
  * Only touches caches named 'rigging-ref-*' so it never deletes the other apps' caches.
  */
-const CACHE = 'rigging-ref-v2';
+const CACHE = 'rigging-ref-v3';
 const FILES = [
   './', './index.html', './manifest.json',
   './rig-data.js', './rig-logic.js', './rig-ui.js',
