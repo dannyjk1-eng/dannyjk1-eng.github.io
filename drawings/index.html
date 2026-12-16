@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drawings</title>
+<meta name="theme-color" content="#0b5cad">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Drawings">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<!--
+  Drawings — index.html
+  Screen only: layout and CSS. Data, logic and screens live in:
+    dr-data.js   sources, P&ID symbol catalogue (own SVGs), ISA letters, glossary, drawing tables   (global DR_DATA)
+    dr-logic.js  tag decoder, cut length, search, quiz builder                                       (global DrLogic)
+    dr-ui.js     builds the tabs, diagrams, decoder, quiz                                            (global DrUI)
+  Ids are dr-*, CSS is scoped to .dr-app, storage key drawings.state
+-->
+<style>
+  .dr-app { --bg: #f3f5f8; --card: #fff; --ink: #1d2733; --muted: #5d6b7a; --line: #dde3ea; --brand: #0b5cad; --good: #1a8a4a; --bad: #c0392b; --flag: #a05a00; }
+  .dr-app, .dr-app * { box-sizing: border-box; }
+  .dr-app [hidden] { display: none !important; }
+  body.dr-app { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+  .dr-app header { background: var(--brand); color: #fff; padding: 14px 16px; }
+  .dr-app header h1 { margin: 0; font-size: 1.3rem; }
+  .dr-app header p { margin: 2px 0 0; opacity: .85; font-size: .9rem; }
+  .dr-app .dr-top { max-width: 1000px; margin: 12px auto 0; padding: 0 12px; display: grid; gap: 6px; }
+  .dr-app .dr-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .dr-app .dr-nav button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .dr-app main { max-width: 1000px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+  .dr-app main > * { min-width: 0; }
+  .dr-app .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; scroll-margin-top: 8px; }
+  .dr-app h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .dr-app h3 { font-size: .95rem; margin: 14px 0 6px; }
+  .dr-app p { margin: 0 0 8px; overflow-wrap: anywhere; }
+  .dr-app .seg { display: flex; border: 1px solid #b9c3cf; border-radius: 7px; overflow: hidden; background: #fff; margin-bottom: 12px; }
+  .dr-app .seg button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 9px 2px; border: 0; border-left: 1px solid #dfe5ec; background: #fff; font-size: .88rem; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .dr-app .seg button:first-child { border-left: 0; }
+  .dr-app .seg button.on { background: var(--brand); color: #fff; }
+  .dr-app .field { margin-bottom: 10px; min-width: 0; }
+  .dr-app .field label { display: block; overflow-wrap: anywhere; font-weight: 600; font-size: .88rem; margin-bottom: 3px; }
+  .dr-app .field .hint { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .dr-app input[type=text], .dr-app select { width: 100%; min-height: 44px; padding: 9px 10px; font: inherit; font-size: 1rem; border: 1px solid #b9c3cf; border-radius: 7px; background: #fff; color: var(--ink); min-width: 0; }
+  .dr-app .pin { display: flex; gap: 6px; min-width: 0; }
+  .dr-app .pin input { flex: 1 1 auto; }
+  .dr-app .pin select { flex: 0 0 78px; width: 78px; padding: 9px 4px; }
+  .dr-app .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .dr-app .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  /* Multi-field rows: each field is a column with its label stretched, so inputs line up along the bottom even when a label wraps. */
+  .dr-app .row2 > .field, .dr-app .row3 > .field { display: flex; flex-direction: column; }
+  .dr-app .row2 > .field > .lh, .dr-app .row3 > .field > .lh { flex: 1 0 auto; overflow-wrap: anywhere; }
+  .dr-app .field .lh .hint { margin: -1px 0 4px; }
+  @media (max-width: 460px) {
+    /* phones: three-up rows become one column so labels and pickers are never cut off */
+    .dr-app .row3 { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .dr-app .row2:has(.pin) { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  }
+  .dr-app .note { font-size: .82rem; color: var(--muted); margin: 6px 0; }
+  .dr-app .muted { color: var(--muted); font-size: .82rem; }
+  .dr-app .warnbox { background: #fff6e8; border-left: 4px solid var(--flag); padding: 7px 10px; font-size: .86rem; margin: 8px 0; border-radius: 4px; overflow-wrap: anywhere; }
+  .dr-app .errbox { background: #fdecea; border-left: 4px solid var(--bad); padding: 8px 10px; font-size: .88rem; margin: 8px 0; border-radius: 4px; overflow-wrap: anywhere; }
+  .dr-app .btn { appearance: none; border: 1px solid var(--brand); background: #fff; color: var(--brand); border-radius: 7px; padding: 9px 12px; min-height: 42px; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; margin-top: 8px; }
+  .dr-app .res { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; }
+  .dr-app .big { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 4px 0 8px; }
+  .dr-app .big > div { background: #f4f7fb; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  .dr-app .big .k { font-size: .74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .dr-app .big .v { font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; }
+  .dr-app .big .s { font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+  .dr-app .big .wide { grid-column: 1 / -1; }
+  .dr-app .src { font-size: .76rem; color: var(--muted); margin-top: 8px; overflow-wrap: anywhere; }
+  .dr-app a { color: var(--brand); }
+  .dr-app .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  .dr-app table.data { border-collapse: collapse; font-size: .84rem; width: 100%; }
+  .dr-app table.data th, .dr-app table.data td { border: 1px solid var(--line); padding: 5px 6px; text-align: right; white-space: nowrap; }
+  .dr-app table.data th { background: #f0f3f7; font-weight: 600; }
+  .dr-app table.data td.l, .dr-app table.data th.l { text-align: left; white-space: normal; }
+  .dr-app table.how th, .dr-app table.how td { text-align: left; white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
+  .dr-app table.how td:first-child { width: 34%; font-weight: 600; }
+  .dr-app table.how thead th:empty { display: none; }
+  .dr-app details.ref { margin: 6px 0; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: #fbfcfe; }
+  .dr-app details.ref summary { cursor: pointer; font-size: .9rem; font-weight: 600; color: var(--brand); padding: 11px 0; }
+  .dr-app details.ref .body { padding: 0 0 10px; }
+  .dr-app ul.list { margin: 4px 0 8px; padding-left: 20px; font-size: .9rem; }
+  .dr-app ul.list li { margin: 0 0 6px; overflow-wrap: anywhere; }
+  .dr-app table.how ul.list { padding-left: 16px; font-size: .86rem; }
+  .dr-app ol.steps { margin: 4px 0 8px; padding-left: 22px; font-size: .88rem; }
+  .dr-app ol.steps li { margin: 0 0 6px; overflow-wrap: anywhere; }
+  .dr-app .dia { display: block; width: 100%; max-width: 420px; height: auto; margin: 4px auto 10px; background: #fbfcfe; border: 1px solid var(--line); border-radius: 8px; }
+  .dr-app svg text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .dr-app .symgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+  .dr-app .symgrid.fit { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .dr-app figure.sym { margin: 0; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfe; padding: 6px; text-align: center; min-width: 0; }
+  .dr-app .symsvg { width: 100%; max-width: 120px; height: auto; display: block; margin: 0 auto; }
+  .dr-app .fitsvg { width: 100%; max-width: 240px; height: auto; display: block; margin: 0 auto; }
+  .dr-app figure.sym figcaption { font-size: .8rem; font-weight: 600; margin-top: 4px; overflow-wrap: anywhere; }
+  .dr-app .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; background: #eef2f6; padding: 2px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .dr-app .pill { display: inline-block; font-size: .75rem; padding: 1px 7px; border-radius: 10px; background: #e8edf2; font-weight: 600; }
+  .dr-app .matches { display: grid; gap: 6px; }
+  .dr-app .match { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  .dr-app .match.top { border-color: var(--brand); background: #f2f7fd; }
+  .dr-app .match .mh { overflow-wrap: anywhere; }
+  .dr-app .match .ms { font-size: .82rem; overflow-wrap: anywhere; margin-top: 2px; }
+  .dr-app .grade { font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
+  .dr-app .g-strong { background: #dff3e6; color: var(--good); }
+  .dr-app .g-possible { background: #fff1d6; color: var(--flag); }
+  .dr-app .g-weak { background: #eceff3; color: var(--muted); }
+  .dr-app .jump { display: flex; flex-wrap: wrap; gap: 6px; }
+  .dr-app .jump a { font-size: .82rem; font-weight: 600; border: 1px solid #c4d3e4; background: #eef3f9; border-radius: 16px; padding: 6px 10px; text-decoration: none; }
+  .dr-app .chk { display: grid; gap: 2px; }
+  .dr-app label.ck { display: flex; gap: 10px; align-items: flex-start; padding: 8px 2px; border-bottom: 1px solid #f0f2f5; font-size: .9rem; cursor: pointer; }
+  .dr-app label.ck input { width: 22px; height: 22px; flex: 0 0 22px; margin: 0; }
+  .dr-app label.ck span { overflow-wrap: anywhere; min-width: 0; }
+  .dr-app ol.srcs { padding-left: 20px; font-size: .86rem; }
+  .dr-app ol.srcs li { margin-bottom: 9px; overflow-wrap: anywhere; scroll-margin-top: 60px; }
+  .dr-app footer { max-width: 1000px; margin: 0 auto; padding: 8px 14px 28px; font-size: .78rem; color: var(--muted); }
+  .dr-app .dr-credit { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--line); text-align: center; font-size: 12px; letter-spacing: .02em; color: var(--muted); }
+  .dr-app .dr-credit a { color: inherit; text-decoration: none; }
+  .dr-app .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+  .dr-app .chips button { appearance: none; border: 1px solid #c4d3e4; background: #eef3f9; color: var(--brand); border-radius: 16px; padding: 7px 11px; min-height: 36px; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }
+  .dr-app .chips button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .dr-app .symgrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .dr-app figure.sym .std { font-size: .72rem; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+  .dr-app figure.sym .sn { font-size: .76rem; text-align: left; margin-top: 4px; overflow-wrap: anywhere; }
+  .dr-app figure.sym .sf { font-size: .74rem; text-align: left; margin-top: 4px; color: var(--flag); overflow-wrap: anywhere; }
+  .dr-app .wide { display: block; width: 100%; max-width: 560px; height: auto; margin: 4px auto 10px; background: #fbfcfe; border: 1px solid var(--line); border-radius: 8px; }
+  .dr-app .mini { width: 44px; height: 30px; display: block; }
+  .dr-app .tagres { font-size: 1.15rem; font-weight: 700; margin: 4px 0 8px; overflow-wrap: anywhere; }
+  .dr-app .gl { border-bottom: 1px solid #eef1f4; padding: 8px 0; min-width: 0; }
+  .dr-app .gl b { color: var(--brand); }
+  .dr-app .gl .gn { font-size: .84rem; color: var(--muted); overflow-wrap: anywhere; }
+  .dr-app .qopts { display: grid; gap: 8px; margin: 10px 0; }
+  .dr-app .qopts button { appearance: none; text-align: left; border: 1px solid #b9c3cf; background: #fff; border-radius: 8px; padding: 11px 12px; min-height: 46px; font: inherit; font-size: .92rem; cursor: pointer; color: var(--ink); overflow-wrap: anywhere; }
+  .dr-app .qopts button.right { border-color: var(--good); background: #e8f6ee; }
+  .dr-app .qopts button.wrong { border-color: var(--bad); background: #fdecea; }
+  .dr-app .qsym { width: 100%; max-width: 220px; height: auto; display: block; margin: 0 auto; background: #fbfcfe; border: 1px solid var(--line); border-radius: 8px; }
+  .dr-app .qtag { font-size: 1.6rem; font-weight: 800; text-align: center; letter-spacing: .06em; margin: 6px 0; }
+  .dr-app .score { display: flex; gap: 10px; flex-wrap: wrap; font-size: .86rem; }
+  .dr-app .warnbox.red { background: #fdecea; border-left-color: var(--bad); }
+  .dr-app .lk { display: grid; gap: 8px; }
+  .dr-app .lk a { display: block; border: 1px solid #c4d3e4; background: #eef3f9; border-radius: 8px; padding: 10px 12px; text-decoration: none; font-weight: 600; font-size: .9rem; overflow-wrap: anywhere; }
+  .dr-app .lk a span { display: block; font-weight: 400; font-size: .8rem; color: var(--muted); }
+</style>
+</head>
+<body class="dr-app">
+<header>
+  <h1>Drawings</h1>
+  <p>P&amp;ID symbols, tag letters, engineering drawings, isometrics, schematics and abbreviations.</p>
+</header>
+<div class="dr-top">
+  <nav class="dr-nav" id="dr-nav" aria-label="Sections"></nav>
+</div>
+<main id="dr-main"></main>
+<footer>
+  Reference only. Symbols are our own drawings in the style of the standards; descriptions are in our own words from the guides in Sources. ⚠ marks company variants and items to check. Your site’s drawing legend always wins.
+  <p class="dr-credit"><a href="../tools/">Built by DJK</a></p>
+</footer>
+<script src="dr-data.js"></script>
+<script src="dr-logic.js"></script>
+<script src="dr-ui.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* not critical */ });
+}
+</script>
+</body>
+</html>
