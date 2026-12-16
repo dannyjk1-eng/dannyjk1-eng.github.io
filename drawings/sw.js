@@ -2,7 +2,7 @@
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
  * Only touches caches named 'drawings-ref-*' so it never deletes the other apps' caches.
  */
-const CACHE = 'drawings-ref-v1';
+const CACHE = 'drawings-ref-v2';
 const FILES = [
   './', './index.html', './manifest.json',
   './dr-data.js', './dr-logic.js', './dr-ui.js',
