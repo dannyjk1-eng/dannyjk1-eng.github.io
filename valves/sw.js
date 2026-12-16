@@ -2,7 +2,7 @@
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
  * Only touches caches named 'valves-ref-*' so it never deletes the other apps' caches.
  */
-const CACHE = 'valves-ref-v1';
+const CACHE = 'valves-ref-v2';
 const FILES = [
   './', './index.html', './manifest.json',
   './vl-data.js', './vl-logic.js', './vl-ui.js',
