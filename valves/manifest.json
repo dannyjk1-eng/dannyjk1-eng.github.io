@@ -1,0 +1,38 @@
+{
+  "id": "/valves/",
+  "name": "Valves — types, selection, fitting, maintenance and water-industry practice",
+  "short_name": "Valves",
+  "description": "Valve reference for water and wastewater plant: gate, sluice, globe, ball, butterfly, plug, diaphragm, knife gate, penstock, check, PRV/PSV, air, float and pinch valves with cutaways; a which-valve selector; fitting, maintenance, fault finding and exploded repair drawings; field ID, closing direction, hydrants and WRAS; actuators, isolation safety and a Kv/Cv calculator. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5f8",
+  "theme_color": "#0b5cad",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

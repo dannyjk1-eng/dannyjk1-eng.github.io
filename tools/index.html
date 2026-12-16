@@ -30,6 +30,9 @@
       /hydraulics/ Hydraulics & Pneumatics (its own manifest + service worker)
       /gearboxes/ Gearboxes               (its own manifest + service worker)
       /measure/   Measurement             (its own manifest + service worker)
+      /valves/    Valves                  (its own manifest + service worker)
+      /drawings/  Drawings                (its own manifest + service worker)
+      /plc/       PLC Basics              (its own manifest + service worker)
       https://pump-manuals.pages.dev/  Manuals  (private, Cloudflare Access login)
   The site root (/) redirects here. The root sw.js is only a clean-up
   worker for old Flange ID installs and is not registered by this page.
@@ -197,6 +200,33 @@
     </div>
   </a>
 
+  <a class="tool" href="../valves/">
+    <img src="icons/valves-192.png" alt="" width="76" height="76">
+    <div>
+      <h2>Valves</h2>
+      <p>Valve types with cutaways, a which-valve selector, fitting, gland repacking, fault finding, exploded repair drawings, field ID, closing direction, actuators, isolation safety and a Kv/Cv calculator.</p>
+      <span class="go">Open Valves →</span>
+    </div>
+  </a>
+
+  <h2 class="cat">Drawings &amp; controls</h2>
+  <a class="tool" href="../drawings/">
+    <img src="icons/drawings-192.png" alt="" width="76" height="76">
+    <div>
+      <h2>Drawings</h2>
+      <p>P&amp;ID symbols, instrument tag decoder, engineering drawings and tolerances, isometrics with a cut-length calculator, electrical schematics for fitters, water abbreviations and a quiz.</p>
+      <span class="go">Open Drawings →</span>
+    </div>
+  </a>
+  <a class="tool" href="../plc/">
+    <img src="icons/plc-192.png" alt="" width="76" height="76">
+    <div>
+      <h2>PLC Basics</h2>
+      <p>Scan cycle, I/O and 4–20 mA, Allen-Bradley addressing with Siemens notes, ladder logic, SCADA and telemetry, safety, fault finding, and a ladder simulator with checked exercises.</p>
+      <span class="go">Open PLC Basics →</span>
+    </div>
+  </a>
+
   <h2 class="cat">Manuals</h2>
   <a class="tool" href="https://pump-manuals.pages.dev/">
     <img src="icons/manuals-192.png" alt="" width="76" height="76">
@@ -209,10 +239,10 @@
 
   <div class="card">
     <h3>Put this menu, or an app, on your home screen</h3>
-    <p style="margin:0">Each one installs on its own, so you can have fifteen separate icons:</p>
+    <p style="margin:0">Each one installs on its own, so you can have eighteen separate icons:</p>
     <ol>
       <li><b>This menu (Technician Tools):</b> on Android (Chrome) tap ⋮, then <b>Install app</b>. On iPhone (Safari) tap Share, then <b>Add to Home Screen</b>.</li>
-      <li><b>Flange ID</b>, <b>Pipe Reference</b>, <b>Lubricants Reference</b>, <b>Bearing Reference</b>, <b>Machining Reference</b>, <b>Welding &amp; Fabrication</b>, <b>Spanner Sizes</b>, <b>Bolt Tightening</b>, <b>Rigging &amp; Lifting</b>, <b>Field Maths</b>, <b>Hydraulics &amp; Pneumatics</b>, <b>Gearboxes</b>, <b>Measurement</b> and <b>Manuals:</b> open the app first, then install it from there the same way.</li>
+      <li><b>Flange ID</b>, <b>Pipe Reference</b>, <b>Lubricants Reference</b>, <b>Bearing Reference</b>, <b>Machining Reference</b>, <b>Welding &amp; Fabrication</b>, <b>Spanner Sizes</b>, <b>Bolt Tightening</b>, <b>Rigging &amp; Lifting</b>, <b>Field Maths</b>, <b>Hydraulics &amp; Pneumatics</b>, <b>Gearboxes</b>, <b>Measurement</b>, <b>Valves</b>, <b>Drawings</b>, <b>PLC Basics</b> and <b>Manuals:</b> open the app first, then install it from there the same way.</li>
     </ol>
     <p style="margin:8px 0 0">Once a page has been opened online, it works offline.</p>
   </div>
@@ -224,7 +254,7 @@
 </footer>
 <script>
 // When this page is running as an installed app, open the apps (Flange ID,
-// Pipe Reference, Lubricants Reference, Bearing Reference, Machining Reference, Welding & Fabrication, Spanner Sizes, Bolt Tightening, Rigging & Lifting, Field Maths, Hydraulics & Pneumatics, Gearboxes, Measurement, Manuals) in a new window
+// Pipe Reference, Lubricants Reference, Bearing Reference, Machining Reference, Welding & Fabrication, Spanner Sizes, Bolt Tightening, Rigging & Lifting, Field Maths, Hydraulics & Pneumatics, Gearboxes, Measurement, Valves, Drawings, PLC Basics, Manuals) in a new window
 // so the phone can hand them to their own icons instead of showing them
 // inside this menu.
 if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {

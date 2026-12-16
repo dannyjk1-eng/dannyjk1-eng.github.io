@@ -1,0 +1,38 @@
+{
+  "id": "/drawings/",
+  "name": "Drawings — P&ID symbols, tags, engineering drawings, isometrics and schematics",
+  "short_name": "Drawings",
+  "description": "Drawing reading reference for water plant: searchable P&ID symbols (ISO 10628 / ISA-5.1 style), instrument tag decoder and loop numbers, engineering drawings (projection, line types, sections, dimensions, tolerances, fits, surface finish, GD&T), piping isometrics with a cut-length calculator, electrical schematics for fitters (DOL, star-delta, VSD, MCC), UK water abbreviations and a quiz. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5f8",
+  "theme_color": "#0b5cad",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
