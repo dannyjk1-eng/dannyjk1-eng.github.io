@@ -1,0 +1,38 @@
+{
+  "id": "/plumbing/",
+  "name": "Plumbing — copper, fittings, bending, soldering, Water Regs and testing",
+  "short_name": "Plumbing",
+  "description": "Plumbing reference for a UK fitter: copper tube tables, compression / solder / press / push-fit fittings with cross-sections, bending with an offset calculator, soldering, Water Regs and WRAS backflow, pipe supports and expansion, pressure testing and flushing, threads and sealing, plastic pipe, faults and a quiz. Gas work is not covered. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5f8",
+  "theme_color": "#0b5cad",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
