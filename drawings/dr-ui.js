@@ -41,7 +41,7 @@
       note('All drawings here are our own, drawn from written descriptions of ISO 10628-2 (equipment, valves, piping) and ISA-5.1 (instruments and signal lines). Standards are paywalled, so the shapes are close but not copies. ⚠ items vary between companies.') + src('DKISO', 'DKVS', 'DKISA', 'DTVAL', 'DTACT', 'DTPUMP', 'DTLINE', 'SEWAU')) +
       card('ISO vs US-style legends: what changes', ul([
         '<b>Gate valve:</b> ISO adds a short bar across the middle; a plain bow-tie is a general valve in ISO but a gate valve on US-style legends.',
-        '<b>Check valve:</b> ISO puts a small dot on the inlet corner; US-style legends fill one half.',
+        '<b>Check valve:</b> the usual form is a bow-tie with the downstream (outlet) triangle filled, with a flow arrow; ISO puts a small dot on the upper corner of the inlet side.',
         '<b>Control valve:</b> ISO draws an arrow through the body and no actuator; US-style P&amp;IDs draw the actuator (dome, M, S) on the stem.',
         '<b>Pumps and compressors:</b> ISO uses a circle with lines meeting (pump) or narrowing without meeting (compressor); US legends draw a circle with a tangential outlet on a base.',
         '<b>Instruments:</b> ISO 10628-2 has no instrument symbols. ISO-style drawings use IEC 62424 ovals, others use ISA-5.1 bubbles.',
