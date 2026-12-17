@@ -2,7 +2,7 @@
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
  * Only touches caches named 'plumbing-ref-*' so it never deletes the other apps' caches.
  */
-const CACHE = 'plumbing-ref-v1';
+const CACHE = 'plumbing-ref-v2';
 const FILES = [
   './', './index.html', './manifest.json',
   './pl-data.js', './pl-logic.js', './pl-ui.js',
