@@ -41,6 +41,9 @@
     { id: 'wsf', t: 'WaterSafe — What should I do if a pipe freezes?', u: 'https://www.watersafe.org.uk/advice/general_plumbing_advice/winter_advice/what_should_i_do_if_a_pipe_freezes/' },
     { id: 'vai', t: 'Vaillant UK — How to clear an airlock in a hot water system', u: 'https://www.vaillant.co.uk/advice/heating-tips/home-advice/how-to-clear-an-airlock-in-a-hot-water-system/' },
     { id: 'wras', t: 'WRAS — Approvals Directory (search WRAS-approved products)', u: 'https://www.wrasapprovals.co.uk/approvals-directory/' },
+    { id: 'bpec', t: 'BPEC — Essential Plumbing Skills: Copper Pipe (most benders bend at 4 × diameter to the centre line; 15 mm 60 mm, 22 mm 88 mm)', u: 'https://bpec.org.uk/wp-content/uploads/2019/11/BPEC-Essential-Plumbing-Skills-Copper-Pipefinal-version.pdf' },
+    { id: 'bpec2', t: 'BPEC — Copper Skills: producing bends and offsets (4 × diameter centreline radius; spring back)', u: 'http://bpec.org.uk/wp-content/uploads/2016/01/BPEC-Copper-Bends.pdf' },
+    { id: 'robend', t: 'Rothenberger — ROBEND H+W Plus operating instructions (R column: 15 mm 45 mm, 22 mm 81 mm) and product page', u: 'https://rothenberger.com/gb-en/products/manual-bending-devices/robend-h-w-plus-15mm-with-handle-bar-24515' },
   ];
 
   // Copper density 8.9 g/cm³ [mcib] — used only to calculate kg/m where no maker figure was found (marked "calc").
@@ -91,8 +94,13 @@
   // Push-fit: Speedfit pipe stop distance [sf]; Hep2O insertion depth incl. sleeve [hep]
   const PUSH_DEPTH = [[10, 20, 28], [15, 30, 32], [22, 35, 33], [28, 44, 36]];
 
-  // Bending guide [mcib] Table 9 (root = inside radius)
+  // Minimum bend radius (copper makers) [mcib] Table 9 (root = inside radius). Not the radius a hand bender's former produces.
   const BEND_CU = [['Under 10 mm', '3 × OD', 'External spring or bending machine'], ['10–22 mm', '3 × OD', 'Internal spring or bending machine'], ['Over 22 mm', '3 × OD', 'Bending machine']];
+  // Hand bender radii: [bender, 15 mm, 22 mm, radius type, note]
+  const BENDER_R = [
+    ['Typical hand bender (BPEC general guide)', '60 mm', '88 mm', 'Centreline (4 \u00d7 OD)', 'BPEC says \u201cmost benders\u201d. Not tied to one brand.'],
+    ['Rothenberger ROBEND H+W Plus', '45 mm \u26a0', '81 mm \u26a0', 'Not stated \u26a0', 'From the R column of the operating instructions.'],
+  ];
   // Plastic minimum bend radii (mm): [OD, Speedfit PEX with clips, Speedfit PB with clips, Speedfit cold-forming bend, Hep2O 8×D] [sf] [hep]
   const BEND_PLASTIC = [[10, 100, 80, 30, 80], [15, 175, 175, 75, 120], [22, 225, 225, 110, 176], [28, 300, 300, null, null]];
 
@@ -123,5 +131,5 @@
   const TAPGAP = [['Not exceeding G ½', '20 mm'], ['Over G ½, not exceeding G ¾', '25 mm'], ['Over G ¾', '70 mm']];
 
   window.PL_DATA = { SOURCES, CU_DENSITY, COPPER, COILS, OD_TOL, IMPERIAL, CONEX_TURNS, CONEX_TURNS_OTHER, CONEX_TORQUE, CONEX_DIMS, PRESS_DEPTH, BPRESS_BRAZE, PUSH_DEPTH,
-    BEND_CU, BEND_PLASTIC, CLIP_CU, CLIP_SS, CLIP_PL, CLIP_PE, EXPANSION, BSP, BF_AIR, BF_MECH, TAPGAP };
+    BEND_CU, BENDER_R, BEND_PLASTIC, CLIP_CU, CLIP_SS, CLIP_PL, CLIP_PE, EXPANSION, BSP, BF_AIR, BF_MECH, TAPGAP };
 })();

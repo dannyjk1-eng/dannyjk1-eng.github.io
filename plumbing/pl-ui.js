@@ -7,7 +7,7 @@
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
   const S = store.get('plumbing.state', {}) || {};
   const save = () => store.set('plumbing.state', S);
-  const DEF = { cu_od: '15.14', off_a: '45', off_o: '100', off_x: '300', bd_r: '60', bd_a: '90', ex_m: 'cu', ex_l: '10', ex_t: '60', bsp_od: '20.9' };
+  const DEF = { cu_od: '15.14', off_a: '45', off_o: '100', off_x: '300', bd_r: '', bd_a: '90', ex_m: 'cu', ex_l: '10', ex_t: '60', bsp_od: '20.9' };
   const val = (k) => (S[k] !== undefined ? S[k] : (DEF[k] !== undefined ? DEF[k] : ''));
   const n = (k) => L.num(val(k));
   const W = '⚠';
@@ -108,6 +108,19 @@
       tx(113, 206, 'A = fixed end to back of bend') + tx(32, 128, 'Fixed end', { anchor: 'start' }) + tx(132, 108, 'Bend start mark', { anchor: 'end' }) + tx(158, 171, 'Setback = R') +
       labs([['Back of bend', 60, 196, 60], ['Intersection', 150, 190, 150]], 222);
     return svg(340, 214, '90 degree bend marking', body);
+  }
+  function dMeasure() {
+    // 90 degree bend laid flat; outside lines of both legs extended to the back corner C = (206, 172)
+    const d = 'M 24 144 H 140 A 60 60 0 0 0 200 84 V 16';
+    const body = pipe(d, 11) +
+      ln(14, 172, 214, 172, { c: MID, w: 1, dash: '5 3' }) + ln(206, 180, 206, 10, { c: MID, w: 1, dash: '5 3' }) +
+      ci(206, 172, 3, { f: '#fff', c: B, w: 1.5 }) +
+      ln(140, 150, 140, 178, { c: MID, w: 1 }) +
+      ln(140, 180, 140, 190, { c: MID, w: 1 }) + ln(206, 180, 206, 190, { c: MID, w: 1 }) +
+      dim(141, 188, 205, 188) + tx(150, 205, 'Outside radius', { anchor: 'end' }) +
+      tx(128, 128, 'Bend starts', { anchor: 'end' }) + ln(134, 131, 140, 143, { c: MID, w: 1 }) +
+      labs([['Back corner', 172, 206, 172], ['Straight edge', 40, 206, 30]], 226);
+    return svg(340, 220, 'Measuring the outside radius of a 90 degree bend', body);
   }
   function dOffset() {
     const d = 'M 10 150 H 90 L 170 70 H 250';
@@ -240,23 +253,44 @@
     if (Number.isFinite(x) && x > 0) out += '<h3>Where to mark</h3>' + ol(['Mark 1 (first bend centre): ' + fmt(x, 0) + ' mm from the pipe end.', 'Mark 2 (second bend centre): ' + fmt(x + r.travel, 0) + ' mm from the pipe end, which is the travel (' + fmt(r.travel, 0) + ' mm) past mark 1.', 'Bend both to ' + a + '° in opposite directions, keeping them in the same plane.']);
     return out + '<p class="note">These are centreline figures for sharp bends. Real bends have a radius, and where each mark goes on the former depends on the machine ' + W + '. Try a scrap piece first.</p>';
   }
+  const PRESETS = [['', 'Choose…'], ['60', 'Typical hand bender 15 mm: 60 mm (BPEC)'], ['88', 'Typical hand bender 22 mm: 88 mm (BPEC)'], ['45', 'ROBEND H+W Plus 15 mm: 45 mm ' + W], ['81', 'ROBEND H+W Plus 22 mm: 81 mm ' + W]];
+  const presetOpts = () => PRESETS.map((o) => '<option value="' + o[0] + '"' + (String(val('bd_r')) === o[0] && o[0] !== '' ? ' selected' : '') + '>' + o[1] + '</option>').join('');
   function bendRes() {
     const r = n('bd_r'), a = n('bd_a');
-    if (!Number.isFinite(r) || r <= 0) return errb('Enter the centreline bend radius of your former in mm.');
+    if (!Number.isFinite(r) || r <= 0) return '<p class="note">Enter your bender’s centreline radius, pick a preset, or measure it as shown above. The minimum 3 × OD is not the radius your bender makes.</p>';
     const b = L.bend(r, a);
     return big([['Setback (tangent length)', fmt(b.tan, 1) + ' mm', 'R × tan(θ/2)'], ['Arc length', fmt(b.arc, 1) + ' mm', 'R × θ (radians)'], ['Gain', fmt(b.gain, 1) + ' mm', '2 × setback − arc. The bent pipe needs this much less than the two straight legs measured to the corner.', true]]);
   }
   function bending() {
     return card('Bending copper',
       '<p>Copper bends cold. Use a spring for small sizes, or a bending machine with a former and guide. Mueller says sand loading and hot bending are no longer needed.</p>' +
-      table(['Tube OD', 'Min inside (root) radius', 'Method'], D.BEND_CU) +
+      '<h3>Minimum bend radius (copper makers)</h3>' +
+      table(['Tube OD', 'Minimum inside (root) radius'], D.BEND_CU.map((r) => [r[0], r[1] + '<small>' + r[2] + '</small>'])) +
+      warn('<b>This is a minimum, not what your bender makes.</b> 3 × OD is the tightest bend the copper makers allow before the tube is at risk of kinking or thinning. Hand benders and machines use larger formers, so a real bend is usually bigger: for 15 mm, 3 × OD is 45 mm, while BPEC gives 60 mm to the centre line for most benders. Measure your own bender (see below).') +
       ul(['Spring bending is normally limited to 22 mm and tight bends are not advised (Wednesbury). Springs should be to BS 5431.', W + ' Conflict: Mueller\u2019s table gives 3 × OD (inside radius). The same guide also says bends over the knee with a spring should be no tighter than 5 × the tube diameter to the inside of the bend. Use 5 × D for hand and spring work and 3 × D only on a machine.', 'Do not spring-bend coiled (annealed) tube.', 'Hard tube (R290, Table Z) cannot be bent. Mueller says hard-drawn tube over 18 mm is generally not suitable for bending.', 'Over 54 mm, or tighter than 3 × D inside radius, is specialist work.', 'Corrugations on the inside of a bend, or flattening on the outside, mean the guide pressure is wrong. Severe ones can cause erosion or fatigue cracks.']) +
-      src('mcib', 'wedY', 'wedZ'), 'pl-bend') +
+      src('mcib', 'wedY', 'wedZ', 'bpec'), 'pl-bend') +
+    card('Hand bender radii',
+      '<p>The radius a bender produces depends on its former. Published figures:</p>' +
+      D.BENDER_R.map((r) => '<h3>' + r[0] + '</h3>' + table(['Pipe', 'Radius', 'Measured to'], [['15 mm', r[1], r[3]], ['22 mm', r[2], r[3]]]) + '<p class="note">' + r[4] + '</p>').join('') +
+      ul(['BPEC, the plumbing training body, says most benders bend at 4 × the pipe diameter to the centre line: 60 mm for 15 mm and 88 mm for 22 mm. The inside radius is then 52.5 mm (15 mm) or 77 mm (22 mm).',
+        W + ' Rothenberger lists the ROBEND H+W Plus with R = 45 mm (15 mm) and 81 mm (22 mm), but does not say whether R is to the centre line or the inside of the bend. It is a tight-radius bender, so do not assume it matches a GLM-type lever bender.',
+        'No published former radius was found for the Irwin / Record / Hilmor GLM, the Rothenberger Multibender, Monument or Draper 15/22 mm hand benders. Their instructions and data sheets checked do not give one, so they are left out. Measure yours.',
+        'Copper springs back a little when released, so the finished bend opens slightly (BPEC, Hilmor).']) +
+      '<h3>Measure your own bender</h3>' + dMeasure() +
+      ol(['Bend a scrap piece of the same size pipe to 90° on your bender, and let it spring back.',
+        'Lay it flat. Put a straight edge along the back (outside) of each straight leg and mark where the two lines cross. That crossing is the back corner.',
+        'On one leg, find where the pipe leaves the straight edge and starts to curve (the start of the bend).',
+        'Measure from the back corner to the start of the bend, along that leg. This is the outside radius.',
+        'Centreline radius R = outside radius − half the pipe OD (7.5 mm for 15 mm, 11 mm for 22 mm).',
+        'For a 90° bend the setback is R. Enter R in the calculator below.']) +
+      '<p class="note">Example: if the outside radius measures 67.5 mm on 15 mm pipe, R = 67.5 − 7.5 = 60 mm, the BPEC figure.</p>' +
+      src('bpec', 'bpec2', 'robend', 'hil'), 'pl-bender') +
     card('Marking out a 90° bend', dBend90() +
       ol(['Decide the dimension from a fixed point (the fitting or the end) to the back (outside) of the finished bend, A.', 'Hilmor method: measure and mark the dimension on the pipe. Put the pipe in the former, then use a square against the pipe and the bottom of the former groove (for an inside measurement) or the outside edge of the former (for an outside measurement), and slide the pipe until the mark meets it.', 'Bend steadily to 90°, using the 45° and 90° marks on the former disc. Check with a square. Copper springs back a little.', 'Keep the former and guide clean and free of grit.']) +
       '<p class="note">Each machine has its own mark-up rule. Follow the instructions for yours ' + W + '.</p>' +
       '<h3>Gain and setback</h3><p>On a bend of centreline radius R, each tangent point is R × tan(θ/2) back from where the straight legs would meet. For 90° that is R. The arc is shorter than the two setbacks added together. The difference is the <b>gain</b>, so a pipe measured to the corner is too long by that amount.</p>' +
-      '<div class="row2">' + inp('bd_r', 'Centreline radius R (mm)', 'From your former') + sel('bd_a', 'Bend angle', [['90', '90°'], ['60', '60°'], ['45', '45°'], ['30', '30°'], ['22.5', '22.5°']], 'Angle of this bend') + '</div><div id="pl-bdr" class="res">' + bendRes() + '</div>' +
+      '<div class="field">' + lh('bd_pre', 'Preset', 'Fills in the radius below') + '<select id="pl-bd_pre" data-k="bd_pre">' + presetOpts() + '</select></div>' +
+      '<div class="row2">' + inp('bd_r', 'Your bender’s radius (mm)', 'Centreline radius R') + sel('bd_a', 'Bend angle', [['90', '90°'], ['60', '60°'], ['45', '45°'], ['30', '30°'], ['22.5', '22.5°']], 'Angle of this bend') + '</div><div id="pl-bdr" class="res">' + bendRes() + '</div>' +
       src('hil'), 'pl-b90') +
     card('Offsets (sets)', dOffset() +
       '<p>An offset moves a pipe sideways onto a parallel line using two equal bends in opposite directions. <b>O</b> is the offset, <b>T</b> the travel along the sloping part, <b>A</b> the advance along the run and <b>θ</b> the bend angle.</p>' +
@@ -465,7 +499,8 @@
       card(W + ' Check before relying on', ul([
         'BS EN 1057, BS EN 1254 and BS EN 806 are paywalled. Their content here comes from makers\u2019 and water companies\u2019 published summaries and could not be checked against the standards.',
         'Compression tightening turns differ by maker (Conex 1¼ turns for 15 mm half hard; Kuterlite ¾ turn). Use the brand\u2019s own figure.',
-        'Copper bend radius: Mueller gives 3 × OD (machine) and also 5 × D (spring or over the knee) to the inside of the bend.',
+        'Copper bend radius: Mueller gives 3 × OD (machine) and also 5 × D (spring or over the knee) to the inside of the bend. These are minimums; a hand bender’s former is usually larger (BPEC: most benders 4 × OD to the centre line).',
+        'ROBEND H+W Plus R values (45 mm for 15 mm, 81 mm for 22 mm): Rothenberger does not say whether R is centreline or inside radius. No former radius is published for the GLM, Multibender, Monument or Draper hand benders.',
         'The mark-up rule for each bending machine is maker-specific. The offset calculator gives centreline geometry only.',
         'Test procedures differ: the Regulations (1.5 ×; 1 h, or Test A / B), EN 806-4 via ESW (1.65 × working), Hep2O (45 min stages) and Speedfit (2 bar then 10 bar for 10 min each).',
         'Copper 6–12 mm and Table Z above 54 mm come from old BS 2871 tables via Engineering ToolBox. kg/m marked "calc" is calculated.',
@@ -510,10 +545,10 @@
         S.quiz = st; save(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
       if (e.target.closest('[data-quizreset]')) { const st = S.quiz || {}; S.quiz = { a: {}, best: st.best }; save(); render(); window.scrollTo(0, 0); return; }
     });
-    document.addEventListener('input', (e) => { const k = e.target.dataset && e.target.dataset.k; if (!k) return; S[k] = e.target.value; save(); recalc(); });
-    document.addEventListener('change', (e) => { const el = e.target; if (el.dataset && el.dataset.k) { S[el.dataset.k] = el.value; save(); recalc(); } });
+    document.addEventListener('input', (e) => { const k = e.target.dataset && e.target.dataset.k; if (!k) return; S[k] = e.target.value; if (k === 'bd_r') { const p = $('pl-bd_pre'); if (p) p.value = [...p.options].some((o) => o.value && o.value === e.target.value) ? e.target.value : ''; } save(); recalc(); });
+    document.addEventListener('change', (e) => { const el = e.target; if (el.dataset && el.dataset.k) { S[el.dataset.k] = el.value; if (el.dataset.k === 'bd_pre' && el.value) { S.bd_r = el.value; const i = $('pl-bd_r'); if (i) i.value = el.value; } else if (el.dataset.k === 'bd_r') { const p = $('pl-bd_pre'); if (p) p.value = [...p.options].some((o) => o.value && o.value === el.value) ? el.value : ''; } save(); recalc(); } });
     render();
   }
-  window.PlUI = { init, diagrams: () => [dCompression(), dSolder(false), dSolder(true), dPress(), dPush(), dBend90(), dOffset(), dPassover(), dCrank(), dAA(), dAB(), dTapGap()], quizCount: Q.length };
+  window.PlUI = { init, diagrams: () => [dCompression(), dSolder(false), dSolder(true), dPress(), dPush(), dBend90(), dMeasure(), dOffset(), dPassover(), dCrank(), dAA(), dAB(), dTapGap()], quizCount: Q.length };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
