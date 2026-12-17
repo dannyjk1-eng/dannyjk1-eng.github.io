@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plumbing</title>
+<meta name="theme-color" content="#0b5cad">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Plumbing">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<!--
+  Plumbing — index.html
+  Screen only: layout and CSS. Data, formulas and screens live in:
+    pl-data.js   sourced data (copper tables, fittings, bending, clips, expansion, BSP, backflow, sources)  (global PL_DATA)
+    pl-logic.js  offset, bend, expansion, copper mass and size matching                                   (global PlLogic)
+    pl-ui.js     builds the tabs, SVG diagrams, calculators and quiz                                       (global PlUI)
+-->
+<style>
+  .pl-app { --bg: #f3f5f8; --card: #fff; --ink: #1d2733; --muted: #5d6b7a; --line: #dde3ea; --brand: #0b5cad; --good: #1a8a4a; --bad: #c0392b; --flag: #a05a00; }
+  .pl-app, .pl-app * { box-sizing: border-box; }
+  .pl-app [hidden] { display: none !important; }
+  body.pl-app { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+  .pl-app header { background: var(--brand); color: #fff; padding: 14px 16px; }
+  .pl-app header h1 { margin: 0; font-size: 1.3rem; }
+  .pl-app header p { margin: 2px 0 0; opacity: .85; font-size: .9rem; }
+  .pl-app .pl-top { max-width: 1000px; margin: 12px auto 0; padding: 0 12px; display: grid; gap: 6px; }
+  .pl-app .pl-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .pl-app .pl-nav button { min-width: 0; min-height: 42px; padding: 8px 2px; border: 1px solid #b9c3cf; border-radius: 7px; background: #fff; color: var(--ink); font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
+  .pl-app .pl-nav button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .pl-app main { max-width: 1000px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+  .pl-app main > * { min-width: 0; }
+  .pl-app .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; scroll-margin-top: 8px; }
+  .pl-app h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .pl-app h3 { font-size: .95rem; margin: 14px 0 6px; }
+  .pl-app p { margin: 0 0 8px; overflow-wrap: anywhere; }
+  .pl-app .seg { display: flex; border: 1px solid #b9c3cf; border-radius: 7px; overflow: hidden; background: #fff; margin-bottom: 12px; }
+  .pl-app .seg button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 9px 2px; border: 0; border-left: 1px solid #dfe5ec; background: #fff; font-size: .88rem; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .pl-app .seg button:first-child { border-left: 0; }
+  .pl-app .seg button.on { background: var(--brand); color: #fff; }
+  .pl-app .field { margin-bottom: 10px; min-width: 0; }
+  .pl-app .field label { display: block; overflow-wrap: anywhere; font-weight: 600; font-size: .88rem; margin-bottom: 3px; }
+  .pl-app .field .hint { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .pl-app input[type=text], .pl-app select { width: 100%; min-height: 44px; padding: 9px 10px; font: inherit; font-size: 1rem; border: 1px solid #b9c3cf; border-radius: 7px; background: #fff; color: var(--ink); min-width: 0; }
+  .pl-app .pin { display: flex; gap: 6px; min-width: 0; }
+  .pl-app .pin input { flex: 1 1 auto; }
+  .pl-app .pin select { flex: 0 0 78px; width: 78px; padding: 9px 4px; }
+  .pl-app .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .pl-app .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  /* Multi-field rows: each field is a column with its label stretched, so inputs line up along the bottom even when a label wraps. */
+  .pl-app .row2 > .field, .pl-app .row3 > .field { display: flex; flex-direction: column; }
+  .pl-app .row2 > .field > .lh, .pl-app .row3 > .field > .lh { flex: 1 0 auto; overflow-wrap: anywhere; }
+  .pl-app .field .lh .hint { margin: -1px 0 4px; }
+  @media (max-width: 460px) {
+    /* phones: three-up rows become one column so labels and pickers are never cut off */
+    .pl-app .row3 { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .pl-app .row2:has(.pin) { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  }
+  .pl-app .row2.pc h3 { margin-top: 6px; }
+  .pl-app .pill + svg { margin-top: 8px; }
+  @media (max-width: 460px) { .pl-app .row2.pc { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+  .pl-app .note { font-size: .82rem; color: var(--muted); margin: 6px 0; }
+  .pl-app .muted { color: var(--muted); font-size: .82rem; }
+  .pl-app .warnbox { background: #fff6e8; border-left: 4px solid var(--flag); padding: 7px 10px; font-size: .86rem; margin: 8px 0; border-radius: 4px; overflow-wrap: anywhere; }
+  .pl-app .errbox { background: #fdecea; border-left: 4px solid var(--bad); padding: 8px 10px; font-size: .88rem; margin: 8px 0; border-radius: 4px; overflow-wrap: anywhere; }
+  .pl-app .btn { appearance: none; border: 1px solid var(--brand); background: #fff; color: var(--brand); border-radius: 7px; padding: 9px 12px; min-height: 42px; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; margin-top: 8px; }
+  .pl-app .res { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; }
+  .pl-app .big { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 4px 0 8px; }
+  .pl-app .big > div { background: #f4f7fb; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  .pl-app .big .k { font-size: .74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .pl-app .big .v { font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; }
+  .pl-app .big .s { font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+  .pl-app .big .wide { grid-column: 1 / -1; }
+  .pl-app .src { font-size: .76rem; color: var(--muted); margin-top: 8px; overflow-wrap: anywhere; }
+  .pl-app a { color: var(--brand); }
+  .pl-app .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  .pl-app table.data { border-collapse: collapse; font-size: .84rem; width: 100%; }
+  .pl-app table.data th, .pl-app table.data td { border: 1px solid var(--line); padding: 5px 6px; text-align: right; white-space: nowrap; }
+  .pl-app table.data th { background: #f0f3f7; font-weight: 600; }
+  .pl-app table.data td.l, .pl-app table.data th.l { text-align: left; white-space: normal; }
+  .pl-app table.how th, .pl-app table.how td { text-align: left; white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
+  .pl-app table.how td:first-child { width: 34%; font-weight: 600; }
+  .pl-app table.how thead th:empty { display: none; }
+  .pl-app details.ref { margin: 6px 0; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: #fbfcfe; }
+  .pl-app details.ref summary { cursor: pointer; font-size: .9rem; font-weight: 600; color: var(--brand); padding: 11px 0; }
+  .pl-app details.ref .body { padding: 0 0 10px; }
+  .pl-app ul.list { margin: 4px 0 8px; padding-left: 20px; font-size: .9rem; }
+  .pl-app ul.list li { margin: 0 0 6px; overflow-wrap: anywhere; }
+  .pl-app table.how ul.list { padding-left: 16px; font-size: .86rem; }
+  .pl-app ol.steps { margin: 4px 0 8px; padding-left: 22px; font-size: .88rem; }
+  .pl-app ol.steps li { margin: 0 0 6px; overflow-wrap: anywhere; }
+  .pl-app .dia { display: block; width: 100%; max-width: 420px; height: auto; margin: 4px auto 10px; background: #fbfcfe; border: 1px solid var(--line); border-radius: 8px; }
+  .pl-app svg text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .pl-app .symgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+  .pl-app .symgrid.fit { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .pl-app figure.sym { margin: 0; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfe; padding: 6px; text-align: center; min-width: 0; }
+  .pl-app .symsvg { width: 100%; max-width: 120px; height: auto; display: block; margin: 0 auto; }
+  .pl-app .fitsvg { width: 100%; max-width: 240px; height: auto; display: block; margin: 0 auto; }
+  .pl-app figure.sym figcaption { font-size: .8rem; font-weight: 600; margin-top: 4px; overflow-wrap: anywhere; }
+  .pl-app .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; background: #eef2f6; padding: 2px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .pl-app .pill { display: inline-block; font-size: .75rem; padding: 1px 7px; border-radius: 10px; background: #e8edf2; font-weight: 600; }
+  .pl-app .matches { display: grid; gap: 6px; }
+  .pl-app .match { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  .pl-app .match.top { border-color: var(--brand); background: #f2f7fd; }
+  .pl-app .match .mh { overflow-wrap: anywhere; }
+  .pl-app .match .ms { font-size: .82rem; overflow-wrap: anywhere; margin-top: 2px; }
+  .pl-app .grade { font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
+  .pl-app .g-strong { background: #dff3e6; color: var(--good); }
+  .pl-app .g-possible { background: #fff1d6; color: var(--flag); }
+  .pl-app .g-weak { background: #eceff3; color: var(--muted); }
+  .pl-app .jump { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pl-app .jump a { font-size: .82rem; font-weight: 600; border: 1px solid #c4d3e4; background: #eef3f9; border-radius: 16px; padding: 6px 10px; text-decoration: none; }
+  .pl-app .chk { display: grid; gap: 2px; }
+  .pl-app label.ck { display: flex; gap: 10px; align-items: flex-start; padding: 8px 2px; border-bottom: 1px solid #f0f2f5; font-size: .9rem; cursor: pointer; }
+  .pl-app label.ck input { width: 22px; height: 22px; flex: 0 0 22px; margin: 0; }
+  .pl-app label.ck span { overflow-wrap: anywhere; min-width: 0; }
+  .pl-app ol.srcs { padding-left: 20px; font-size: .86rem; }
+  .pl-app ol.srcs li { margin-bottom: 9px; overflow-wrap: anywhere; scroll-margin-top: 60px; }
+  .pl-app footer { max-width: 1000px; margin: 0 auto; padding: 8px 14px 28px; font-size: .78rem; color: var(--muted); }
+  .pl-app .pl-credit { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--line); text-align: center; font-size: 12px; letter-spacing: .02em; color: var(--muted); }
+  .pl-app .pl-credit a { color: inherit; text-decoration: none; }
+  .pl-app header a.back { color: inherit; font-weight: 600; text-decoration: none; margin-right: 6px; }
+  .pl-app .ua { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
+  .pl-app .ua > div { border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 14px; min-width: 0; }
+  .pl-app .ua .u { border-left: 4px solid #1f8a4c; }
+  .pl-app .ua .a { border-left: 4px solid #c0392b; }
+  .pl-app .ua ul { margin: 4px 0 0; padding-left: 18px; }
+  .pl-app .pair { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 700px) { .pl-app .pair { grid-template-columns: 1fr 1fr; } }
+  .pl-app td small { display: block; color: var(--muted); font-size: 12px; }
+  .pl-app .qq { border-top: 1px solid var(--line); padding: 10px 0; }
+  .pl-app .qt { margin: 0 0 6px; }
+  .pl-app .qa { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  .pl-app .qb { text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; color: inherit; min-height: 44px; }
+  .pl-app .qb.ok { background: #e7f6ec; border-color: #1f8a4c; }
+  .pl-app .qb.no { background: #fdecea; border-color: #c0392b; }
+  .pl-app .qb:disabled { color: inherit; opacity: 1; }
+  .pl-app .qe { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body class="pl-app">
+<header>
+  <h1>Plumbing</h1>
+  <p><a class="back" href="../tools/">‹ Tools</a> Copper, fittings, bending, soldering, Water Regs, supports, testing, threads, plastic, faults and quiz.</p>
+</header>
+<div class="pl-top">
+  <nav class="pl-nav" id="pl-nav" aria-label="Sections"></nav>
+</div>
+<main id="pl-main"></main>
+<footer>
+  Reference only. Figures come from the makers’, water companies’ and published summaries in Sources; ⚠ marks values that vary by maker, conflict between sources, or need checking. <b>Gas pipework is not covered: it is Gas Safe registered work.</b> Always follow the maker’s instructions, the Water Supply (Water Fittings) Regulations and your company procedures.
+  <p class="pl-credit"><a href="../tools/">Built by DJK</a></p>
+</footer>
+<script src="pl-data.js"></script>
+<script src="pl-logic.js"></script>
+<script src="pl-ui.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* not critical */ });
+}
+</script>
+</body>
+</html>
