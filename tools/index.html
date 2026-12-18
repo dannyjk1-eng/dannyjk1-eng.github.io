@@ -23,6 +23,7 @@
       /bearings/  Bearing Reference       (its own manifest + service worker)
       /machining/ Machining Reference     (its own manifest + service worker)
       /welding/   Welding & Fabrication   (its own manifest + service worker)
+      /spool/     Spool Piece Designer    (its own manifest + service worker)
       /spanner/   Spanner Sizes           (its own manifest + service worker)
       /torque/    Bolt Tightening         (its own manifest + service worker)
       /rigging/   Rigging & Lifting       (its own manifest + service worker)
@@ -171,6 +172,15 @@
     </div>
   </a>
 
+  <a class="tool" href="../spool/">
+    <img src="icons/spool-192.png" alt="" width="76" height="76">
+    <div>
+      <h2>Spool Piece Designer</h2>
+      <p>Parametric pipe spool builder using live Pipes and Flanges data: rotatable 3D shaded view, BS 8888 2D multi-view drawing with front/back flange &amp; clock-face labels, welded bosses, site/plant/fabricator notes, and print-to-PDF sheet.</p>
+      <span class="go">Open Spool Piece Designer →</span>
+    </div>
+  </a>
+
   <h2 class="cat">Lifting &amp; rigging</h2>
   <a class="tool" href="../rigging/">
     <img src="icons/rigging-192.png" alt="" width="76" height="76">
@@ -250,10 +260,10 @@
 
   <div class="card">
     <h3>Put this menu, or an app, on your home screen</h3>
-    <p style="margin:0">Each one installs on its own, so you can have nineteen separate icons:</p>
+    <p style="margin:0">Each one installs on its own, so you can have twenty separate icons:</p>
     <ol>
       <li><b>This menu (Technician Tools):</b> on Android (Chrome) tap ⋮, then <b>Install app</b>. On iPhone (Safari) tap Share, then <b>Add to Home Screen</b>.</li>
-      <li><b>Flange ID</b>, <b>Pipe Reference</b>, <b>Lubricants Reference</b>, <b>Bearing Reference</b>, <b>Machining Reference</b>, <b>Welding &amp; Fabrication</b>, <b>Spanner Sizes</b>, <b>Bolt Tightening</b>, <b>Rigging &amp; Lifting</b>, <b>Field Maths</b>, <b>Hydraulics &amp; Pneumatics</b>, <b>Gearboxes</b>, <b>Measurement</b>, <b>Valves</b>, <b>Plumbing</b>, <b>Drawings</b>, <b>PLC Basics</b> and <b>Manuals:</b> open the app first, then install it from there the same way.</li>
+      <li><b>Flange ID</b>, <b>Pipe Reference</b>, <b>Lubricants Reference</b>, <b>Bearing Reference</b>, <b>Machining Reference</b>, <b>Welding &amp; Fabrication</b>, <b>Spool Piece Designer</b>, <b>Spanner Sizes</b>, <b>Bolt Tightening</b>, <b>Rigging &amp; Lifting</b>, <b>Field Maths</b>, <b>Hydraulics &amp; Pneumatics</b>, <b>Gearboxes</b>, <b>Measurement</b>, <b>Valves</b>, <b>Plumbing</b>, <b>Drawings</b>, <b>PLC Basics</b> and <b>Manuals:</b> open the app first, then install it from there the same way.</li>
     </ol>
     <p style="margin:8px 0 0">Once a page has been opened online, it works offline.</p>
   </div>
@@ -265,7 +275,7 @@
 </footer>
 <script>
 // When this page is running as an installed app, open the apps (Flange ID,
-// Pipe Reference, Lubricants Reference, Bearing Reference, Machining Reference, Welding & Fabrication, Spanner Sizes, Bolt Tightening, Rigging & Lifting, Field Maths, Hydraulics & Pneumatics, Gearboxes, Measurement, Valves, Plumbing, Drawings, PLC Basics, Manuals) in a new window
+// Pipe Reference, Lubricants Reference, Bearing Reference, Machining Reference, Welding & Fabrication, Spool Piece Designer, Spanner Sizes, Bolt Tightening, Rigging & Lifting, Field Maths, Hydraulics & Pneumatics, Gearboxes, Measurement, Valves, Plumbing, Drawings, PLC Basics, Manuals) in a new window
 // so the phone can hand them to their own icons instead of showing them
 // inside this menu.
 if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {

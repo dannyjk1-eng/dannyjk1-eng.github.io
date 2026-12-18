@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spool Piece Designer — DJK</title>
+  <meta name="description" content="Parametric fabricated pipe spool designer with rotatable 3D Three.js isometric render, BS 8888 multi-view 2D engineering drawing, and Print-to-PDF manufacturing sheet.">
+  <meta name="theme-color" content="#0b5cad">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.min.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="topbar-brand">
+      <a class="back-link" href="../tools/">← Technician Tools</a>
+      <h1>Spool Piece Designer</h1>
+      <span class="subtitle">Parametric 3D + 2D Fabrication Sheet · Live Pipes &amp; Flanges Data</span>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" id="btn-reset-all" class="btn btn-ghost">Reset</button>
+      <button type="button" id="btn-print-pdf" class="btn btn-primary">Print / Save PDF</button>
+    </div>
+  </header>
+
+  <main class="workspace no-print">
+    <!-- Left / Top on mobile: Parametric Controls -->
+    <section class="controls-col" aria-label="Spool parameters">
+      <!-- Pipe -->
+      <div class="panel">
+        <h2 class="section-title">1. Pipe</h2>
+        <div class="field-grid">
+          <label class="field span-2">
+            <span>Pipe Standard &amp; Schedule (live from Pipes)</span>
+            <select id="pipe-series"></select>
+          </label>
+          <label class="field">
+            <span>Nominal Size (DN)</span>
+            <select id="pipe-dn"></select>
+          </label>
+          <label class="field">
+            <span>Overall Length (mm)</span>
+            <input type="number" id="pipe-length" min="150" max="6000" step="10" value="1000">
+          </label>
+        </div>
+        <div id="pipe-readout" class="readout-bar"></div>
+      </div>
+
+      <!-- End A Flange -->
+      <div class="panel">
+        <h2 class="section-title">2. End A (Left)</h2>
+        <div class="field-grid">
+          <label class="field span-2">
+            <span>End Type</span>
+            <select id="end-a-enabled">
+              <option value="flanged">Flanged (Welded)</option>
+              <option value="plain">Plain / 37.5° Bevelled</option>
+            </select>
+          </label>
+        </div>
+        <div id="end-a-fields" class="field-grid" style="margin-top:8px;">
+          <label class="field span-2">
+            <span>Flange Standard &amp; Rating (live from Flanges)</span>
+            <select id="end-a-table"></select>
+          </label>
+          <label class="field">
+            <span>Welded Connection</span>
+            <select id="end-a-conn">
+              <option value="WN">Weld-Neck (WN)</option>
+              <option value="SO">Slip-On (SO)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Flange DN</span>
+            <select id="end-a-dn"></select>
+          </label>
+          <label class="check-row span-2">
+            <input type="checkbox" id="end-a-sync" checked>
+            <span>Auto-match pipe DN</span>
+          </label>
+        </div>
+        <div id="end-a-readout" class="readout-bar"></div>
+      </div>
+
+      <!-- End B Flange -->
+      <div class="panel">
+        <h2 class="section-title">3. End B (Right)</h2>
+        <div class="field-grid">
+          <label class="field span-2">
+            <span>End Type</span>
+            <select id="end-b-enabled">
+              <option value="flanged">Flanged (Welded)</option>
+              <option value="plain">Plain / 37.5° Bevelled</option>
+            </select>
+          </label>
+        </div>
+        <div id="end-b-fields" class="field-grid" style="margin-top:8px;">
+          <label class="field span-2">
+            <span>Flange Standard &amp; Rating (live from Flanges)</span>
+            <select id="end-b-table"></select>
+          </label>
+          <label class="field">
+            <span>Welded Connection</span>
+            <select id="end-b-conn">
+              <option value="WN">Weld-Neck (WN)</option>
+              <option value="SO">Slip-On (SO)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Flange DN</span>
+            <select id="end-b-dn"></select>
+          </label>
+          <label class="check-row span-2">
+            <input type="checkbox" id="end-b-sync" checked>
+            <span>Auto-match pipe DN</span>
+          </label>
+        </div>
+        <div id="end-b-readout" class="readout-bar"></div>
+      </div>
+
+      <!-- Welded Bosses -->
+      <div class="panel">
+        <h2 class="section-title">4. Welded Bosses</h2>
+        <label class="field datum-field">
+          <span>Measure boss X positions from</span>
+          <select id="boss-datum">
+            <option value="back">Back of End A flange (default)</option>
+            <option value="front">Front face of End A</option>
+          </select>
+        </label>
+        <div id="boss-datum-note" class="note-line"></div>
+        <div class="note-line clock-note">Clock face viewed facing FRONT (raised face) of End A flange (12h = top, 3h = right, 6h = bottom, 9h = left).</div>
+        <div class="boss-actions">
+          <button type="button" id="btn-add-boss-half" class="btn btn-sm">+ 1/2" Boss</button>
+          <button type="button" id="btn-add-boss-1" class="btn btn-sm btn-teal">+ 1" Boss</button>
+          <button type="button" id="btn-add-boss-2" class="btn btn-sm btn-teal">+ 2" Boss</button>
+        </div>
+        <div id="boss-list" class="boss-list"></div>
+      </div>
+
+      <!-- Title Block & Notes -->
+      <div class="panel">
+        <h2 class="section-title">5. Drawing Title Block &amp; Notes</h2>
+        <div class="field-grid">
+          <label class="field">
+            <span>Spool Ref</span>
+            <input type="text" id="spool-ref" maxlength="24" value="SP-001">
+          </label>
+          <label class="field">
+            <span>Material</span>
+            <input type="text" id="spool-material" maxlength="48" value="Carbon Steel (ASTM A106 Gr.B)">
+          </label>
+          <label class="field">
+            <span>Site name</span>
+            <input type="text" id="site-name" maxlength="60" placeholder="e.g. Berwick STW">
+          </label>
+          <label class="field">
+            <span>Plant / Area</span>
+            <input type="text" id="plant-area" maxlength="80" placeholder="e.g. Inlet Works — Pump 2 Discharge">
+          </label>
+          <label class="field span-2">
+            <span>Fabrication / Weld Notes</span>
+            <textarea id="spool-notes" rows="2"></textarea>
+          </label>
+          <label class="field span-2">
+            <span>Fabricator notes (shown in the drawing NOTES box)</span>
+            <textarea id="fabricator-notes" rows="3" maxlength="400" placeholder="e.g. Full penetration welds, hydrotest to 1.5x PN, galvanise after fab"></textarea>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right / Bottom on mobile: 3D & 2D Viewer -->
+    <section class="viewer-col" aria-label="Spool visualization">
+      <div class="panel">
+        <div id="warnings-box" class="warnings-box" role="alert"></div>
+
+        <div class="viewer-toolbar">
+          <div class="seg-toggle" role="tablist" aria-label="View mode">
+            <button type="button" id="tab-3d" class="seg-btn active" role="tab" aria-selected="true">3D View</button>
+            <button type="button" id="tab-2d" class="seg-btn" role="tab" aria-selected="false">2D Drawing</button>
+          </div>
+          <div class="viewer-controls">
+            <button type="button" id="btn-reset-iso" class="btn btn-sm">Reset Iso</button>
+            <button type="button" id="btn-toggle-tags" class="btn btn-sm">Tags: On</button>
+          </div>
+        </div>
+
+        <div id="view-3d">
+          <div class="viewport-3d">
+            <div id="canvas-3d" class="canvas-3d"></div>
+            <div id="tags-3d" class="tags-3d"></div>
+          </div>
+          <div class="viewport-hint">Drag to orbit · Scroll / pinch to zoom · Right-drag / two-finger drag to pan</div>
+          <div class="viewport-hint clock-note">Clock face viewed facing FRONT (raised face) of End A flange (12h = top, 3h = right, 6h = bottom, 9h = left).</div>
+        </div>
+
+        <div id="view-2d" class="hidden">
+          <div id="svg-host" class="viewport-2d"></div>
+          <div class="viewport-hint">Third-angle orthographic projection (BS 8888 style) · Use Print / Save PDF for A4 landscape manufacturing sheet</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer no-print">
+    <a href="../tools/">← Technician Tools</a> · Spool Piece Designer · DJK · Reference only — verify all dimensions, weld procedures (WPS), and pressure ratings against OEM/project standards before fabrication.
+  </footer>
+
+  <!-- Dedicated A4 Landscape Print Sheet -->
+  <section id="print-sheet" aria-hidden="true"></section>
+
+  <!-- Live reference data directly from existing suite (zero duplicated tables) -->
+  <script src="../pipes/pipe-data.js"></script>
+  <script src="../flange/flange-data.js"></script>
+  <script src="spool-logic.js"></script>
+  <script src="spool-2d.js"></script>
+  <script type="module" src="spool-ui.js"></script>
+</body>
+</html>
