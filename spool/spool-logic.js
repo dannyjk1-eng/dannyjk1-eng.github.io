@@ -220,6 +220,19 @@
     };
   }
 
+  // Canonical conversion of an entered boss angle to clockwise degrees from the top,
+  // viewed facing the FRONT (raised face) of End A flange.
+  function toCwDeg(angleDeg, angleDir) {
+    const a = Number(angleDeg) || 0;
+    if (angleDir === 'CCW') return ((360 - (a % 360)) + 360) % 360;
+    return ((a % 360) + 360) % 360;
+  }
+
+  function fmtDeg(d) {
+    const v = Math.round(d * 10) / 10;
+    return String(v);
+  }
+
   function defaultState() {
     return {
       spoolRef: 'SP-001',
@@ -244,6 +257,8 @@
       },
       // Boss axial datum: 'back' = back of End A flange (default when flanged), 'front' = front face of End A
       bossDatum: 'back',
+      // Boss angle direction viewed facing FRONT (raised face) of End A: 'CW' (default) or 'CCW'
+      angleDir: 'CW',
       siteName: '',
       plantArea: '',
       fabricatorNotes: '',
@@ -355,7 +370,8 @@
     const endAFlanged = Boolean(endA.enabled && endA.spec);
     const endAThickness = endAFlanged ? Number(endA.spec.thickness) || 0 : 0;
     const bossDatum = (state.bossDatum === 'front' || !endAFlanged) ? 'front' : 'back';
-    const datumOffset = bossDatum === 'back' ? endAThickness : 0; // front-face X = stored X + offset
+    const datumOffset = bossDatum === 'back' ? endAThickness : 0;
+    const angleDir = state.angleDir === 'CCW' ? 'CCW' : 'CW'; // front-face X = stored X + offset
 
     // Normalise and validate bosses
     const rawBosses = Array.isArray(state.bosses) ? state.bosses : [];
@@ -368,7 +384,9 @@
       const xMm = xInput + datumOffset; // physical position from FRONT face of End A (drawing datum x=0)
       const xFromFront = xMm;
       const xFromBack = endAFlanged ? round(xMm - endAThickness, 1) : null;
-      const angleDeg = ((Number(b.angleDeg) || 0) % 360 + 360) % 360;
+      // Keep the entered value (0–360, 360 allowed); geometry uses cwDeg
+      const angleDeg = Math.max(0, Math.min(360, Number.isFinite(Number(b.angleDeg)) ? Number(b.angleDeg) : 0));
+      const cwDeg = toCwDeg(angleDeg, angleDir);
       const weldLeg = preset.weldLeg || 6;
       const tag = 'B' + (idx + 1);
       const sizeLabel = b.sizeLabel || preset.label;
@@ -405,6 +423,8 @@
         xFromFront,
         xFromBack,
         angleDeg,
+        cwDeg,
+        angleLabel: fmtDeg(angleDeg) + '° ' + angleDir,
         bossOd,
         bossHeight,
         bossBore,
@@ -419,7 +439,7 @@
         const a = bosses[i];
         const b = bosses[j];
         const dx = Math.abs(a.xMm - b.xMm);
-        let dAng = Math.abs(a.angleDeg - b.angleDeg);
+        let dAng = Math.abs(a.cwDeg - b.cwDeg);
         if (dAng > 180) dAng = 360 - dAng;
         const minAxial = a.bossOd / 2 + b.bossOd / 2 + 12;
         if (dx < minAxial && dAng < 55) {
@@ -464,6 +484,7 @@
       endAFlanged,
       endAThickness,
       datumOffset,
+      angleDir,
       series: seriesMeta,
       pipe,
       lengthMm,
@@ -481,6 +502,7 @@
   const api = {
     BOSS_PRESETS,
     round,
+    toCwDeg,
     getPipeSeries,
     getPipeSizes,
     getFlangeTables,

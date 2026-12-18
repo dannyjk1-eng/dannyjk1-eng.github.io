@@ -130,14 +130,27 @@
     return lines;
   }
 
-  const CLOCK_NOTE = 'Clock face viewed facing FRONT (raised face) of End A flange (12h = top, 3h = right, 6h = bottom, 9h = left).';
+  function angleNote(dir) {
+    return dir === 'CCW'
+      ? 'Angles viewed facing FRONT (raised face) of End A flange · 0° = Top · Anticlockwise (90° left, 180° bottom, 270° right).'
+      : 'Angles viewed facing FRONT (raised face) of End A flange · 0° = Top · Clockwise (90° right, 180° bottom, 270° left).';
+  }
 
-  function clockShort(deg) {
-    const map = { 0: '12h', 90: '3h', 180: '6h', 270: '9h' };
-    return map[deg] ? map[deg] : deg + '°';
+  // Fallback conversion if cwDeg is absent (mirrors SPOOL_LOGIC.toCwDeg)
+  function cwOf(b, dir) {
+    if (b.cwDeg != null) return b.cwDeg;
+    const a = Number(b.angleDeg) || 0;
+    return dir === 'CCW' ? ((360 - (a % 360)) + 360) % 360 : ((a % 360) + 360) % 360;
+  }
+
+  function degLabel(b, dir) {
+    if (b.angleLabel) return b.angleLabel;
+    return fmt(Number(b.angleDeg) || 0, 1) + '° ' + dir;
   }
 
   function renderSVG(spool) {
+    const angleDir = spool.angleDir === 'CCW' ? 'CCW' : 'CW';
+    const dirWord = angleDir === 'CCW' ? 'Anticlockwise' : 'Clockwise';
     const W = 1120;
     const H = 760;
 
@@ -300,10 +313,10 @@
     drawFrontEnd(spool.endB, false);
 
     // Draw Welded Bosses in Front Elevation
-    // Clock convention: 0° = 12 o'clock (top, -Y), 90° = 3 o'clock (toward viewer), 180° = 6 o'clock (bottom, +Y), 270° = 9 o'clock (away)
+    // Angle convention: 0° = top (-Y); CW 90° = right/near side; 180° = bottom; CW 270° = left/far side. Uses canonical cwDeg.
     for (const b of spool.bosses) {
       const bx = mapX(b.xMm);
-      const rad = (b.angleDeg * Math.PI) / 180;
+      const rad = (cwOf(b, angleDir) * Math.PI) / 180;
       const cosA = Math.cos(rad);
       const sinA = Math.sin(rad);
       const bR = Math.max(4, (b.bossOd / 2) * sy);
@@ -330,7 +343,7 @@
       } else {
         // Side-facing (near 90° or 270°) — draw concentric boss circles on pipe wall
         const cy = frontCY;
-        const farSide = sinA < -1e-9; // 180° < angle < 360° (e.g. 9h / 270°) is hidden behind the pipe
+        const farSide = sinA < -1e-9; // 180 < cwDeg < 360 is on the far side, hidden behind the pipe
         const dashed = farSide ? ' stroke-dasharray="4,2.5"' : '';
         out.push('<circle cx="' + fmt(bx) + '" cy="' + fmt(cy) + '" r="' + fmt(bR) + '" fill="' + (farSide ? '#ffffff' : '#e2e8f0') + '" fill-opacity="' + (farSide ? '0.55' : '1') + '" stroke="' + strokeCol + '" stroke-width="1.3"' + dashed + '/>');
         out.push('<circle cx="' + fmt(bx) + '" cy="' + fmt(cy) + '" r="' + fmt(bBoreR) + '" fill="' + (farSide ? 'none' : '#ffffff') + '" stroke="#475569" stroke-width="0.9"' + dashed + '/>');
@@ -386,7 +399,7 @@
       }
       // Label: measured value from the chosen datum, plus both datum values when End A is flanged
       const measured = datumBack ? b.xFromBack : b.xFromFront;
-      let label = b.tag + ': X=' + fmt(measured, 1) + (datumBack ? ' back' : '') + ' (' + b.sizeLabel + ' @ ' + clockShort(b.angleDeg) + ')';
+      let label = b.tag + ': X=' + fmt(measured, 1) + (datumBack ? ' back' : '') + ' (' + b.sizeLabel + ' @ ' + degLabel(b, angleDir) + ')';
       if (flA) label += ' · F' + fmt(b.xFromFront, 1) + ' / B' + fmt(b.xFromBack, 1);
       const size = 9.5;
       const w = textW(label, size, true) + 8;
@@ -452,7 +465,7 @@
     out.push('<text x="' + fmt(mapX(spool.lengthMm)) + '" y="' + fmt(dimBotY2 + 18) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e293b">END B' + (flB ? ' (' + spool.endB.connType + ')' : ' (PLAIN)') + '</text>');
 
     // =================================================================
-    // VIEW 2: END VIEW (TOP-RIGHT) — Flange Drilling & Boss Clock Angles
+    // VIEW 2: END VIEW (TOP-RIGHT) — Flange Drilling & Boss Angles
     // =================================================================
     const endViewTarget = flA ? { label: 'END A VIEW — LOOKING AT FRONT (RAISED FACE)', spec: flA } : (flB ? { label: 'END B VIEW', spec: flB } : { label: 'END A VIEW — PLAIN END', spec: null });
     const evCX = 925;
@@ -461,23 +474,19 @@
     const evScale = 92 / Math.max(evMaxDiam / 2, 40);
 
     out.push('<text x="760" y="36" font-size="11" font-weight="700" fill="#0f172a" letter-spacing="0.3">' + esc(endViewTarget.label) + '</text>');
-    const clockLines = wrapText(CLOCK_NOTE, 336, 8, false, 2);
-    clockLines.forEach((ln, i) => {
-      out.push('<text x="760" y="' + (48 + i * 10) + '" font-size="8" fill="#1e3a8a">' + esc((i === 0 ? 'Clock face from front: ' : '') + ln.replace(/^Clock face viewed facing FRONT \(raised face\) of End A flange /, '')) + '</text>');
-    });
-    if (endViewTarget.spec) {
-      out.push('<text x="1090" y="58" text-anchor="end" font-size="8.5" fill="#475569">' + esc(endViewTarget.spec.shortName + ' DN' + endViewTarget.spec.dn) + '</text>');
+    {
+      const specTxt = endViewTarget.spec ? endViewTarget.spec.shortName + ' DN' + endViewTarget.spec.dn + ' · ' : '';
+      out.push('<text x="760" y="50" font-size="8.5" fill="#1e3a8a">' + esc(specTxt + '0° = Top · ' + dirWord + ' (from front)') + '</text>');
     }
-
     // Centerlines
     out.push('<line x1="' + (evCX - 115) + '" y1="' + evCY + '" x2="' + (evCX + 115) + '" y2="' + evCY + '" stroke="#dc2626" stroke-width="0.8" stroke-dasharray="12,4,3,4"/>');
     out.push('<line x1="' + evCX + '" y1="' + (evCY - 115) + '" x2="' + evCX + '" y2="' + (evCY + 115) + '" stroke="#dc2626" stroke-width="0.8" stroke-dasharray="12,4,3,4"/>');
 
-    // Clock reference labels
-    out.push('<text x="' + evCX + '" y="' + (evCY - 120) + '" text-anchor="middle" font-size="9" font-weight="700" fill="#64748b">0° (12h)</text>');
-    out.push('<text x="' + (evCX + 122) + '" y="' + (evCY + 3) + '" text-anchor="start" font-size="9" font-weight="700" fill="#64748b">90°</text>');
+    // Angle reference labels (0° top; right/left swap for CCW)
+    out.push('<text x="' + evCX + '" y="' + (evCY - 120) + '" text-anchor="middle" font-size="9" font-weight="700" fill="#64748b">0°</text>');
+    out.push('<text x="' + (evCX + 122) + '" y="' + (evCY + 3) + '" text-anchor="start" font-size="9" font-weight="700" fill="#64748b">' + (angleDir === 'CCW' ? '270°' : '90°') + '</text>');
     out.push('<text x="' + evCX + '" y="' + (evCY + 128) + '" text-anchor="middle" font-size="9" font-weight="700" fill="#64748b">180°</text>');
-    out.push('<text x="' + (evCX - 122) + '" y="' + (evCY + 3) + '" text-anchor="end" font-size="9" font-weight="700" fill="#64748b">270°</text>');
+    out.push('<text x="' + (evCX - 122) + '" y="' + (evCY + 3) + '" text-anchor="end" font-size="9" font-weight="700" fill="#64748b">' + (angleDir === 'CCW' ? '90°' : '270°') + '</text>');
 
     const evPipeR = (spool.pipe.od / 2) * evScale;
     const evBoreR = Math.max(4, (spool.pipe.id / 2) * evScale);
@@ -515,9 +524,9 @@
     out.push('<circle cx="' + evCX + '" cy="' + evCY + '" r="' + fmt(evPipeR) + '" fill="none" stroke="#334155" stroke-width="1.2" stroke-dasharray="4,2"/>');
     out.push('<circle cx="' + evCX + '" cy="' + evCY + '" r="' + fmt(evBoreR) + '" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>');
 
-    // Boss clock orientation indicators on End View
+    // Boss angle orientation indicators on End View
     spool.bosses.forEach((b, idx) => {
-      const angRad = ((b.angleDeg - 90) * Math.PI) / 180;
+      const angRad = ((cwOf(b, angleDir) - 90) * Math.PI) / 180;
       const rStart = evPipeR;
       const rEnd = Math.min(108, evPipeR + Math.max(16, b.bossHeight * evScale * 0.7));
       const x1 = evCX + Math.cos(angRad) * rStart;
@@ -533,7 +542,7 @@
     // VIEW 3: PLAN VIEW (TOP) — Aligned with Front Elevation
     // =================================================================
     out.push('<text x="32" y="414" font-size="12" font-weight="700" fill="#0f172a" letter-spacing="0.4">PLAN VIEW (TOP)</text>');
-    out.push('<text x="732" y="414" text-anchor="end" font-size="9.5" fill="#475569">90° (3h) PROJECTS DOWN · 270° (9h) PROJECTS UP</text>');
+    out.push('<text x="732" y="414" text-anchor="end" font-size="9.5" fill="#475569">' + (angleDir === 'CCW' ? '270° PROJECTS DOWN · 90° PROJECTS UP (CCW from front)' : '90° PROJECTS DOWN · 270° PROJECTS UP (CW from front)') + '</text>');
 
     // Plan Centerline
     out.push('<line x1="' + fmt(originX - 24) + '" y1="' + fmt(planCY) + '" x2="' + fmt(originX + drawLenPx + 24) + '" y2="' + fmt(planCY) + '" stroke="#dc2626" stroke-width="0.9" stroke-dasharray="14,4,3,4"/>');
@@ -583,10 +592,10 @@
       out.push('<text x="' + fmt(backX + 7) + '" y="' + fmt(yb + 34) + '" font-size="8.5" font-weight="800" fill="#b45309">BACK</text>');
     }
 
-    // Plan View Bosses: sin(angle) projects in Plan (+Y = 90° front/down, -Y = 270° back/up; 0°/180° sit on centerline)
+    // Plan View Bosses: sin(cwDeg) projects in Plan (+Y = CW 90° near side/down, -Y = CW 270° far side/up; 0°/180° sit on centerline)
     sortedBosses.forEach((b, idx) => {
       const bx = mapX(b.xMm);
-      const rad = (b.angleDeg * Math.PI) / 180;
+      const rad = (cwOf(b, angleDir) * Math.PI) / 180;
       const sinA = Math.sin(rad);
       const cosA = Math.cos(rad);
       const bR = Math.max(4, (b.bossOd / 2) * sy);
@@ -631,7 +640,7 @@
 
     const datumBackTB = spool.bossDatum === 'back' && Boolean(flA);
     const bossSummary = spool.bosses.length === 0 ? 'None' : spool.bosses.map((b) =>
-      b.tag + ' ' + b.sizeLabel + ' @ X' + fmt(datumBackTB ? b.xFromBack : b.xFromFront, 1) + ' ' + clockShort(b.angleDeg)).join('; ');
+      b.tag + ' ' + b.sizeLabel + ' @ X' + fmt(datumBackTB ? b.xFromBack : b.xFromFront, 1) + ' ' + degLabel(b, angleDir)).join('; ');
     const rows = [
       ['SITE', spool.siteName || '—', '#0b5cad'],
       ['PLANT / AREA', spool.plantArea || '—', '#0b5cad'],
@@ -667,7 +676,7 @@
     out.push('<rect x="' + nbX + '" y="' + fmt(nbTop) + '" width="' + nbW + '" height="' + fmt(nbBot - nbTop) + '" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="0.8"/>');
     const noteLines = [];
     noteLines.push({ t: 'NOTES', size: 8, bold: true, col: '#64748b' });
-    wrapText(CLOCK_NOTE, nbW - 12, 7.4, false, 2).forEach((t) => noteLines.push({ t, size: 7.6, bold: false, col: '#1e3a8a' }));
+    wrapText(angleNote(angleDir), nbW - 12, 7.4, false, 2).forEach((t) => noteLines.push({ t, size: 7.6, bold: false, col: '#1e3a8a' }));
     const datumNote = flA
       ? 'Boss X datum: ' + (datumBackTB ? 'BACK of End A flange (amber dashed line, t = ' + fmt(spool.endAThickness, 1) + ' mm behind FRONT raised face).' : 'FRONT (raised face) of End A flange.') + ' F = from front face, B = from back of flange.'
       : 'Boss X datum: End A pipe end (End A plain).';

@@ -137,7 +137,14 @@
           </select>
         </label>
         <div id="boss-datum-note" class="note-line"></div>
-        <div class="note-line clock-note">Clock face viewed facing FRONT (raised face) of End A flange (12h = top, 3h = right, 6h = bottom, 9h = left).</div>
+        <div class="dir-row" role="group" aria-label="Boss angle direction">
+          <span class="dir-label">Angle direction (facing front of End A)</span>
+          <div class="seg-toggle dir-toggle">
+            <button type="button" id="dir-cw" class="seg-btn active" aria-pressed="true">Clockwise (CW)</button>
+            <button type="button" id="dir-ccw" class="seg-btn" aria-pressed="false">Anticlockwise (CCW)</button>
+          </div>
+        </div>
+        <div id="angle-note" class="note-line angle-note"></div>
         <div class="boss-actions">
           <button type="button" id="btn-add-boss-half" class="btn btn-sm">+ 1/2" Boss</button>
           <button type="button" id="btn-add-boss-1" class="btn btn-sm btn-teal">+ 1" Boss</button>
@@ -200,7 +207,7 @@
             <div id="tags-3d" class="tags-3d"></div>
           </div>
           <div class="viewport-hint">Drag to orbit · Scroll / pinch to zoom · Right-drag / two-finger drag to pan</div>
-          <div class="viewport-hint clock-note">Clock face viewed facing FRONT (raised face) of End A flange (12h = top, 3h = right, 6h = bottom, 9h = left).</div>
+          <div id="angle-hint-3d" class="viewport-hint angle-note"></div>
         </div>
 
         <div id="view-2d" class="hidden">
