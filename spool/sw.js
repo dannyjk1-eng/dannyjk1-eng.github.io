@@ -1,5 +1,5 @@
 /* sw.js — Spool Piece Designer offline support (scope: ./spool/ only). */
-const CACHE = 'spool-designer-v3';
+const CACHE = 'spool-designer-v4';
 const FILES = [
   './',
   './index.html',

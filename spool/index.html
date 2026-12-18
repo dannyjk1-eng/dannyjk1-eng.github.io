@@ -128,7 +128,7 @@
 
       <!-- Welded Bosses -->
       <div class="panel">
-        <h2 class="section-title">4. Welded Bosses</h2>
+        <h2 class="section-title">4. Bosses &amp; Flanged Branches</h2>
         <label class="field datum-field">
           <span>Measure boss X positions from</span>
           <select id="boss-datum">
@@ -146,9 +146,12 @@
         </div>
         <div id="angle-note" class="note-line angle-note"></div>
         <div class="boss-actions">
-          <button type="button" id="btn-add-boss-half" class="btn btn-sm">+ 1/2" Boss</button>
-          <button type="button" id="btn-add-boss-1" class="btn btn-sm btn-teal">+ 1" Boss</button>
-          <button type="button" id="btn-add-boss-2" class="btn btn-sm btn-teal">+ 2" Boss</button>
+          <button type="button" id="btn-add-boss" class="btn btn-sm btn-teal">+ Add Weld-On Boss</button>
+          <button type="button" id="btn-add-branch" class="btn btn-sm btn-branch">+ Add Flanged Branch</button>
+        </div>
+        <div class="dial-wrap">
+          <div id="angle-dial" class="angle-dial" aria-label="End-on angle dial, viewed facing the front raised face of End A"></div>
+          <div id="dial-caption" class="dial-caption">Drag any handle around the pipe · 0° = Top · CW from front</div>
         </div>
         <div id="boss-list" class="boss-list"></div>
       </div>
