@@ -148,6 +148,10 @@
     return fmt(Number(b.angleDeg) || 0, 1) + '° ' + dir;
   }
 
+  function nTiersForStep(n) {
+    return n >= 5 ? 16 : (n === 4 ? 18 : 21);
+  }
+
   function renderSVG(spool) {
     const angleDir = spool.angleDir === 'CCW' ? 'CCW' : 'CW';
     const dirWord = angleDir === 'CCW' ? 'Anticlockwise' : 'Clockwise';
@@ -158,7 +162,7 @@
     const flA = spool.endA.enabled && spool.endA.spec ? spool.endA.spec : null;
     const flB = spool.endB.enabled && spool.endB.spec ? spool.endB.spec : null;
     const maxFlangeOd = Math.max(flA ? flA.od : 0, flB ? flB.od : 0, spool.pipe.od * 1.4);
-    const maxBossProj = spool.bosses.reduce((m, b) => Math.max(m, b.bossHeight), 0);
+    const maxBossProj = spool.bosses.reduce((m, b) => Math.max(m, (b.kind === 'branch' && b.branch) ? b.branch.projectionMm - spool.pipe.od / 2 + 8 : b.bossHeight), 0);
     const maxRadial = Math.max(maxFlangeOd / 2, spool.pipe.od / 2 + maxBossProj);
 
     // Coordinate mapping for Front Elevation & Plan View
@@ -312,9 +316,105 @@
     drawFrontEnd(spool.endA, true);
     drawFrontEnd(spool.endB, false);
 
+    // ---- Flanged branch helpers ----
+    const branchCol = (b) => (b.hasClash ? '#dc2626' : '#312e81');
+    function branchDims(b) {
+      const br = b.branch;
+      const bpOd = br.pipe ? br.pipe.od : 60;
+      const bpId = br.pipe ? br.pipe.id : 52;
+      return { br, bpOd, bpId, f: br.flange };
+    }
+    // side view of branch: stub + flange profile along dir (dx, dy unit), from main pipe surface to projection
+    function drawBranchProfile(b, bx, cy, dx, dy, scaleR, scaleA) {
+      const { br, bpOd, f } = branchDims(b);
+      const col = branchCol(b);
+      const ux = dx, uy = dy;
+      const px = -uy, py = ux; // perpendicular
+      const P = (d, off) => [bx + ux * d + px * off, cy + uy * d + py * off];
+      const rPipe = (bpOd / 2) * scaleA;
+      const rFl = (f.od / 2) * scaleA;
+      const tPx = Math.max(4, f.thickness * scaleR);
+      const faceD = br.projectionMm * scaleR;
+      const backD = faceD - tPx;
+      const startD = pipeR * 0.9;
+      const neckD = br.connType === 'WN' ? faceD - Math.max(tPx, f.wnTotalLength * scaleR) : backD;
+      const poly = (pts, fill) => '<polygon points="' + pts.map((p) => fmt(p[0]) + ',' + fmt(p[1])).join(' ') + '" fill="' + fill + '" stroke="' + col + '" stroke-width="1.2"/>';
+      // stub
+      out.push(poly([P(startD, -rPipe), P(neckD, -rPipe), P(neckD, rPipe), P(startD, rPipe)], '#e0e7ff'));
+      if (br.connType === 'WN') {
+        const hubR = Math.min(rFl - 2, rPipe * 1.35);
+        out.push(poly([P(neckD, -rPipe), P(backD, -hubR), P(backD, hubR), P(neckD, rPipe)], '#e0e7ff'));
+      }
+      // flange plate
+      out.push(poly([P(backD, -rFl), P(faceD, -rFl), P(faceD, rFl), P(backD, rFl)], '#c7d2fe'));
+      // bolt hole hidden lines
+      const pcdOff = (f.pcd / 2) * scaleA;
+      const hr = Math.max(1.2, (f.hole / 2) * scaleA);
+      [-1, 1].forEach((sg) => {
+        const a = P(backD, sg * pcdOff - hr), c2 = P(faceD, sg * pcdOff + hr);
+        out.push('<line x1="' + fmt(P(backD - 3, sg * pcdOff)[0]) + '" y1="' + fmt(P(backD - 3, sg * pcdOff)[1]) + '" x2="' + fmt(P(faceD + 3, sg * pcdOff)[0]) + '" y2="' + fmt(P(faceD + 3, sg * pcdOff)[1]) + '" stroke="#dc2626" stroke-width="0.6" stroke-dasharray="5,2,1.5,2"/>');
+      });
+      // centreline
+      const cA = P(0, 0), cB = P(faceD + 8, 0);
+      out.push('<line x1="' + fmt(cA[0]) + '" y1="' + fmt(cA[1]) + '" x2="' + fmt(cB[0]) + '" y2="' + fmt(cB[1]) + '" stroke="#dc2626" stroke-width="0.6" stroke-dasharray="8,2,2,2"/>');
+      return { faceD, rFl, backD };
+    }
+    // end-on view of branch flange facing viewer (solid) or far side (dashed)
+    function drawBranchEndOn(b, bx, cy, scale, dashed) {
+      const { br, bpId, f } = branchDims(b);
+      const col = branchCol(b);
+      const dash = dashed ? ' stroke-dasharray="4,2.5"' : '';
+      const rFl = Math.max(6, (f.od / 2) * scale);
+      const rPcd = (f.pcd / 2) * scale;
+      const rBore = Math.max(2, (bpId / 2) * scale);
+      const hr = Math.max(1.5, (f.hole / 2) * scale);
+      out.push('<circle cx="' + fmt(bx) + '" cy="' + fmt(cy) + '" r="' + fmt(rFl) + '" fill="' + (dashed ? 'none' : '#e0e7ff') + '" stroke="' + col + '" stroke-width="1.3"' + dash + '/>');
+      out.push('<circle cx="' + fmt(bx) + '" cy="' + fmt(cy) + '" r="' + fmt(rPcd) + '" fill="none" stroke="#4338ca" stroke-width="0.7" stroke-dasharray="5,3"/>');
+      if (!dashed) {
+        for (let i = 0; i < f.n; i++) {
+          const a = ((i + 0.5) * 2 * Math.PI) / f.n - Math.PI / 2;
+          out.push('<circle cx="' + fmt(bx + Math.cos(a) * rPcd) + '" cy="' + fmt(cy + Math.sin(a) * rPcd) + '" r="' + fmt(hr) + '" fill="#ffffff" stroke="' + col + '" stroke-width="0.8"/>');
+        }
+      }
+      out.push('<circle cx="' + fmt(bx) + '" cy="' + fmt(cy) + '" r="' + fmt(rBore) + '" fill="' + (dashed ? 'none' : '#ffffff') + '" stroke="' + col + '" stroke-width="1"' + dash + '/>');
+      return rFl;
+    }
+    function drawBranchFront(b) {
+      const bx = mapX(b.xMm);
+      const rad = (cwOf(b, angleDir) * Math.PI) / 180;
+      const cosA = Math.cos(rad);
+      const sinA = Math.sin(rad);
+      const col = branchCol(b);
+      if (Math.abs(cosA) >= 0.35) {
+        const dirY = cosA > 0 ? -1 : 1;
+        const k = Math.abs(cosA);
+        const res = drawBranchProfile(b, bx, frontCY, 0, dirY, sy * k, sy);
+        // Projection dimension from centreline to branch flange face, placed beside flange
+        const faceY = frontCY + dirY * res.faceD;
+        const xDim = bx + res.rFl + 14;
+        const col2 = '#4338ca';
+        out.push('<line x1="' + fmt(bx + res.rFl + 2) + '" y1="' + fmt(frontCY) + '" x2="' + fmt(xDim + 4) + '" y2="' + fmt(frontCY) + '" stroke="' + col2 + '" stroke-width="0.6"/>');
+        out.push('<line x1="' + fmt(bx + res.rFl + 2) + '" y1="' + fmt(faceY) + '" x2="' + fmt(xDim + 4) + '" y2="' + fmt(faceY) + '" stroke="' + col2 + '" stroke-width="0.6"/>');
+        out.push('<line x1="' + fmt(xDim) + '" y1="' + fmt(frontCY) + '" x2="' + fmt(xDim) + '" y2="' + fmt(faceY) + '" stroke="' + col2 + '" stroke-width="0.9"/>');
+        const my = (frontCY + faceY) / 2;
+        const lbl = 'P=' + b.branch.projectionMm;
+        out.push('<text transform="translate(' + fmt(xDim + 9) + ',' + fmt(my) + ') rotate(-90)" text-anchor="middle" font-size="8.5" font-weight="700" fill="' + col2 + '">' + lbl + '</text>');
+        const tagY = dirY < 0 ? faceY - 5 : faceY + 11;
+        out.push('<text x="' + fmt(bx) + '" y="' + fmt(tagY) + '" text-anchor="middle" font-size="9" font-weight="700" fill="' + col + '">' + esc(b.tag) + '</text>');
+      } else {
+        const far = sinA < 0;
+        const rFl = drawBranchEndOn(b, bx, frontCY, sy, far);
+        out.push('<text x="' + fmt(bx) + '" y="' + fmt(frontCY - rFl - 5) + '" text-anchor="middle" font-size="8.5" font-weight="700" fill="' + col + '">' + esc(b.tag + ' P=' + b.branch.projectionMm) + '</text>');
+      }
+    }
+
     // Draw Welded Bosses in Front Elevation
     // Angle convention: 0° = top (-Y); CW 90° = right/near side; 180° = bottom; CW 270° = left/far side. Uses canonical cwDeg.
     for (const b of spool.bosses) {
+      if (b.kind === 'branch' && b.branch) {
+        drawBranchFront(b);
+        continue;
+      }
       const bx = mapX(b.xMm);
       const rad = (cwOf(b, angleDir) * Math.PI) / 180;
       const cosA = Math.cos(rad);
@@ -372,7 +472,8 @@
     const datumMm = datumBack ? spool.endAThickness : 0;
     const datumX = mapX(datumMm);
     const sortedBosses = [...spool.bosses].sort((a, b) => a.xMm - b.xMm);
-    const tierStep = 21;
+    // Compact tiers when many bosses/branches so the stack stays clear of the view title
+    const tierStep = nTiersForStep(spool.bosses.length);
     const nTiers = sortedBosses.length;
     // Lowest tier sits just above the tallest feature; stack upward but never above y=64 (below the view title)
     let baseBossDimY = Math.min(frontTopExtent - 14, 80 + Math.max(0, nTiers - 1) * tierStep);
@@ -383,7 +484,7 @@
     const panelL = 24;
     const panelR = 738;
     sortedBosses.forEach((b, idx) => {
-      const yTier = Math.max(60, baseBossDimY - idx * tierStep);
+      const yTier = Math.max(nTiers > 3 ? 50 : 60, baseBossDimY - idx * tierStep);
       const bx = mapX(b.xMm);
       const col = b.hasClash ? '#dc2626' : '#0f766e';
       const left = Math.min(datumX, bx);
@@ -414,18 +515,37 @@
         cands.push({ x: left - 5 - w, y: yTop });
         cands.push({ x: right + 5, y: yTier - 7 - h + 1 - (h + 2) });
       }
+      // Beside the dimension line (vertically centred on it) — used when tiers are compact
+      cands.push({ x: right + 5, y: yTier - h / 2 });
+      cands.push({ x: left - 5 - w, y: yTier - h / 2 });
+      cands.push({ x: right + 5, y: yTier - h - 2 });
+      cands.push({ x: left - 5 - w, y: yTier - h - 2 });
       const hitsExt = (x) => extXs.some((ex) => ex > x - 2 && ex < x + w + 2);
       const hitsPlaced = (x, y) => placedLabels.some((p) => x < p.x + p.w + 2 && x + w + 2 > p.x && y < p.y + p.h + 1 && y + h + 1 > p.y);
       let chosen = null;
       for (const c of cands) {
-        if (c.x < panelL || c.x + w > panelR || c.y < 46) continue;
+        if (c.x < panelL || c.x + w > panelR || c.y < 44) continue;
         if (hitsExt(c.x) || hitsPlaced(c.x, c.y)) continue;
         chosen = c; break;
       }
       if (!chosen) {
-        // Fallback: above the line, clamped inside the panel (may be nudged right of the boss extension)
+        // Fallback: scan rows above the dimension line and x positions across the panel for a free,
+        // non-overlapping slot (prefer close to the line and to the right of the boss extension)
+        const xs = [right + 5, left - 5 - w, (left + right) / 2 - w / 2];
+        for (let x = panelL; x + w <= panelR; x += 6) xs.push(x);
+        outer:
+        for (let up = 0; up < 6; up++) {
+          const y = yTier - 7 - h + 1 - up * (h + 1);
+          if (y < 44) break;
+          for (const x0 of xs) {
+            const x = Math.max(panelL, Math.min(panelR - w, x0));
+            if (!hitsPlaced(x, y)) { chosen = { x, y }; break outer; }
+          }
+        }
+      }
+      if (!chosen) {
         let x = Math.max(panelL, Math.min(panelR - w, right + 5));
-        chosen = { x, y: yTier - 7 - h + 1 };
+        chosen = { x, y: Math.max(44, yTier - 7 - h + 1) };
       }
       placedLabels.push({ x: chosen.x, y: chosen.y, w, h });
       out.push('<rect x="' + fmt(chosen.x) + '" y="' + fmt(chosen.y) + '" width="' + fmt(w) + '" height="' + h + '" rx="2" fill="#ffffff" fill-opacity="0.92"/>');
@@ -526,6 +646,26 @@
 
     // Boss angle orientation indicators on End View
     spool.bosses.forEach((b, idx) => {
+      if (b.kind === 'branch' && b.branch) {
+        const a2 = ((cwOf(b, angleDir) - 90) * Math.PI) / 180;
+        const ux = Math.cos(a2), uy = Math.sin(a2);
+        const px = -uy, py = ux;
+        const col = branchCol(b);
+        const br = b.branch;
+        const rPipe = Math.max(3, (br.pipe ? br.pipe.od / 2 : 30) * evScale);
+        const rFl = Math.max(rPipe + 4, (br.flange.od / 2) * evScale);
+        const tip = 104;
+        const tPx = 6;
+        const faceR = tip, backR = tip - tPx;
+        const pt = (d, off) => fmt(evCX + ux * d + px * off) + ',' + fmt(evCY + uy * d + py * off);
+        out.push('<polygon points="' + [pt(evPipeR, -rPipe), pt(backR, -rPipe), pt(backR, rPipe), pt(evPipeR, rPipe)].join(' ') + '" fill="#e0e7ff" stroke="' + col + '" stroke-width="1.1"/>');
+        out.push('<polygon points="' + [pt(backR, -rFl), pt(faceR, -rFl), pt(faceR, rFl), pt(backR, rFl)].join(' ') + '" fill="#c7d2fe" stroke="' + col + '" stroke-width="1.2"/>');
+        const lx = evCX + ux * (tip + 9), ly = evCY + uy * (tip + 9);
+        const anchor = ux > 0.3 ? 'start' : (ux < -0.3 ? 'end' : 'middle');
+        const dy = uy < -0.3 ? -2 : (uy > 0.3 ? 9 : 3);
+        out.push('<text x="' + fmt(lx) + '" y="' + fmt(ly + dy) + '" text-anchor="' + anchor + '" font-size="8.5" font-weight="700" fill="' + col + '">' + esc(b.tag + ' DN' + br.dn + ' P=' + br.projectionMm) + '</text>');
+        return;
+      }
       const angRad = ((cwOf(b, angleDir) - 90) * Math.PI) / 180;
       const rStart = evPipeR;
       const rEnd = Math.min(108, evPipeR + Math.max(16, b.bossHeight * evScale * 0.7));
@@ -594,6 +734,29 @@
 
     // Plan View Bosses: sin(cwDeg) projects in Plan (+Y = CW 90° near side/down, -Y = CW 270° far side/up; 0°/180° sit on centerline)
     sortedBosses.forEach((b, idx) => {
+      if (b.kind === 'branch' && b.branch) {
+        const bx = mapX(b.xMm);
+        const rad = (cwOf(b, angleDir) * Math.PI) / 180;
+        const sinA = Math.sin(rad);
+        const cosA = Math.cos(rad);
+        const col = branchCol(b);
+        if (Math.abs(sinA) >= 0.35) {
+          const dirY = sinA > 0 ? 1 : -1;
+          const res = drawBranchProfile(b, bx, planCY, 0, dirY, sy * Math.abs(sinA), sy);
+          const faceY = planCY + dirY * res.faceD;
+          const xDim = bx + res.rFl + 14;
+          out.push('<line x1="' + fmt(bx + res.rFl + 2) + '" y1="' + fmt(planCY) + '" x2="' + fmt(xDim + 4) + '" y2="' + fmt(planCY) + '" stroke="#4338ca" stroke-width="0.6"/>');
+          out.push('<line x1="' + fmt(bx + res.rFl + 2) + '" y1="' + fmt(faceY) + '" x2="' + fmt(xDim + 4) + '" y2="' + fmt(faceY) + '" stroke="#4338ca" stroke-width="0.6"/>');
+          out.push('<line x1="' + fmt(xDim) + '" y1="' + fmt(planCY) + '" x2="' + fmt(xDim) + '" y2="' + fmt(faceY) + '" stroke="#4338ca" stroke-width="0.9"/>');
+          out.push('<text transform="translate(' + fmt(xDim + 9) + ',' + fmt((planCY + faceY) / 2) + ') rotate(-90)" text-anchor="middle" font-size="8.5" font-weight="700" fill="#4338ca">P=' + b.branch.projectionMm + '</text>');
+          out.push('<text x="' + fmt(bx) + '" y="' + fmt(dirY > 0 ? faceY + 11 : faceY - 5) + '" text-anchor="middle" font-size="9" font-weight="700" fill="' + col + '">' + esc(b.tag) + '</text>');
+        } else {
+          const hidden = cosA < 0; // 180° bottom is hidden below, drawn dashed
+          const rFl = drawBranchEndOn(b, bx, planCY, sy, hidden);
+          out.push('<text x="' + fmt(bx) + '" y="' + fmt(planCY - rFl - 5) + '" text-anchor="middle" font-size="8.5" font-weight="700" fill="' + col + '">' + esc(b.tag + ' P=' + b.branch.projectionMm) + '</text>');
+        }
+        return;
+      }
       const bx = mapX(b.xMm);
       const rad = (cwOf(b, angleDir) * Math.PI) / 180;
       const sinA = Math.sin(rad);
@@ -647,7 +810,7 @@
       ['END A', flA ? (flA.shortName + ' DN' + flA.dn + ' (' + spool.endA.connType + ') · t ' + fmt(flA.thickness, 1) + ' mm') : 'Plain / 37.5° Bevelled', '#0f172a'],
       ['END B', flB ? (flB.shortName + ' DN' + flB.dn + ' (' + spool.endB.connType + ')') : 'Plain / 37.5° Bevelled', '#0f172a'],
       ['LENGTH / CUT', 'L = ' + spool.lengthMm + ' mm · Pipe cut = ' + fmt(spool.pipeCutLength, 1) + ' mm', '#0f172a'],
-      ['BOSSES', bossSummary, '#0f172a'],
+      ['BOSSES / BRANCHES', bossSummary, '#0f172a'],
     ];
     const labX = tbX + 8;
     const valX = tbX + 84;
@@ -681,6 +844,12 @@
       ? 'Boss X datum: ' + (datumBackTB ? 'BACK of End A flange (amber dashed line, t = ' + fmt(spool.endAThickness, 1) + ' mm behind FRONT raised face).' : 'FRONT (raised face) of End A flange.') + ' F = from front face, B = from back of flange.'
       : 'Boss X datum: End A pipe end (End A plain).';
     wrapText(datumNote, nbW - 12, 7.4, false, 2).forEach((t) => noteLines.push({ t, size: 7.6, bold: false, col: '#334155' }));
+    noteLines.push({ t: 'Nominal boss sizes — verify to fitting datasheet; saddle cut schematic.', size: 7.4, bold: false, col: '#334155' });
+    spool.bosses.filter((b) => b.kind === 'branch' && b.branch).forEach((b) => {
+      const br = b.branch;
+      const t = b.tag + ' flanged branch DN' + br.dn + ' ' + br.flange.shortName + ' ' + br.connType + ' · P=' + br.projectionMm + ' from CL · cut ≈ ' + fmt(br.cutLength, 1) + ' mm';
+      wrapText(t, nbW - 12, 7.4, false, 2).forEach((x) => noteLines.push({ t: x, size: 7.4, bold: false, col: '#312e81' }));
+    });
     if (spool.notes) {
       wrapText(spool.notes, nbW - 12, 7.4, false, 2).forEach((t) => noteLines.push({ t, size: 7.4, bold: false, col: '#334155' }));
     }

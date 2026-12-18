@@ -597,3 +597,24 @@ html, body {
   cursor: pointer;
 }
 .preset-btn.active { background: var(--teal); border-color: var(--teal); color: #ffffff; }
+
+/* Flanged branch button, dial, branch cards */
+.btn-branch { background: #4338ca; color: #ffffff; }
+.btn-branch:hover { background: #3730a3; }
+.dial-wrap { margin: 10px 0 4px; display: flex; flex-direction: column; align-items: center; }
+.angle-dial { width: 100%; max-width: 340px; }
+.angle-dial svg { display: block; width: 100%; height: auto; touch-action: none; -webkit-user-select: none; user-select: none; }
+.dial-handle { cursor: grab; touch-action: none; }
+.dial-handle:active { cursor: grabbing; }
+.dial-caption { font-size: 0.74rem; color: var(--muted); text-align: center; margin-top: 2px; }
+.boss-card.branch-card { border-left: 4px solid #4338ca; }
+.boss-card.branch-card .boss-tag { color: #4338ca; }
+.boss-card.card-selected { box-shadow: 0 0 0 2px #0b5cad; }
+.boss-card.branch-card.card-selected { box-shadow: 0 0 0 2px #4338ca; }
+.kind-switch { display: inline-flex; background: #e2e8f0; border-radius: 6px; padding: 2px; gap: 2px; }
+.kind-btn { appearance: none; border: none; background: transparent; color: var(--muted); font-size: 0.72rem; font-weight: 700; padding: 3px 7px; border-radius: 5px; cursor: pointer; }
+.kind-btn.active { background: #ffffff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.12); }
+.boss-card-head { gap: 6px; flex-wrap: wrap; }
+.branch-readout { margin-top: 4px; font-size: 0.74rem; color: var(--muted); overflow-wrap: anywhere; }
+.branch-readout b { color: var(--ink); }
+.tag3d-branch { border-color: #4338ca; color: #4338ca; }

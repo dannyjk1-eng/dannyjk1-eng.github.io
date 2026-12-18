@@ -309,6 +309,10 @@ export class Spool3DViewer {
     // 3. Welded Bosses
     // Angles: 0° = +Y (top); CW 90° = +Z (right viewed from front); 180° = -Y; CW 270° = -Z. Uses canonical cwDeg.
     for (const b of spool.bosses) {
+      if (b.kind === 'branch' && b.branch) {
+        this._buildBranch(b, spool, halfL, pipeR);
+        continue;
+      }
       const rad = (cwOf3d(b, spool.angleDir) * Math.PI) / 180;
       const dirY = Math.cos(rad);
       const dirZ = Math.sin(rad);
@@ -339,11 +343,14 @@ export class Spool3DViewer {
       this.spoolGroup.add(fwMesh);
     }
 
+    // (branches drawn above)
+
     // 4. Subtle floor reference grid
     const maxR = Math.max(
       pipeR,
       spool.endA.spec ? spool.endA.spec.od / 2 : 0,
-      spool.endB.spec ? spool.endB.spec.od / 2 : 0
+      spool.endB.spec ? spool.endB.spec.od / 2 : 0,
+      ...spool.bosses.map((b) => (b.kind === 'branch' && b.branch ? b.branch.projectionMm : 0))
     );
     const gridSize = Math.max(L * 1.4, maxR * 6, 800);
     this.grid = new THREE.GridHelper(gridSize, 16, 0xcbd5e1, 0xe2e8f0);
@@ -398,6 +405,17 @@ export class Spool3DViewer {
     const datumBack = spool.bossDatum === 'back' && spool.endA.enabled && spool.endA.spec;
     for (const b of spool.bosses) {
       const rad = (cwOf3d(b, spool.angleDir) * Math.PI) / 180;
+      if (b.kind === 'branch' && b.branch) {
+        const br = b.branch;
+        const d2 = br.projectionMm + 26;
+        const rating = String(br.flange.rating || br.flange.shortName || '').replace(/^.*?(PN\s*\d+|Class\s*\d+).*$/i, '$1');
+        addTag(
+          b.tag + ' · DN' + br.dn + ' ' + rating + ' Branch @ ' + (b.angleLabel || '') + ' · Proj ' + br.projectionMm,
+          new THREE.Vector3(b.xMm - halfL, Math.cos(rad) * d2, Math.sin(rad) * d2),
+          b.hasClash ? 'tag3d-clash' : 'tag3d-branch'
+        );
+        continue;
+      }
       const dist = pipeR + b.bossHeight + 22;
       const bx = b.xMm - halfL;
       const degTxt = b.angleLabel || ((Number(b.angleDeg) || 0) + '° ' + (spool.angleDir === 'CCW' ? 'CCW' : 'CW'));
@@ -410,6 +428,72 @@ export class Spool3DViewer {
         b.hasClash ? 'tag3d-clash' : 'tag3d-boss'
       );
     }
+  }
+
+  // Orient a geometry built along +X so +X points radially at cwDeg (0 = +Y, 90 CW = +Z)
+  _radialGeo(geo, rad) {
+    geo.rotateZ(Math.PI / 2);
+    geo.rotateX(rad);
+    return geo;
+  }
+
+  _buildBranch(b, spool, halfL, pipeR) {
+    const br = b.branch;
+    const f = br.flange;
+    const rad = (cwOf3d(b, spool.angleDir) * Math.PI) / 180;
+    const dirY = Math.cos(rad);
+    const dirZ = Math.sin(rad);
+    const bx = b.xMm - halfL;
+    const bpOd = br.pipe ? br.pipe.od : 60;
+    const bpId = br.pipe ? br.pipe.id : 52;
+    const bpR = bpOd / 2;
+    const bpBore = bpId / 2;
+    const proj = Math.max(pipeR + 20, br.projectionMm);
+    const t = Math.max(4, f.thickness);
+    const rfH = f.rfHeight || 0;
+    const faceBack = proj - t; // back of flange plate
+    const mat = b.hasClash ? this.matBossClash : this.matPipe;
+    const place = (mesh, dist) => {
+      mesh.position.set(bx, dirY * dist, dirZ * dist);
+      this.spoolGroup.add(mesh);
+    };
+
+    // Branch pipe from inside main pipe wall out to flange
+    const pipeEnd = br.connType === 'WN' ? proj - Math.max(t, f.wnTotalLength) : proj - (f.soSetback || 0) - rfH;
+    const start = pipeR * 0.55;
+    if (pipeEnd > start + 1) {
+      const g = this._radialGeo(this._makeHollowTubeX(bpR, bpBore, pipeEnd - start, 36), rad);
+      place(new THREE.Mesh(g, mat), start);
+    }
+    if (br.connType === 'WN') {
+      const neckStart = proj - Math.max(t, f.wnTotalLength);
+      const hubLen = Math.max(6, faceBack - neckStart);
+      const hub = this._makeWeldNeckHubX(Math.min(f.od / 2 - 4, bpR * 1.35), bpR, bpBore, hubLen);
+      // hub widens toward flange: built from base at 0 growing along +Y->+X; reverse so wide end faces flange
+      hub.rotateZ(Math.PI);
+      hub.translate(0, hubLen, 0);
+      this._radialGeo(hub, rad);
+      place(new THREE.Mesh(hub, this.matFlange), neckStart);
+    } else {
+      const collarLen = Math.max(6, f.soHubLength || 10);
+      const cg = this._radialGeo(this._makeHollowTubeX(bpR + Math.max(4, bpOd * 0.08), bpR - 0.3, collarLen, 32), rad);
+      place(new THREE.Mesh(cg, this.matFlange), faceBack);
+    }
+    // Flange disc + raised face
+    const plateThk = Math.max(2, t - rfH);
+    const fg = this._radialGeo(this._makeDrilledFlangeX(f.od / 2, bpBore, f.pcd / 2, f.hole / 2, f.n, plateThk), rad);
+    place(new THREE.Mesh(fg, b.hasClash ? this.matBossClash : this.matFlange), faceBack);
+    if (rfH > 0) {
+      const rg = this._radialGeo(this._makeHollowTubeX(f.rf / 2, bpBore, rfH, 40), rad);
+      place(new THREE.Mesh(rg, this.matRF), proj - rfH);
+    }
+    // Saddle weld collar at main pipe surface
+    const fwGeo = new THREE.TorusGeometry(bpR + 1.5, Math.max(2.5, spool.pipe.wall * 0.45), 10, 32);
+    fwGeo.rotateX(Math.PI / 2);
+    fwGeo.rotateX(rad);
+    const fw = new THREE.Mesh(fwGeo, this.matWeld);
+    fw.position.set(bx, dirY * pipeR, dirZ * pipeR);
+    this.spoolGroup.add(fw);
   }
 
   setShowTags(flag) {
@@ -425,7 +509,8 @@ export class Spool3DViewer {
     const maxR = Math.max(
       this.currentSpool.pipe.od / 2,
       this.currentSpool.endA.spec ? this.currentSpool.endA.spec.od / 2 : 0,
-      this.currentSpool.endB.spec ? this.currentSpool.endB.spec.od / 2 : 0
+      this.currentSpool.endB.spec ? this.currentSpool.endB.spec.od / 2 : 0,
+      ...this.currentSpool.bosses.map((b) => (b.kind === 'branch' && b.branch ? b.branch.projectionMm : 0))
     );
     const radius = Math.max(L * 0.62, maxR * 3.2, 320);
     const dist = radius * 1.9;

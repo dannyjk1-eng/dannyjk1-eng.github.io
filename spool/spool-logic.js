@@ -19,13 +19,36 @@
   }
 
   // Standard UK forged/machined welded boss presets (BS 3799 / ASME B16.11 nominal)
+  // Nominal BS 3799 / ASME B16.11 weld-on boss dimensions — verify to fitting datasheet before cutting
   const BOSS_PRESETS = [
-    { id: '1/2',   label: '1/2"',   thread: '1/2" BSP',   od: 38, height: 40, bore: 15, weldLeg: 5 },
-    { id: '3/4',   label: '3/4"',   thread: '3/4" BSP',   od: 44, height: 40, bore: 20, weldLeg: 6 },
-    { id: '1',     label: '1"',     thread: '1" BSP',     od: 54, height: 45, bore: 25, weldLeg: 6 },
-    { id: '1-1/2', label: '1-1/2"', thread: '1-1/2" BSP', od: 68, height: 50, bore: 40, weldLeg: 8 },
-    { id: '2',     label: '2"',     thread: '2" BSP',     od: 82, height: 55, bore: 50, weldLeg: 8 },
+    { id: '1/4',   label: '1/4"',   od: 25,  height: 35, bore: 8,   weldLeg: 4 },
+    { id: '3/8',   label: '3/8"',   od: 30,  height: 35, bore: 10,  weldLeg: 4 },
+    { id: '1/2',   label: '1/2"',   od: 38,  height: 40, bore: 15,  weldLeg: 5 },
+    { id: '3/4',   label: '3/4"',   od: 44,  height: 40, bore: 20,  weldLeg: 6 },
+    { id: '1',     label: '1"',     od: 54,  height: 45, bore: 25,  weldLeg: 6 },
+    { id: '1-1/4', label: '1-1/4"', od: 62,  height: 45, bore: 32,  weldLeg: 7 },
+    { id: '1-1/2', label: '1-1/2"', od: 68,  height: 50, bore: 40,  weldLeg: 8 },
+    { id: '2',     label: '2"',     od: 82,  height: 55, bore: 50,  weldLeg: 8 },
+    { id: '2-1/2', label: '2-1/2"', od: 98,  height: 60, bore: 65,  weldLeg: 9 },
+    { id: '3',     label: '3"',     od: 114, height: 65, bore: 80,  weldLeg: 10 },
+    { id: '4',     label: '4"',     od: 145, height: 75, bore: 100, weldLeg: 10 },
+  ].map((p) => Object.assign(p, { thread: p.label + ' BSP' }));
+
+  const BOSS_STYLES = [
+    { id: 'BSP', label: 'BSP Socket' },
+    { id: 'NPT', label: 'NPT Socket' },
+    { id: 'PLAIN', label: 'Plain Weld-On Boss' },
   ];
+
+  function bossStyleThread(preset, style) {
+    if (style === 'NPT') return preset.label + ' NPT Socket';
+    if (style === 'PLAIN') return preset.label + ' Plain Boss';
+    return preset.label + ' BSP Socket';
+  }
+
+  function defaultBossPreset() {
+    return BOSS_PRESETS.find((p) => p.id === '1') || BOSS_PRESETS[0];
+  }
 
   const MATERIAL_ORDER = { steel: 0, stainless: 1, di: 2, dis: 3 };
 
@@ -278,6 +301,68 @@
     };
   }
 
+  // Branch pipe sizes from the selected series (fallback: any series containing the DN)
+  function branchPipeSize(pipeData, seriesId, dn) {
+    let sizes = getPipeSizes(pipeData, seriesId);
+    let hit = sizes.find((s) => s.dn === Number(dn));
+    if (!hit && pipeData && Array.isArray(pipeData.series)) {
+      for (const ser of pipeData.series) {
+        const ss = getPipeSizes(pipeData, ser.id);
+        hit = ss.find((s) => s.dn === Number(dn));
+        if (hit) break;
+      }
+    }
+    return hit || null;
+  }
+
+  function branchDnOptions(pipeData, seriesId, mainDn) {
+    const sizes = getPipeSizes(pipeData, seriesId);
+    const seen = new Set();
+    return sizes.filter((s) => {
+      if (s.dn > Number(mainDn) || seen.has(s.dn)) return false;
+      seen.add(s.dn);
+      return true;
+    });
+  }
+
+  function defaultBranchDn(options, mainDn) {
+    if (!options.length) return Number(mainDn);
+    if (options.some((s) => s.dn === 50) && 50 <= mainDn) return 50;
+    const half = options.filter((s) => s.dn <= mainDn / 2);
+    return half.length ? half[half.length - 1].dn : options[0].dn;
+  }
+
+  function computeBranch(b, pipe, pipeData, flangeTables, state, endA) {
+    const opts = branchDnOptions(pipeData, state.pipeSeriesId, pipe.dn);
+    let dn = Number(b.branchDn);
+    if (!Number.isFinite(dn) || dn <= 0) dn = defaultBranchDn(opts, pipe.dn);
+    const bp = branchPipeSize(pipeData, state.pipeSeriesId, dn);
+    const connType = b.branchConn === 'WN' ? 'WN' : 'SO';
+    const tableId = b.branchTableId || ((endA && endA.enabled && endA.tableId) ? endA.tableId : 'EN1092-1_PN16');
+    const spec = getFlangeSpec(flangeTables, tableId, dn, connType);
+    const flange = spec || { od: bp ? bp.od * 2 : 150, pcd: 110, n: 4, hole: 18, rf: 90, thickness: 18, shortName: tableId, dn, wnTotalLength: 40, soSetback: 6, rfHeight: 2 };
+    const minProjection = Math.ceil(pipe.od / 2 + flange.thickness + 25);
+    const defProjection = Math.max(150, Math.round((pipe.od / 2 + 120) / 10) * 10, minProjection);
+    let projectionMm = Number(b.projectionMm);
+    if (!Number.isFinite(projectionMm) || projectionMm <= 0) projectionMm = defProjection;
+    projectionMm = Math.round(projectionMm);
+    const setback = connType === 'SO' ? (flange.soSetback || 0) : (flange.wnTotalLength || flange.thickness);
+    const cutLength = Math.max(0, round(projectionMm - setback - pipe.od / 2, 1));
+    return {
+      dn: bp ? bp.dn : dn,
+      requestedDn: dn,
+      pipe: bp,
+      tableId: flange.tableId || tableId,
+      connType,
+      flange,
+      projectionMm,
+      defaultProjection: defProjection,
+      minProjection,
+      setback,
+      cutLength,
+    };
+  }
+
   function computeSpool(rawState, pipeData, flangeTables) {
     const state = Object.assign(defaultState(), rawState || {});
     const seriesList = getPipeSeries(pipeData);
@@ -376,7 +461,9 @@
     // Normalise and validate bosses
     const rawBosses = Array.isArray(state.bosses) ? state.bosses : [];
     const bosses = rawBosses.map((b, idx) => {
-      const preset = BOSS_PRESETS.find((p) => p.id === b.preset) || BOSS_PRESETS[2];
+      const preset = BOSS_PRESETS.find((p) => p.id === b.preset) || defaultBossPreset();
+      const isBranch = b.kind === 'branch';
+      const style = (b.style === 'NPT' || b.style === 'PLAIN') ? b.style : 'BSP';
       const bossOd = Math.max(20, Math.min(200, Number(b.bossOd) || preset.od));
       const bossHeight = Math.max(15, Math.min(180, Number(b.bossHeight) || preset.height));
       const bossBore = Math.max(6, Math.min(bossOd - 6, Number(b.bossBore) || preset.bore));
@@ -389,21 +476,41 @@
       const cwDeg = toCwDeg(angleDeg, angleDir);
       const weldLeg = preset.weldLeg || 6;
       const tag = 'B' + (idx + 1);
-      const sizeLabel = b.sizeLabel || preset.label;
-      const thread = b.thread || preset.thread;
+      let sizeLabel = preset.label;
+      // Legacy saved threads were like '1" BSP' — show the style-aware label unless user typed a custom spec
+      let thread = bossStyleThread(preset, style);
+      if (b.thread && !/^\s*[\d\/\-]+"\s*(BSP|NPT)?(\s+(Socket|Boss))?\s*$/i.test(String(b.thread))) thread = b.thread;
+
+      let branch = null;
+      if (isBranch) {
+        branch = computeBranch(b, pipe, pipeData, flangeTables, state, endA);
+        sizeLabel = 'DN' + branch.dn;
+        thread = 'DN' + branch.dn + ' ' + branch.flange.shortName + ' ' + branch.connType + ' flanged branch';
+      }
 
       const bossWarnings = [];
-      const halfSpan = bossOd / 2 + weldLeg;
+      const halfSpan = isBranch ? branch.flange.od / 2 + 6 : bossOd / 2 + weldLeg;
       if (xMm - halfSpan < endA.clearanceZone) {
         bossWarnings.push(tag + ' (' + sizeLabel + ' @ X=' + xMm + ' mm) clashes with End A ' + (endA.enabled ? 'flange/hub' : 'bevel') + ' (min X ≈ ' + Math.ceil(endA.clearanceZone + halfSpan) + ' mm).');
       }
       if (xMm + halfSpan > lengthMm - endB.clearanceZone) {
         bossWarnings.push(tag + ' (' + sizeLabel + ' @ X=' + xMm + ' mm) clashes with End B ' + (endB.enabled ? 'flange/hub' : 'bevel') + ' (max X ≈ ' + Math.floor(lengthMm - endB.clearanceZone - halfSpan) + ' mm).');
       }
+      if (isBranch) {
+        if (branch.dn > pipe.dn) {
+          bossWarnings.push(tag + ' branch DN' + branch.dn + ' is larger than the main pipe DN' + pipe.dn + '.');
+        }
+        if (branch.projectionMm < branch.minProjection - 0.01) {
+          bossWarnings.push(tag + ' projection ' + branch.projectionMm + ' mm is too short: needs at least ' + branch.minProjection + ' mm from main pipe centreline to clear the pipe OD and flange.');
+        }
+        if (branch.pipe && branch.pipe.od > pipe.od * 1.001) {
+          bossWarnings.push(tag + ' branch pipe OD (' + branch.pipe.od + ' mm) exceeds main pipe OD (' + pipe.od + ' mm).');
+        }
+      }
       if (xMm < 0 || xMm > lengthMm) {
         bossWarnings.push(tag + ' X position (' + xMm + ' mm) is outside the spool length (0–' + lengthMm + ' mm).');
       }
-      if (bossOd > pipe.od * 0.92) {
+      if (!isBranch && bossOd > pipe.od * 0.92) {
         bossWarnings.push(tag + ' boss OD (' + bossOd + ' mm) is large relative to pipe OD (' + pipe.od + ' mm) — consider a branch tee.');
       }
 
@@ -416,6 +523,11 @@
         tag,
         index: idx,
         preset: b.preset || preset.id,
+        kind: isBranch ? 'branch' : 'boss',
+        style,
+        branch,
+        radialExtent: isBranch ? branch.projectionMm : pipe.od / 2 + bossHeight,
+        axialHalf: isBranch ? branch.flange.od / 2 : bossOd / 2,
         sizeLabel,
         thread,
         xMm,
@@ -441,7 +553,7 @@
         const dx = Math.abs(a.xMm - b.xMm);
         let dAng = Math.abs(a.cwDeg - b.cwDeg);
         if (dAng > 180) dAng = 360 - dAng;
-        const minAxial = a.bossOd / 2 + b.bossOd / 2 + 12;
+        const minAxial = a.axialHalf + b.axialHalf + 12;
         if (dx < minAxial && dAng < 55) {
           a.hasClash = true;
           b.hasClash = true;
@@ -469,7 +581,21 @@
     });
     let bossVol = 0;
     for (const b of bosses) {
-      bossVol += Math.PI * ((b.bossOd / 2) ** 2 - (b.bossBore / 2) ** 2) * b.bossHeight;
+      if (b.kind === 'branch' && b.branch) {
+        const br = b.branch;
+        if (br.pipe) {
+          bossVol += Math.PI * ((br.pipe.od / 2) ** 2 - (br.pipe.id / 2) ** 2) * Math.max(0, br.cutLength);
+        }
+        const f = br.flange;
+        const disc = Math.PI * ((f.od / 2) ** 2 - (br.pipe ? br.pipe.id / 2 : 0) ** 2) * f.thickness
+          - f.n * Math.PI * ((f.hole / 2) ** 2) * f.thickness;
+        const hub = br.connType === 'WN'
+          ? Math.PI * ((((br.pipe ? br.pipe.od : 60) * 1.15) / 2) ** 2 - ((br.pipe ? br.pipe.id : 50) / 2) ** 2) * Math.max(0, f.wnTotalLength - f.thickness)
+          : 0;
+        bossVol += Math.max(0, disc + hub);
+      } else {
+        bossVol += Math.PI * ((b.bossOd / 2) ** 2 - (b.bossBore / 2) ** 2) * b.bossHeight;
+      }
     }
     const approxMassKg = round((pipeVol + flangeVol + bossVol) * steelDensity, 1);
 
@@ -504,6 +630,10 @@
     round,
     toCwDeg,
     getPipeSeries,
+    BOSS_STYLES,
+    bossStyleThread,
+    branchDnOptions,
+    defaultBranchDn,
     getPipeSizes,
     getFlangeTables,
     getFlangeSizes,
