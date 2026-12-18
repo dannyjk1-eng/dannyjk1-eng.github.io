@@ -1,0 +1,17 @@
+{
+  "name": "Spool Piece Designer — Parametric 3D & 2D Fabrication",
+  "short_name": "Spool Designer",
+  "description": "Parametric pipe spool designer with rotatable Three.js 3D isometric render, BS 8888 2D multi-view engineering drawing, and Print-to-PDF manufacturing sheet. Reads live Pipes and Flanges reference data.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0b5cad",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
