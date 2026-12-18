@@ -4,7 +4,7 @@
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
  * Only touches caches named 'tech-tools-*', and never handles /flange/, /pipes/, /lube/, /bearings/, /machining/, /welding/, /spool/, /spanner/, /torque/, /rigging/, /maths/, /hydraulics/, /gearboxes/, /measure/, /valves/, /plumbing/, /drawings/ or /plc/.
  */
-const CACHE = 'tech-tools-v18';
+const CACHE = 'tech-tools-v19';
 const FILES = [
   './', './index.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png',

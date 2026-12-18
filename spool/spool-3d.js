@@ -8,6 +8,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 
+// Canonical clockwise degrees (uses SPOOL_LOGIC.toCwDeg when available)
+function cwOf3d(b, dir) {
+  if (b.cwDeg != null) return b.cwDeg;
+  const L = typeof window !== 'undefined' ? window.SPOOL_LOGIC : null;
+  if (L && typeof L.toCwDeg === 'function') return L.toCwDeg(b.angleDeg, dir);
+  const a = Number(b.angleDeg) || 0;
+  return dir === 'CCW' ? ((360 - (a % 360)) + 360) % 360 : ((a % 360) + 360) % 360;
+}
+
 export class Spool3DViewer {
   constructor(canvasHost, tagsHost) {
     this.canvasHost = canvasHost;
@@ -298,9 +307,9 @@ export class Spool3DViewer {
     buildEnd(spool.endB, false);
 
     // 3. Welded Bosses
-    // Clock: 0° = +Y (12h), 90° = +Z (3h), 180° = -Y (6h), 270° = -Z (9h)
+    // Angles: 0° = +Y (top); CW 90° = +Z (right viewed from front); 180° = -Y; CW 270° = -Z. Uses canonical cwDeg.
     for (const b of spool.bosses) {
-      const rad = (b.angleDeg * Math.PI) / 180;
+      const rad = (cwOf3d(b, spool.angleDir) * Math.PI) / 180;
       const dirY = Math.cos(rad);
       const dirZ = Math.sin(rad);
       const bx = b.xMm - halfL;
@@ -388,15 +397,15 @@ export class Spool3DViewer {
 
     const datumBack = spool.bossDatum === 'back' && spool.endA.enabled && spool.endA.spec;
     for (const b of spool.bosses) {
-      const rad = (b.angleDeg * Math.PI) / 180;
+      const rad = (cwOf3d(b, spool.angleDir) * Math.PI) / 180;
       const dist = pipeR + b.bossHeight + 22;
       const bx = b.xMm - halfL;
-      const clock = ({ 0: '12h', 90: '3h', 180: '6h', 270: '9h' })[b.angleDeg] || (b.angleDeg + '°');
+      const degTxt = b.angleLabel || ((Number(b.angleDeg) || 0) + '° ' + (spool.angleDir === 'CCW' ? 'CCW' : 'CW'));
       const xpos = datumBack
         ? 'X=' + b.xFromBack + ' back (F' + b.xFromFront + ')'
         : 'X=' + b.xFromFront + (b.xFromBack != null ? ' front (B' + b.xFromBack + ')' : '');
       addTag(
-        b.tag + ': ' + b.sizeLabel + ' @ ' + xpos + ' · ' + clock,
+        b.tag + ': ' + b.sizeLabel + ' @ ' + xpos + ' · ' + degTxt,
         new THREE.Vector3(bx, Math.cos(rad) * dist, Math.sin(rad) * dist),
         b.hasClash ? 'tag3d-clash' : 'tag3d-boss'
       );
@@ -420,7 +429,7 @@ export class Spool3DViewer {
     );
     const radius = Math.max(L * 0.62, maxR * 3.2, 320);
     const dist = radius * 1.9;
-    // Default view from the FRONT-LEFT: End A raised face visible on the front-left, 3h (+Z) toward viewer/right
+    // Default view from the FRONT-LEFT: End A raised face visible on the front-left, CW 90° (+Z) toward viewer/right
     this.camera.position.set(-dist * 0.74, dist * 0.46, dist * 0.78);
     this.controls.target.set(0, 0, 0);
     this.controls.update();

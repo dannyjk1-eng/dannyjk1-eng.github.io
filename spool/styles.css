@@ -559,7 +559,7 @@ html, body {
   margin: 2px 0 6px;
   overflow-wrap: anywhere;
 }
-.clock-note {
+.angle-note {
   background: #eff6ff;
   border: 1px solid #bfdbfe;
   color: #1e3a8a;
@@ -575,3 +575,25 @@ html, body {
 }
 .boss-x-readout b { color: var(--ink); }
 .ps-site { margin-top: 2px; }
+
+/* Angle direction toggle & degree presets */
+.dir-row { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 6px; }
+.dir-label { font-size: 0.74rem; font-weight: 700; color: var(--muted); }
+.dir-toggle { display: flex; width: 100%; }
+.dir-toggle .seg-btn { flex: 1 1 0; min-width: 0; padding: 6px 6px; font-size: 0.8rem; white-space: nowrap; }
+.angle-field { grid-column: 1 / -1; }
+.angle-presets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.preset-btn {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 5px 0;
+  flex: 1 1 44px;
+  min-width: 40px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.preset-btn.active { background: var(--teal); border-color: var(--teal); color: #ffffff; }

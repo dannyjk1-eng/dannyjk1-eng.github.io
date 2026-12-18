@@ -9,7 +9,13 @@ const DRAW2D = window.SPOOL_2D;
 // pipe-data.js / flange-data.js declare top-level `const`s (global lexical scope, not on window)
 const PIPE_DATA_SRC = typeof PIPE_DATA !== 'undefined' ? PIPE_DATA : window.PIPE_DATA;
 const FLANGE_TABLES_SRC = typeof FLANGE_TABLES !== 'undefined' ? FLANGE_TABLES : window.FLANGE_TABLES;
-const CLOCK_NOTE = 'Clock face viewed facing FRONT (raised face) of End A flange (12h = top, 3h = right, 6h = bottom, 9h = left).';
+const ANGLE_PRESETS = [0, 45, 90, 180, 270, 360];
+function angleDirNow() { return state.angleDir === 'CCW' ? 'CCW' : 'CW'; }
+function angleNote(dir) {
+  return dir === 'CCW'
+    ? 'Angles viewed facing FRONT (raised face) of End A flange · 0° = Top · Anticlockwise (90° left, 180° bottom, 270° right).'
+    : 'Angles viewed facing FRONT (raised face) of End A flange · 0° = Top · Clockwise (90° right, 180° bottom, 270° left).';
+}
 
 let state = loadState();
 let computed = null;
@@ -135,6 +141,7 @@ function syncFormFromState() {
   }
 
   renderDatumControls();
+  renderAngleDir();
   renderBossList();
 }
 
@@ -158,7 +165,7 @@ function refreshBossReadouts() {
     if (!cb || !el) return;
     el.innerHTML = 'From front face: <b>' + cb.xFromFront + ' mm</b>' +
       (cb.xFromBack != null ? ' · From back of flange: <b>' + cb.xFromBack + ' mm</b>' : '') +
-      ' · ' + clockLabel(cb.angleDeg);
+      ' · ' + escHtml(cb.angleLabel || '');
     card.classList.toggle('boss-clash', Boolean(cb.hasClash));
   });
 }
@@ -201,33 +208,56 @@ function renderBossList() {
       '<div class="boss-grid">' +
         '<label class="field"><span>Size</span><select data-idx="' + idx + '" data-k="preset">' + presetOpts + '</select></label>' +
         '<label class="field"><span>X from ' + (effectiveDatum() === 'back' ? 'back of flange' : 'front face') + ' (mm)</span><input type="number" min="0" max="6000" step="5" value="' + b.xMm + '" data-idx="' + idx + '" data-k="xMm"></label>' +
-        '<label class="field"><span>Clock (°)</span>' +
-          '<div class="angle-row">' +
-            '<input type="number" min="0" max="359" step="15" value="' + b.angleDeg + '" data-idx="' + idx + '" data-k="angleDeg">' +
-            '<select class="angle-quick" data-idx="' + idx + '" data-k="angleQuick" aria-label="Quick clock preset">' +
-              '<option value="">Clock</option>' +
-              '<option value="0">12h (0°)</option>' +
-              '<option value="90">3h (90°)</option>' +
-              '<option value="180">6h (180°)</option>' +
-              '<option value="270">9h (270°)</option>' +
-            '</select>' +
+        '<div class="field angle-field"><span>Angle (° ' + angleDirNow() + ', 0–360)</span>' +
+          '<input type="number" min="0" max="360" step="1" inputmode="decimal" value="' + b.angleDeg + '" data-idx="' + idx + '" data-k="angleDeg" aria-label="Boss B' + (idx + 1) + ' angle in degrees">' +
+          '<div class="angle-presets" role="group" aria-label="Angle presets">' +
+            ANGLE_PRESETS.map((p) => '<button type="button" class="preset-btn' + (Number(b.angleDeg) === p ? ' active' : '') + '" data-idx="' + idx + '" data-preset-angle="' + p + '" aria-pressed="' + (Number(b.angleDeg) === p) + '">' + p + '°</button>').join('') +
           '</div>' +
-        '</label>' +
+        '</div>' +
         '<label class="field"><span>Thread / Spec</span><input type="text" value="' + b.thread.replace(/"/g, '&quot;') + '" data-idx="' + idx + '" data-k="thread"></label>' +
       '</div>' +
       (compBoss
         ? '<div class="boss-x-readout">From front face: <b>' + compBoss.xFromFront + ' mm</b>' +
           (compBoss.xFromBack != null ? ' · From back of flange: <b>' + compBoss.xFromBack + ' mm</b>' : '') +
-          ' · ' + clockLabel(compBoss.angleDeg) + '</div>'
+          ' · ' + escHtml(compBoss.angleLabel || '') + '</div>'
         : '');
 
     host.appendChild(card);
   });
 }
 
-function clockLabel(deg) {
-  const map = { 0: '12h', 90: '3h', 180: '6h', 270: '9h' };
-  return (map[deg] ? map[deg] + ' (' + deg + '°)' : deg + '°');
+function escHtml(v) {
+  return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function refreshPresetHighlight(idx) {
+  const b = state.bosses[idx];
+  if (!b) return;
+  document.querySelectorAll('#boss-list [data-preset-angle][data-idx="' + idx + '"]').forEach((btn) => {
+    const on = Number(b.angleDeg) === Number(btn.getAttribute('data-preset-angle'));
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', String(on));
+  });
+}
+
+function setAngleDir(dir) {
+  state.angleDir = dir === 'CCW' ? 'CCW' : 'CW';
+  // Entered degree values are kept as entered; geometry flips to the CW/CCW position.
+  recomputeAndRender(false);
+  renderBossList();
+}
+
+function renderAngleDir() {
+  const dir = angleDirNow();
+  const cw = $('dir-cw'), ccw = $('dir-ccw');
+  if (cw && ccw) {
+    cw.classList.toggle('active', dir === 'CW');
+    ccw.classList.toggle('active', dir === 'CCW');
+    cw.setAttribute('aria-pressed', String(dir === 'CW'));
+    ccw.setAttribute('aria-pressed', String(dir === 'CCW'));
+  }
+  if ($('angle-note')) $('angle-note').textContent = angleNote(dir);
+  if ($('angle-hint-3d')) $('angle-hint-3d').textContent = angleNote(dir);
 }
 
 function addBossPreset(presetId) {
@@ -293,6 +323,7 @@ function recomputeAndRender(resetView = false) {
   }
 
   renderDatumControls();
+  renderAngleDir();
 
   // Update 2D SVG
   $('svg-host').innerHTML = DRAW2D.renderSVG(computed);
@@ -331,11 +362,10 @@ function buildPrintSheet() {
     return '<tr><td>' + label + '</td><td>' + f.shortName + ' DN' + f.dn + ' · ' + conn + '</td><td>OD Ø' + f.od + ', PCD Ø' + f.pcd + ', Thk ' + f.thickness + ' mm, RF Ø' + f.rf + '</td><td>' + f.n + '×Ø' + f.hole + (f.bolt ? ' (' + f.bolt + ')' : '') + '</td><td>1</td></tr>';
   };
 
-  const escHtml = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const bossRows = s.bosses.length === 0
     ? '<tr><td colspan="5">No welded bosses specified.</td></tr>'
     : s.bosses.map((b) =>
-        '<tr><td>' + b.tag + ' Boss</td><td>' + b.thread + ' (' + b.sizeLabel + ')</td><td>OD Ø' + b.bossOd + ' × H ' + b.bossHeight + ' mm · Bore Ø' + b.bossBore + ' mm</td><td>X = ' + b.xFromFront + ' mm from front face' + (b.xFromBack != null ? ' (' + b.xFromBack + ' mm from back of flange)' : '') + ' · ' + escHtml(clockLabel(b.angleDeg)) + '</td><td>1</td></tr>'
+        '<tr><td>' + b.tag + ' Boss</td><td>' + b.thread + ' (' + b.sizeLabel + ')</td><td>OD Ø' + b.bossOd + ' × H ' + b.bossHeight + ' mm · Bore Ø' + b.bossBore + ' mm</td><td>X = ' + b.xFromFront + ' mm from front face' + (b.xFromBack != null ? ' (' + b.xFromBack + ' mm from back of flange)' : '') + ' · ' + escHtml(b.angleLabel || '') + '</td><td>1</td></tr>'
       ).join('');
 
   const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -376,7 +406,7 @@ function buildPrintSheet() {
           '</table>' +
           (s.notes ? '<div class="ps-notes"><b>Notes:</b> ' + escHtml(s.notes) + '</div>' : '') +
           (s.fabricatorNotes ? '<div class="ps-notes"><b>Fabricator notes:</b> ' + escHtml(s.fabricatorNotes).replace(/\n/g, '<br>') + '</div>' : '') +
-          '<div class="ps-notes"><b>Boss datum:</b> X measured from ' + (s.bossDatum === 'back' ? 'back of End A flange (t = ' + s.endAThickness + ' mm)' : 'front face of End A') + '. ' + CLOCK_NOTE + '</div>' +
+          '<div class="ps-notes"><b>Boss datum:</b> X measured from ' + (s.bossDatum === 'back' ? 'back of End A flange (t = ' + s.endAThickness + ' mm)' : 'front face of End A') + '. ' + escHtml(angleNote(s.angleDir === 'CCW' ? 'CCW' : 'CW')) + '</div>' +
           '<div class="ps-disclaimer">Reference fabrication sheet — verify all dimensions, weld procedures (WPS), and pressure ratings against OEM/project standards before manufacture.</div>' +
         '</div>' +
       '</div>' +
@@ -495,6 +525,9 @@ function wireEvents() {
     renderBossList();
   });
 
+  $('dir-cw').addEventListener('click', () => setAngleDir('CW'));
+  $('dir-ccw').addEventListener('click', () => setAngleDir('CCW'));
+
   // Custom drawing labels
   $('site-name').addEventListener('input', (e) => { state.siteName = e.target.value; recomputeAndRender(false); });
   $('plant-area').addEventListener('input', (e) => { state.plantArea = e.target.value; recomputeAndRender(false); });
@@ -533,11 +566,17 @@ function wireEvents() {
       b.bossBore = p.bore;
       recomputeAndRender(false);
       renderBossList();
-    } else if (k === 'angleQuick' && el.value !== '') {
-      b.angleDeg = Number(el.value);
-      recomputeAndRender(false);
-      renderBossList();
     }
+  });
+
+  $('boss-list').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-preset-angle]');
+    if (!btn) return;
+    const idx = Number(btn.getAttribute('data-idx'));
+    if (!state.bosses[idx]) return;
+    state.bosses[idx].angleDeg = Number(btn.getAttribute('data-preset-angle'));
+    recomputeAndRender(false);
+    renderBossList();
   });
 
   $('boss-list').addEventListener('input', (e) => {
@@ -551,7 +590,12 @@ function wireEvents() {
       if (Number.isFinite(v)) { b.xMm = Math.round(v); recomputeAndRender(false); refreshBossReadouts(); }
     } else if (k === 'angleDeg') {
       const v = Number(el.value);
-      if (Number.isFinite(v)) { b.angleDeg = ((v % 360) + 360) % 360; recomputeAndRender(false); refreshBossReadouts(); }
+      if (Number.isFinite(v)) {
+        b.angleDeg = Math.max(0, Math.min(360, v));
+        recomputeAndRender(false);
+        refreshBossReadouts();
+        refreshPresetHighlight(idx);
+      }
     } else if (k === 'thread') {
       b.thread = el.value;
       recomputeAndRender(false);
