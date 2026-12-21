@@ -278,8 +278,8 @@
         syncDn: true,
         connType: 'WN',
       },
-      // Boss axial datum: 'back' = back of End A flange (default when flanged), 'front' = front face of End A
-      bossDatum: 'back',
+      // Single fixed origin: Datum A = pipe centreline at the End A front face (0, 0)
+      bossDatum: 'datum-a',
       // Boss angle direction viewed facing FRONT (raised face) of End A: 'CW' (default) or 'CCW'
       angleDir: 'CW',
       siteName: '',
@@ -454,8 +454,9 @@
     // Boss axial datum. Stored boss xMm values are measured from the chosen datum.
     const endAFlanged = Boolean(endA.enabled && endA.spec);
     const endAThickness = endAFlanged ? Number(endA.spec.thickness) || 0 : 0;
-    const bossDatum = (state.bossDatum === 'front' || !endAFlanged) ? 'front' : 'back';
-    const datumOffset = bossDatum === 'back' ? endAThickness : 0;
+    // All stored X values are measured from Datum A (X = 0 at the End A front face)
+    const bossDatum = 'datum-a';
+    const datumOffset = 0;
     const angleDir = state.angleDir === 'CCW' ? 'CCW' : 'CW'; // front-face X = stored X + offset
 
     // Normalise and validate bosses
@@ -468,7 +469,7 @@
       const bossHeight = Math.max(15, Math.min(180, Number(b.bossHeight) || preset.height));
       const bossBore = Math.max(6, Math.min(bossOd - 6, Number(b.bossBore) || preset.bore));
       const xInput = Number.isFinite(Number(b.xMm)) ? Math.round(Number(b.xMm)) : Math.round(lengthMm / 2);
-      const xMm = xInput + datumOffset; // physical position from FRONT face of End A (drawing datum x=0)
+      const xMm = xInput; // axial position from Datum A (End A front face, X = 0)
       const xFromFront = xMm;
       const xFromBack = endAFlanged ? round(xMm - endAThickness, 1) : null;
       // Keep the entered value (0–360, 360 allowed); geometry uses cwDeg

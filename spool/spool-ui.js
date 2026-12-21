@@ -27,12 +27,27 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      // Legacy saves (before the datum selector) stored boss X from the front face of End A.
-      if (parsed && parsed.bossDatum == null) parsed.bossDatum = 'front';
-      return Object.assign(LOGIC.defaultState(), parsed);
+      const merged = Object.assign(LOGIC.defaultState(), parsed);
+      migrateToDatumA(parsed, merged);
+      return merged;
     }
   } catch (_) {}
   return LOGIC.defaultState();
+}
+
+// Convert older saves whose boss/branch X was measured from the back of the End A flange
+// into Datum A coordinates (X from the End A front face) once, keeping physical positions.
+function migrateToDatumA(parsed, merged) {
+  if (!parsed || parsed.bossDatum === 'datum-a') { merged.bossDatum = 'datum-a'; return; }
+  const wasBack = parsed.bossDatum === 'back' || parsed.bossDatum === 'flange-back';
+  if (wasBack && merged.endA && merged.endA.enabled && Array.isArray(merged.bosses)) {
+    try {
+      const c = LOGIC.computeSpool(Object.assign({}, merged, { bossDatum: 'datum-a' }), PIPE_DATA_SRC, FLANGE_TABLES_SRC);
+      const t = c.endAFlanged ? Number(c.endAThickness) || 0 : 0;
+      if (t) merged.bosses = merged.bosses.map((b) => Object.assign({}, b, { xMm: Math.round((Number(b.xMm) || 0) + t) }));
+    } catch (_) {}
+  }
+  merged.bossDatum = 'datum-a';
 }
 
 function saveState() {
@@ -140,7 +155,6 @@ function syncFormFromState() {
     $('end-' + p + '-dn').disabled = cfg.syncDn !== false;
   }
 
-  renderDatumControls();
   renderAngleDir();
   renderBossList();
 }
@@ -163,8 +177,7 @@ function refreshBossReadouts() {
     const cb = computed.bosses[idx];
     const el = card.querySelector('.boss-x-readout');
     if (!cb || !el) return;
-    el.innerHTML = 'From front face: <b>' + cb.xFromFront + ' mm</b>' +
-      (cb.xFromBack != null ? ' · From back of flange: <b>' + cb.xFromBack + ' mm</b>' : '') +
+    el.innerHTML = 'X from Datum A: <b>' + cb.xFromFront + ' mm</b>' +
       ' · ' + escHtml(cb.angleLabel || '');
     card.classList.toggle('boss-clash', Boolean(cb.hasClash));
   });
@@ -231,7 +244,7 @@ function renderBossList() {
     card.className = 'boss-card' + (isBranch ? ' branch-card' : '') + (compBoss && compBoss.hasClash ? ' boss-clash' : '') + (idx === selectedIdx ? ' card-selected' : '');
     card.setAttribute('data-card', String(idx));
 
-    const xField = '<label class="field"><span>X from ' + (effectiveDatum() === 'back' ? 'back of flange' : 'front face') + ' (mm)</span><input type="number" min="0" max="6000" step="5" value="' + b.xMm + '" data-idx="' + idx + '" data-k="xMm"></label>';
+    const xField = '<label class="field"><span>X from Datum A (mm)</span><input type="number" min="0" max="6000" step="5" value="' + b.xMm + '" data-idx="' + idx + '" data-k="xMm"></label>';
     let body = '';
     let title = '';
     if (isBranch) {
@@ -267,8 +280,7 @@ function renderBossList() {
 
     let readout = '';
     if (compBoss) {
-      readout = '<div class="boss-x-readout">From front face: <b>' + compBoss.xFromFront + ' mm</b>' +
-        (compBoss.xFromBack != null ? ' · From back of flange: <b>' + compBoss.xFromBack + ' mm</b>' : '') +
+      readout = '<div class="boss-x-readout">X from Datum A: <b>' + compBoss.xFromFront + ' mm</b>' +
         ' · ' + escHtml(compBoss.angleLabel || '') + '</div>';
       if (isBranch && compBoss.branch) {
         const br = compBoss.branch;
@@ -570,7 +582,6 @@ function recomputeAndRender(resetView = false) {
       .join('');
   }
 
-  renderDatumControls();
   renderAngleDir();
 
   // Update 2D SVG
@@ -614,8 +625,8 @@ function buildPrintSheet() {
   const bossRows = s.bosses.length === 0
     ? '<tr><td colspan="5">No bosses or branches specified.</td></tr>'
     : s.bosses.map((b) => (b.kind === 'branch' && b.branch)
-        ? '<tr><td>' + b.tag + ' Flanged Branch</td><td>' + escHtml(b.thread) + '</td><td>Branch pipe ' + (b.branch.pipe ? 'Ø' + b.branch.pipe.od + ' × ' + b.branch.pipe.wall + ' mm' : '—') + ' · Flange OD Ø' + b.branch.flange.od + ', PCD Ø' + b.branch.flange.pcd + ', ' + b.branch.flange.n + '×Ø' + b.branch.flange.hole + ' · Cut ≈ ' + b.branch.cutLength + ' mm</td><td>P = ' + b.branch.projectionMm + ' mm from CL · X = ' + b.xFromFront + ' mm from front face' + (b.xFromBack != null ? ' (' + b.xFromBack + ' mm from back of flange)' : '') + ' · ' + escHtml(b.angleLabel || '') + '</td><td>1</td></tr>'
-        : '<tr><td>' + b.tag + ' Boss</td><td>' + b.thread + ' (' + b.sizeLabel + ')</td><td>OD Ø' + b.bossOd + ' × H ' + b.bossHeight + ' mm · Bore Ø' + b.bossBore + ' mm</td><td>X = ' + b.xFromFront + ' mm from front face' + (b.xFromBack != null ? ' (' + b.xFromBack + ' mm from back of flange)' : '') + ' · ' + escHtml(b.angleLabel || '') + '</td><td>1</td></tr>'
+        ? '<tr><td>' + b.tag + ' Flanged Branch</td><td>' + escHtml(b.thread) + '</td><td>Branch pipe ' + (b.branch.pipe ? 'Ø' + b.branch.pipe.od + ' × ' + b.branch.pipe.wall + ' mm' : '—') + ' · Flange OD Ø' + b.branch.flange.od + ', PCD Ø' + b.branch.flange.pcd + ', ' + b.branch.flange.n + '×Ø' + b.branch.flange.hole + ' · Cut ≈ ' + b.branch.cutLength + ' mm</td><td>P = ' + b.branch.projectionMm + ' mm from CL · X = ' + b.xFromFront + ' mm from Datum A' + ' · ' + escHtml(b.angleLabel || '') + '</td><td>1</td></tr>'
+        : '<tr><td>' + b.tag + ' Boss</td><td>' + b.thread + ' (' + b.sizeLabel + ')</td><td>OD Ø' + b.bossOd + ' × H ' + b.bossHeight + ' mm · Bore Ø' + b.bossBore + ' mm</td><td>X = ' + b.xFromFront + ' mm from Datum A' + ' · ' + escHtml(b.angleLabel || '') + '</td><td>1</td></tr>'
       ).join('');
 
   const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -656,7 +667,7 @@ function buildPrintSheet() {
           '</table>' +
           (s.notes ? '<div class="ps-notes"><b>Notes:</b> ' + escHtml(s.notes) + '</div>' : '') +
           (s.fabricatorNotes ? '<div class="ps-notes"><b>Fabricator notes:</b> ' + escHtml(s.fabricatorNotes).replace(/\n/g, '<br>') + '</div>' : '') +
-          '<div class="ps-notes"><b>Boss datum:</b> X measured from ' + (s.bossDatum === 'back' ? 'back of End A flange (t = ' + s.endAThickness + ' mm)' : 'front face of End A') + '. ' + escHtml(angleNote(s.angleDir === 'CCW' ? 'CCW' : 'CW')) + '</div>' +
+          '<div class="ps-notes"><b>DATUM A:</b> Pipe CL at End A front face (0, 0) — all X measured from Datum A. ' + escHtml(angleNote(s.angleDir === 'CCW' ? 'CCW' : 'CW')) + '</div>' +
           '<div class="ps-disclaimer">Reference fabrication sheet — verify all dimensions, weld procedures (WPS), and pressure ratings against OEM/project standards before manufacture.</div>' +
         '</div>' +
       '</div>' +
@@ -721,14 +732,7 @@ function wireEvents() {
     const p = side.toLowerCase();
 
     $('end-' + p + '-enabled').addEventListener('change', (e) => {
-      const tBefore = side === 'A' ? endAThicknessNow() : 0;
-      const wasBack = side === 'A' && effectiveDatum() === 'back';
       state[key].enabled = e.target.value === 'flanged';
-      // End A made plain while X was measured from the back of the flange: keep positions, switch datum to front face
-      if (side === 'A' && !state[key].enabled && wasBack) {
-        state.bosses.forEach((b) => { b.xMm = Math.round((Number(b.xMm) || 0) + tBefore); });
-        state.bossDatum = 'front';
-      }
       $('end-' + p + '-fields').style.display = state[key].enabled ? 'grid' : 'none';
       recomputeAndRender(false);
     });
@@ -760,20 +764,6 @@ function wireEvents() {
       recomputeAndRender(false);
     });
   }
-
-  // Boss axial datum selector: convert stored X values so bosses stay physically in place
-  $('boss-datum').addEventListener('change', (e) => {
-    const next = e.target.value === 'front' ? 'front' : 'back';
-    const prev = effectiveDatum();
-    const t = endAThicknessNow();
-    if (next !== prev && t) {
-      const shift = next === 'front' ? t : -t;
-      state.bosses.forEach((b) => { b.xMm = Math.round((Number(b.xMm) || 0) + shift); });
-    }
-    state.bossDatum = next;
-    recomputeAndRender(false);
-    renderBossList();
-  });
 
   $('dir-cw').addEventListener('click', () => setAngleDir('CW'));
   $('dir-ccw').addEventListener('click', () => setAngleDir('CCW'));

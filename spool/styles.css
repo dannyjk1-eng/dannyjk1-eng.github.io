@@ -216,6 +216,7 @@ html, body {
 }
 .tag3d-len { border-color: var(--accent); color: var(--accent); }
 .tag3d-boss { border-color: var(--teal); color: var(--teal); }
+.tag3d-datum { border-color: #111827; color: #111827; background: #ffffff; }
 .tag3d-clash { border-color: #dc2626; color: #dc2626; background: #fee2e2; }
 
 .viewport-hint {
