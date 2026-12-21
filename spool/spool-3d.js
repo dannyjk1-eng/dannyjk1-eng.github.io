@@ -380,6 +380,33 @@ export class Spool3DViewer {
       this.tagEls.push(el);
     };
 
+    // Datum A origin marker at (X = 0, Y = 0, Z = 0): End A front face on the pipe centreline
+    {
+      const matO = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      const sph = new THREE.Mesh(new THREE.SphereGeometry(Math.max(3.5, pipeR * 0.11), 18, 14), matO);
+      sph.position.set(-halfL, 0, 0);
+      this.spoolGroup.add(sph);
+      const cl = pipeR * 0.42;
+      const mk = (pts) => {
+        const g = new THREE.BufferGeometry().setFromPoints(pts);
+        const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xfacc15 }));
+        this.spoolGroup.add(l);
+      };
+      const xo = -halfL - 0.6;
+      mk([new THREE.Vector3(xo, -cl, 0), new THREE.Vector3(xo, cl, 0)]);
+      mk([new THREE.Vector3(xo, 0, -cl), new THREE.Vector3(xo, 0, cl)]);
+      mk([new THREE.Vector3(-halfL - cl * 0.6, 0, 0), new THREE.Vector3(-halfL, 0, 0)]);
+      const ringR = Math.max(pipeR * 0.62, 14);
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(ringR - 0.9, ringR + 0.9, 64),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      ring.rotation.y = Math.PI / 2;
+      ring.position.set(-halfL - 0.4, 0, 0);
+      this.spoolGroup.add(ring);
+      addTag('DATUM A · Origin (0, 0)', new THREE.Vector3(-halfL - 30, -ringR - 34, ringR + 10), 'tag3d-datum');
+    }
+
     addTag('L = ' + spool.lengthMm + ' mm', new THREE.Vector3(0, -maxR - 22, 0), 'tag3d-len');
     addTag('DN' + spool.pipe.dn + ' · Ø' + spool.pipe.od + '×' + spool.pipe.wall, new THREE.Vector3(0, pipeR + 28, 0), 'tag3d-pipe');
 
@@ -399,18 +426,17 @@ export class Spool3DViewer {
     if (spool.endA.enabled && spool.endA.spec) {
       const flR = spool.endA.spec.od / 2;
       addTag('FRONT (raised face)', new THREE.Vector3(-halfL - 6, -flR * 0.55, flR + 26), 'tag3d-front');
-      addTag('BACK of flange', new THREE.Vector3(-halfL + spool.endAThickness + 4, -flR - 30, -flR - 34), 'tag3d-back');
+      addTag('BACK (flange back face)', new THREE.Vector3(-halfL + spool.endAThickness + 4, -flR - 30, -flR - 34), 'tag3d-back');
     }
 
-    const datumBack = spool.bossDatum === 'back' && spool.endA.enabled && spool.endA.spec;
-    for (const b of spool.bosses) {
+        for (const b of spool.bosses) {
       const rad = (cwOf3d(b, spool.angleDir) * Math.PI) / 180;
       if (b.kind === 'branch' && b.branch) {
         const br = b.branch;
         const d2 = br.projectionMm + 26;
         const rating = String(br.flange.rating || br.flange.shortName || '').replace(/^.*?(PN\s*\d+|Class\s*\d+).*$/i, '$1');
         addTag(
-          b.tag + ' · DN' + br.dn + ' ' + rating + ' Branch @ ' + (b.angleLabel || '') + ' · Proj ' + br.projectionMm,
+          b.tag + ' · DN' + br.dn + ' ' + rating + ' Branch @ ' + (b.angleLabel || '') + ' · X=' + b.xFromFront + ' from A · Proj ' + br.projectionMm,
           new THREE.Vector3(b.xMm - halfL, Math.cos(rad) * d2, Math.sin(rad) * d2),
           b.hasClash ? 'tag3d-clash' : 'tag3d-branch'
         );
@@ -419,9 +445,7 @@ export class Spool3DViewer {
       const dist = pipeR + b.bossHeight + 22;
       const bx = b.xMm - halfL;
       const degTxt = b.angleLabel || ((Number(b.angleDeg) || 0) + '° ' + (spool.angleDir === 'CCW' ? 'CCW' : 'CW'));
-      const xpos = datumBack
-        ? 'X=' + b.xFromBack + ' back (F' + b.xFromFront + ')'
-        : 'X=' + b.xFromFront + (b.xFromBack != null ? ' front (B' + b.xFromBack + ')' : '');
+      const xpos = 'X=' + b.xFromFront + ' from A';
       addTag(
         b.tag + ': ' + b.sizeLabel + ' @ ' + xpos + ' · ' + degTxt,
         new THREE.Vector3(bx, Math.cos(rad) * dist, Math.sin(rad) * dist),

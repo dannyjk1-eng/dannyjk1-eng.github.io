@@ -152,6 +152,21 @@
     return n >= 5 ? 16 : (n === 4 ? 18 : 21);
   }
 
+  // Alternating filled-quadrant origin target circle (datum origin symbol)
+  function originTarget(cx, cy, r) {
+    const t = [];
+    t.push('<g class="datum-origin">');
+    t.push('<circle cx="' + fmt(cx) + '" cy="' + fmt(cy) + '" r="' + fmt(r) + '" fill="#ffffff" stroke="#111827" stroke-width="1.1"/>');
+    // filled quadrants: top-right and bottom-left
+    t.push('<path d="M' + fmt(cx) + ',' + fmt(cy) + ' L' + fmt(cx + r) + ',' + fmt(cy) + ' A' + fmt(r) + ',' + fmt(r) + ' 0 0 0 ' + fmt(cx) + ',' + fmt(cy - r) + ' Z" fill="#111827"/>');
+    t.push('<path d="M' + fmt(cx) + ',' + fmt(cy) + ' L' + fmt(cx - r) + ',' + fmt(cy) + ' A' + fmt(r) + ',' + fmt(r) + ' 0 0 0 ' + fmt(cx) + ',' + fmt(cy + r) + ' Z" fill="#111827"/>');
+    t.push('<circle cx="' + fmt(cx) + '" cy="' + fmt(cy) + '" r="' + fmt(r) + '" fill="none" stroke="#111827" stroke-width="1.1"/>');
+    t.push('<line x1="' + fmt(cx - r) + '" y1="' + fmt(cy) + '" x2="' + fmt(cx + r) + '" y2="' + fmt(cy) + '" stroke="#111827" stroke-width="0.7"/>');
+    t.push('<line x1="' + fmt(cx) + '" y1="' + fmt(cy - r) + '" x2="' + fmt(cx) + '" y2="' + fmt(cy + r) + '" stroke="#111827" stroke-width="0.7"/>');
+    t.push('</g>');
+    return t.join('');
+  }
+
   function renderSVG(spool) {
     const angleDir = spool.angleDir === 'CCW' ? 'CCW' : 'CW';
     const dirWord = angleDir === 'CCW' ? 'Anticlockwise' : 'Clockwise';
@@ -464,13 +479,14 @@
       out.push(dimH(pX1, pX2, dimBotY1, frontCY + pipeR, frontCY + pipeR, 'PIPE CUT: ' + fmt(spool.pipeCutLength, 1) + ' mm', { color: '#0369a1' }));
     }
     // Bottom Tier 2: Overall Face-to-Face Length
-    out.push(dimH(mapX(0), mapX(spool.lengthMm), dimBotY2, frontCY + (flA ? (flA.od / 2) * sy : pipeR), frontCY + (flB ? (flB.od / 2) * sy : pipeR), 'OVERALL L = ' + fmt(spool.lengthMm, 0) + ' mm', { color: '#0f172a' }));
+    out.push(dimH(mapX(0), mapX(spool.lengthMm), dimBotY2, frontCY + (flA ? (flA.od / 2) * sy : pipeR), frontCY + (flB ? (flB.od / 2) * sy : pipeR), 'OVERALL L = ' + fmt(spool.lengthMm, 0) + ' mm (from Datum A)', { color: '#0f172a' }));
 
-    // Top Tiers: Boss axial X dimensions from the chosen End A datum (back of flange or front face).
+    // Top Tiers: Boss axial X dimensions from the chosen End A datum (Datum A).
     // Each tier: dimension line + label placed ABOVE the line and clear of every vertical extension line.
-    const datumBack = spool.bossDatum === 'back' && Boolean(flA);
-    const datumMm = datumBack ? spool.endAThickness : 0;
-    const datumX = mapX(datumMm);
+    // Single fixed origin: Datum A = End A front face, X = 0 (pipe centreline)
+    const datumBack = false;
+    const datumMm = 0;
+    const datumX = mapX(0);
     const sortedBosses = [...spool.bosses].sort((a, b) => a.xMm - b.xMm);
     // Compact tiers when many bosses/branches so the stack stays clear of the view title
     const tierStep = nTiersForStep(spool.bosses.length);
@@ -499,9 +515,8 @@
         out.push('<polygon points="' + fmt(right) + ',' + fmt(yTier) + ' ' + fmt(right - 6) + ',' + fmt(yTier - 2.4) + ' ' + fmt(right - 6) + ',' + fmt(yTier + 2.4) + '" fill="' + col + '"/>');
       }
       // Label: measured value from the chosen datum, plus both datum values when End A is flanged
-      const measured = datumBack ? b.xFromBack : b.xFromFront;
-      let label = b.tag + ': X=' + fmt(measured, 1) + (datumBack ? ' back' : '') + ' (' + b.sizeLabel + ' @ ' + degLabel(b, angleDir) + ')';
-      if (flA) label += ' · F' + fmt(b.xFromFront, 1) + ' / B' + fmt(b.xFromBack, 1);
+      const measured = b.xFromFront;
+      let label = b.tag + ': X=' + fmt(b.xFromFront, 1) + ' from A (' + b.sizeLabel + ' @ ' + degLabel(b, angleDir) + ')';
       const size = 9.5;
       const w = textW(label, size, true) + 8;
       const h = 12;
@@ -581,6 +596,19 @@
     out.push(dimV(originX - 42, frontCY - pipeR, frontCY + pipeR, originX, originX, 'Ø' + fmt(spool.pipe.od, 1), { color: '#113a63' }));
 
     // End A / End B labels neatly at bottom corners of Front Elevation
+    // Datum A: origin target on the End A front face line at the pipe centreline + BS 8888 datum feature symbol on that line
+    {
+      const ox = mapX(0);
+      const oR = 6.5;
+      out.push(originTarget(ox, frontCY, oR));
+      const yL = dimBotY1 - 14; // between flange bottom and pipe-cut dimension line
+      out.push('<line x1="' + fmt(ox - 40) + '" y1="' + fmt(yL) + '" x2="' + fmt(ox) + '" y2="' + fmt(yL) + '" stroke="#111827" stroke-width="0.8"/>');
+      out.push('<polygon points="' + fmt(ox) + ',' + fmt(yL) + ' ' + fmt(ox - 10) + ',' + fmt(yL - 5.5) + ' ' + fmt(ox - 10) + ',' + fmt(yL + 5.5) + '" fill="#111827" stroke="#111827" stroke-width="0.8"/>');
+      out.push('<rect x="' + fmt(ox - 56) + '" y="' + fmt(yL - 6) + '" width="13" height="12" fill="#ffffff" stroke="#111827" stroke-width="1"/>');
+      out.push('<text x="' + fmt(ox - 49.5) + '" y="' + fmt(yL + 3.3) + '" text-anchor="middle" font-size="9" font-weight="800" fill="#111827">A</text>');
+      out.push('<text x="' + fmt(ox - 59) + '" y="' + fmt(yL + 3.3) + '" text-anchor="end" font-size="7.5" font-weight="700" fill="#111827">DATUM</text>');
+    }
+
     out.push('<text x="' + fmt(mapX(0)) + '" y="' + fmt(dimBotY2 + 18) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e293b">END A' + (flA ? ' (' + spool.endA.connType + ')' : ' (PLAIN)') + '</text>');
     out.push('<text x="' + fmt(mapX(spool.lengthMm)) + '" y="' + fmt(dimBotY2 + 18) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e293b">END B' + (flB ? ' (' + spool.endB.connType + ')' : ' (PLAIN)') + '</text>');
 
@@ -678,6 +706,16 @@
       out.push('<circle cx="' + fmt(x2) + '" cy="' + fmt(y2) + '" r="3.2" fill="' + col + '"/>');
     });
 
+    // End A View: Datum A origin target at the pipe centreline (0, 0) with boxed A
+    if (flA || !flB) {
+      const r0 = 7;
+      out.push(originTarget(evCX, evCY, r0));
+      const bx0 = evCX + r0 + 4, by0 = evCY - r0 - 15;
+      out.push('<line x1="' + fmt(evCX + r0 * 0.7) + '" y1="' + fmt(evCY - r0 * 0.7) + '" x2="' + fmt(bx0) + '" y2="' + fmt(by0 + 12) + '" stroke="#111827" stroke-width="0.8"/>');
+      out.push('<rect x="' + fmt(bx0) + '" y="' + fmt(by0) + '" width="12" height="12" fill="#ffffff" stroke="#111827" stroke-width="1"/>');
+      out.push('<text x="' + fmt(bx0 + 6) + '" y="' + fmt(by0 + 9.3) + '" text-anchor="middle" font-size="9" font-weight="800" fill="#111827">A</text>');
+    }
+
     // =================================================================
     // VIEW 3: PLAN VIEW (TOP) — Aligned with Front Elevation
     // =================================================================
@@ -717,6 +755,18 @@
     }
     drawPlanEnd(spool.endA, true);
     drawPlanEnd(spool.endB, false);
+
+    // Plan View: Datum A origin target at (X = 0, pipe CL) + BS 8888 datum feature symbol above the End A front face line
+    {
+      const ox = mapX(0);
+      out.push(originTarget(ox, planCY, 6.5));
+      const flR0 = (flA ? (flA.od / 2) * sy : pipeR);
+      const yB = planCY - flR0 - 5; // triangle base just above the End A outline
+      out.push('<line x1="' + fmt(ox) + '" y1="' + fmt(yB) + '" x2="' + fmt(ox) + '" y2="' + fmt(yB - 26) + '" stroke="#111827" stroke-width="0.8"/>');
+      out.push('<polygon points="' + fmt(ox) + ',' + fmt(planCY - flR0) + ' ' + fmt(ox - 5.5) + ',' + fmt(yB) + ' ' + fmt(ox + 5.5) + ',' + fmt(yB) + '" fill="#111827" stroke="#111827" stroke-width="0.8"/>');
+      out.push('<rect x="' + fmt(ox - 6.5) + '" y="' + fmt(yB - 39) + '" width="13" height="13" fill="#ffffff" stroke="#111827" stroke-width="1"/>');
+      out.push('<text x="' + fmt(ox) + '" y="' + fmt(yB - 29.5) + '" text-anchor="middle" font-size="9" font-weight="800" fill="#111827">A</text>');
+    }
 
     // Plan View: FRONT (RF) / BACK labels on the End A flange (below the flange, staggered, clear of pipe & boss labels)
     if (flA) {
@@ -801,9 +851,9 @@
     // Title block: compact two-column spec rows (Site & Plant/Area included), then NOTES box, then footer
     out.push('<rect x="' + tbX + '" y="' + tbY + '" width="' + tbW + '" height="' + tbH + '" fill="#f8fafc" stroke="#0f172a" stroke-width="1.2"/>');
 
-    const datumBackTB = spool.bossDatum === 'back' && Boolean(flA);
+    const datumBackTB = false;
     const bossSummary = spool.bosses.length === 0 ? 'None' : spool.bosses.map((b) =>
-      b.tag + ' ' + b.sizeLabel + ' @ X' + fmt(datumBackTB ? b.xFromBack : b.xFromFront, 1) + ' ' + degLabel(b, angleDir)).join('; ');
+      b.tag + ' ' + b.sizeLabel + ' @ X' + fmt(b.xFromFront, 1) + ' from A ' + degLabel(b, angleDir)).join('; ');
     const rows = [
       ['SITE', spool.siteName || '—', '#0b5cad'],
       ['PLANT / AREA', spool.plantArea || '—', '#0b5cad'],
@@ -840,9 +890,7 @@
     const noteLines = [];
     noteLines.push({ t: 'NOTES', size: 8, bold: true, col: '#64748b' });
     wrapText(angleNote(angleDir), nbW - 12, 7.4, false, 2).forEach((t) => noteLines.push({ t, size: 7.6, bold: false, col: '#1e3a8a' }));
-    const datumNote = flA
-      ? 'Boss X datum: ' + (datumBackTB ? 'BACK of End A flange (amber dashed line, t = ' + fmt(spool.endAThickness, 1) + ' mm behind FRONT raised face).' : 'FRONT (raised face) of End A flange.') + ' F = from front face, B = from back of flange.'
-      : 'Boss X datum: End A pipe end (End A plain).';
+    const datumNote = 'DATUM A: Pipe CL at End A front face (0, 0) \u2014 all boss/branch X and overall L measured from Datum A.';
     wrapText(datumNote, nbW - 12, 7.4, false, 2).forEach((t) => noteLines.push({ t, size: 7.6, bold: false, col: '#334155' }));
     noteLines.push({ t: 'Nominal boss sizes — verify to fitting datasheet; saddle cut schematic.', size: 7.4, bold: false, col: '#334155' });
     spool.bosses.filter((b) => b.kind === 'branch' && b.branch).forEach((b) => {
