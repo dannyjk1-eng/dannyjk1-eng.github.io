@@ -310,3 +310,48 @@
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* offline unsupported */ }); });
   }
 })();
+
+/* ---------- Tabs + Field Guide kit checklist ---------- */
+(function () {
+  'use strict';
+  var KIT_KEY = 'alignment-kit-checklist-v1';
+  var calcView = document.getElementById('calc-view');
+  var guideView = document.getElementById('guide-view');
+  if (!calcView || !guideView) return;
+
+  function showTab(name) {
+    var guide = name === 'guide';
+    calcView.hidden = guide;
+    guideView.hidden = !guide;
+    document.querySelectorAll('.tab-btn').forEach(function (b) {
+      var on = b.dataset.tab === (guide ? 'guide' : 'calc');
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('.tab-btn').forEach(function (b) {
+    b.addEventListener('click', function () { showTab(b.dataset.tab); });
+  });
+  // Always start on the Calculator after reload. Printing always uses the Calculator report.
+  showTab('calc');
+
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('#kit-list input[data-kit]'));
+  var kit = [];
+  try { kit = JSON.parse(localStorage.getItem(KIT_KEY)) || []; } catch (e) { kit = []; }
+  function saveKit() { try { localStorage.setItem(KIT_KEY, JSON.stringify(kit)); } catch (e) { /* ignore */ } }
+  function renderKit() {
+    var n = 0;
+    boxes.forEach(function (b) {
+      b.checked = !!kit[+b.dataset.kit];
+      if (b.checked) n++;
+    });
+    document.getElementById('kit-progress').textContent = n + ' / ' + boxes.length + ' packed';
+    document.getElementById('kit-bar-fill').style.width = (boxes.length ? (100 * n / boxes.length) : 0) + '%';
+  }
+  boxes.forEach(function (b) {
+    b.addEventListener('change', function () { kit[+b.dataset.kit] = b.checked; saveKit(); renderKit(); });
+  });
+  document.getElementById('kit-reset').addEventListener('click', function () { kit = []; saveKit(); renderKit(); });
+  renderKit();
+})();

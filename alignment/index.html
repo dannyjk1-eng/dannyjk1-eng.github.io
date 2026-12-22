@@ -24,6 +24,13 @@
     </div>
   </header>
 
+  <nav class="tabbar no-print" role="tablist" aria-label="Alignment sections">
+    <button type="button" class="tab-btn active" id="tab-calc" role="tab" aria-selected="true" aria-controls="calc-view" data-tab="calc">Calculator</button>
+    <button type="button" class="tab-btn" id="tab-guide" role="tab" aria-selected="false" aria-controls="guide-view" data-tab="guide">Field Guide</button>
+  </nav>
+
+  <div id="calc-view">
+
   <main class="workspace no-print">
     <section class="controls-col" aria-label="Alignment inputs">
       <div class="panel">
@@ -165,6 +172,128 @@
         <p class="note-line">General industrial guidance — OEM coupling limits take precedence.</p>
       </div>
     </section>
+  </main>
+
+  </div>
+
+  <main class="guide no-print" id="guide-view" role="tabpanel" aria-labelledby="tab-guide" hidden>
+    <div class="panel">
+      <div class="guide-head">
+        <h2 class="section-title">1. Site Kit Checklist</h2>
+        <div class="kit-progress-wrap">
+          <span class="kit-progress" id="kit-progress">0 / 10 packed</span>
+          <button type="button" class="btn btn-sm" id="kit-reset">Reset</button>
+        </div>
+      </div>
+      <div class="kit-bar"><div class="kit-bar-fill" id="kit-bar-fill"></div></div>
+      <ul class="kit-list" id="kit-list">
+        <li><label><input type="checkbox" data-kit="0"><span><b>Dial Test Indicator (DTI)</b> — 0.01 mm resolution (1 for Rim &amp; Face, or 2 for Reverse Dial)</span></label></li>
+        <li><label><input type="checkbox" data-kit="1"><span><b>Magnetic base or chain-clamp</b> alignment bracket &amp; rigid extension rods</span></label></li>
+        <li><label><input type="checkbox" data-kit="2"><span><b>Straightedge &amp; feeler gauges</b> (for rough alignment &amp; soft-foot check)</span></label></li>
+        <li><label><input type="checkbox" data-kit="3"><span><b>Tape measure &amp; vernier calliper</b> (for dimensions A, B, S, D)</span></label></li>
+        <li><label><input type="checkbox" data-kit="4"><span><b>Pre-cut stainless steel shim pack</b> (0.05–2.00 mm) &amp; micrometer to verify shim thickness</span></label></li>
+        <li><label><input type="checkbox" data-kit="5"><span><b>Spanners / sockets &amp; torque wrench</b> for hold-down bolts</span></label></li>
+        <li><label><input type="checkbox" data-kit="6"><span><b>Jacking bolts, pry bar, or dead-blow mallet</b> for horizontal moves</span></label></li>
+        <li><label><input type="checkbox" data-kit="7"><span><b>Clean rags, scraper / wire brush, and fine emery cloth</b> for feet &amp; baseplate</span></label></li>
+        <li><label><input type="checkbox" data-kit="8"><span><b>Paint pen or marker</b> (to mark 12, 3, 6, 9 o'clock reference positions)</span></label></li>
+        <li><label><input type="checkbox" data-kit="9"><span><b>LOTO lock, tag &amp; isolation permit</b> (plus small mirror/torch for 6 o'clock readings)</span></label></li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2 class="section-title">2. Step-by-Step Field Walkthrough</h2>
+      <ol class="steps">
+        <li class="step">
+          <h3><span class="step-num">1</span>Isolate &amp; Pre-Check</h3>
+          <ul>
+            <li>LOTO isolate the drive and prove it dead before touching the coupling.</li>
+            <li>Clean the baseplate and feet; remove old rusty or burred shims (max 3–4 shims per foot, thickest on the bottom).</li>
+            <li>Check coupling wear and backlash; disconnect or uncouple if needed.</li>
+            <li>Check for pipe strain — if suspected, slacken the suction/discharge flange bolts slightly.</li>
+            <li>Do a rough straightedge + feeler gauge alignment first.</li>
+          </ul>
+        </li>
+        <li class="step">
+          <h3><span class="step-num">2</span>Check &amp; Fix Soft Foot</h3>
+          <ul>
+            <li>Tighten all 4 hold-down bolts.</li>
+            <li>Put the DTI on foot #1, zero it, loosen <b>only</b> that bolt and read the lift.</li>
+            <li>Repeat for all 4 feet and enter the values in the Calculator's <b>Soft Foot Check</b>.</li>
+            <li>Anything over <b>0.05 mm</b> must be shimmed (or a bent/angular foot checked with feelers) <b>before</b> taking coupling readings.</li>
+          </ul>
+        </li>
+        <li class="step">
+          <h3><span class="step-num">3</span>Measure Bar Sag</h3>
+          <ul>
+            <li>Clamp the bracket + DTI onto a rigid pipe or shaft, using the same span you'll use across the coupling.</li>
+            <li>Zero at 12 o'clock, rotate 180° to 6 o'clock and read the drop.</li>
+            <li>Enter that value as <b>Bar Sag</b> (always a drop at 6 o'clock; enter it as a positive magnitude).</li>
+          </ul>
+        </li>
+        <li class="step">
+          <h3><span class="step-num">4</span>Measure Dimensions A, B, S, D</h3>
+          <div class="dim-block">
+            <b>Rim &amp; Face</b>
+            <ul>
+              <li><b>A</b> = coupling face to front (inboard) foot bolts</li>
+              <li><b>B</b> = front to rear (outboard) foot bolts</li>
+              <li><b>D</b> = face dial swing diameter (twice the radius from shaft centreline to the Face DTI button)</li>
+            </ul>
+          </div>
+          <div class="dim-block">
+            <b>Reverse Dial</b>
+            <ul>
+              <li><b>S</b> = span between the two dial planes (S dial to M dial) — labelled “Span S” in the Calculator</li>
+              <li><b>A</b> = S dial plane to front foot bolts</li>
+              <li><b>B</b> = front to rear foot bolts</li>
+            </ul>
+          </div>
+        </li>
+        <li class="step">
+          <h3><span class="step-num">5</span>Zero &amp; Take Readings (12 → 3 → 6 → 9)</h3>
+          <ul>
+            <li>Mark 12 o'clock on both hubs with a paint pen.</li>
+            <li>Rotate <b>both</b> shafts together so coupling runout stays out of the reading.</li>
+            <li>Zero the DTI at <b>12 o'clock</b> (0.00), then record <b>3</b>, <b>6</b> and <b>9 o'clock</b>, looking from the moveable machine (motor) towards the stationary machine (pump).</li>
+            <li>Use the app's sign convention: <b>+</b> = plunger pushed IN (tick the flip option if your dial reads the opposite way).</li>
+            <li>Check that <b>Top + Bottom ≈ Left + Right</b> within <b>0.02 mm</b> (0.8 thou) — the Calculator shows ✓ Valid or ⚠ CHECK.</li>
+          </ul>
+        </li>
+        <li class="step">
+          <h3><span class="step-num">6</span>Shim Vertical First, Then Move Horizontally</h3>
+          <ul>
+            <li>Enter the readings, tap <b>Save as As-Found</b>, and read the Front/Rear shim callouts.</li>
+            <li>Loosen the bolts, add or remove shims (fewest shims, clean faces), then re-tighten.</li>
+            <li>Then tap the motor horizontally using the Front/Rear LEFT/RIGHT callouts, watching a dial at 3 or 9 o'clock while you move.</li>
+          </ul>
+        </li>
+        <li class="step">
+          <h3><span class="step-num">7</span>Re-Check &amp; Record As-Left</h3>
+          <ul>
+            <li>Torque all 4 feet down.</li>
+            <li>Take a fresh 12-3-6-9 set and check it is within the tolerance for your RPM.</li>
+            <li>Use <b>Print / Save PDF</b> for the maintenance record (As-Found vs As-Left).</li>
+          </ul>
+        </li>
+      </ol>
+    </div>
+
+    <div class="panel">
+      <h2 class="section-title">3. Common Pitfalls &amp; Quick Troubleshooting</h2>
+      <div class="pitfall">
+        <h3>Top + Bottom ≠ Left + Right (&gt; 0.02 mm)</h3>
+        <p>Loose bracket, DTI stem binding, coupling backlash or slip when rotating, or reading the wrong dial revolution. Re-check rig rigidity and rotate in one direction only.</p>
+      </div>
+      <div class="pitfall">
+        <h3>Axial float fooling the Face DTI</h3>
+        <p>Sleeve-bearing motors or pumps with end-play shift axially as you turn the shaft. Push the shaft lightly against the same thrust stop at every clock position, or switch to <b>Reverse Dial</b> mode (which is immune to axial float).</p>
+      </div>
+      <div class="pitfall">
+        <h3>Bolt-bound or base-bound motor</h3>
+        <p>If you run out of bolt-hole clearance horizontally or can't remove any more shims vertically, consider shimming the stationary machine, using undercut/stepped bolts (where approved), or raising the whole set equally before re-aligning.</p>
+      </div>
+      <p class="note-line guide-note"><i>Generic guidance for horizontal coupled rotating plant. For vertical pumps, thermal growth targets, or OEM flexible coupling limits, check the machine manual.</i></p>
+    </div>
   </main>
 
   <footer class="app-footer no-print">Shaft Alignment &amp; Shim Calculator · <a href="../tools/">Technician Tools</a> · DJK · Works offline</footer>
