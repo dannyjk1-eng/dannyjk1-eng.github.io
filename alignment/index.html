@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shaft Alignment &amp; Shim Calculator — DJK</title>
+  <meta name="description" content="Rim &amp; Face and Reverse Dial shaft alignment calculator: validity check, vertical shims, horizontal moves, shim packs, RPM tolerances, soft foot and As-Found / As-Left PDF report.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="topbar-brand">
+      <a class="back-link" href="../tools/">← Technician Tools</a>
+      <h1>Shaft Alignment &amp; Shim Calculator</h1>
+      <span class="subtitle">Rim &amp; Face · Reverse Dial · Shims, Moves &amp; Tolerances</span>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" id="btn-reset" class="btn btn-ghost">Reset</button>
+      <button type="button" id="btn-print" class="btn btn-primary">Print / Save PDF</button>
+    </div>
+  </header>
+
+  <main class="workspace no-print">
+    <section class="controls-col" aria-label="Alignment inputs">
+      <div class="panel">
+        <h2 class="section-title">1. Method &amp; Units</h2>
+        <div class="seg-row">
+          <div class="seg-toggle" role="group" aria-label="Alignment method">
+            <button type="button" class="seg-btn" data-method="rimface">Rim &amp; Face</button>
+            <button type="button" class="seg-btn" data-method="reverse">Reverse Dial</button>
+          </div>
+          <div class="seg-toggle" role="group" aria-label="Units">
+            <button type="button" class="seg-btn" data-unit="mm">mm</button>
+            <button type="button" class="seg-btn" data-unit="thou">thou</button>
+          </div>
+        </div>
+        <label class="check-line">
+          <input type="checkbox" id="sign-flip">
+          <span>My dial reads <b>−</b> when the plunger is pushed in (flip sign)</span>
+        </label>
+        <div id="setup-svg" class="svg-box"></div>
+        <p class="note-line" id="setup-note"></p>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title">2. Dimensions &amp; Speed</h2>
+        <div class="field-grid">
+          <label class="field" id="fld-D"><span id="lbl-D">Face sweep Ø D (mm)</span><input type="number" id="in-D" inputmode="decimal" step="any"></label>
+          <label class="field" id="fld-span" hidden><span id="lbl-span">Span S between dials (mm)</span><input type="number" id="in-span" inputmode="decimal" step="any"></label>
+          <label class="field"><span id="lbl-A">Coupling to front feet A (mm)</span><input type="number" id="in-A" inputmode="decimal" step="any"></label>
+          <label class="field"><span>Front to rear feet B (mm)</span><input type="number" id="in-B" inputmode="decimal" step="any"></label>
+          <label class="field"><span>Speed (RPM)</span>
+            <select id="in-rpm-preset">
+              <option value="750">750</option>
+              <option value="1000">1000</option>
+              <option value="1500">1500</option>
+              <option value="3000">3000</option>
+              <option value="custom">Custom…</option>
+            </select>
+          </label>
+          <label class="field" id="fld-rpm-custom" hidden><span>Custom RPM</span><input type="number" id="in-rpm" inputmode="numeric" step="any"></label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title">3. Dial Readings</h2>
+        <div id="readings-rimface">
+          <div class="read-table" role="group" aria-label="Rim and face readings">
+            <div class="rt-head"></div><div class="rt-head">12 (Top)</div><div class="rt-head">3 (Right)</div><div class="rt-head">6 (Bottom)</div><div class="rt-head">9 (Left)</div>
+            <div class="rt-label">Rim</div>
+            <input type="number" id="rim-t" inputmode="decimal" step="any" aria-label="Rim 12">
+            <input type="number" id="rim-r" inputmode="decimal" step="any" aria-label="Rim 3">
+            <input type="number" id="rim-b" inputmode="decimal" step="any" aria-label="Rim 6">
+            <input type="number" id="rim-l" inputmode="decimal" step="any" aria-label="Rim 9">
+            <div class="rt-label">Face</div>
+            <input type="number" id="face-t" inputmode="decimal" step="any" aria-label="Face 12">
+            <input type="number" id="face-r" inputmode="decimal" step="any" aria-label="Face 3">
+            <input type="number" id="face-b" inputmode="decimal" step="any" aria-label="Face 6">
+            <input type="number" id="face-l" inputmode="decimal" step="any" aria-label="Face 9">
+          </div>
+          <label class="field sag-field"><span id="lbl-sag">Bar sag at 6 o'clock, rim (mm, magnitude)</span><input type="number" id="in-sag" inputmode="decimal" step="any" min="0" placeholder="0"></label>
+        </div>
+        <div id="readings-reverse" hidden>
+          <div class="read-table" role="group" aria-label="Reverse dial readings">
+            <div class="rt-head"></div><div class="rt-head">12 (Top)</div><div class="rt-head">3 (Right)</div><div class="rt-head">6 (Bottom)</div><div class="rt-head">9 (Left)</div>
+            <div class="rt-label">S dial</div>
+            <input type="number" id="s-t" inputmode="decimal" step="any" aria-label="S 12">
+            <input type="number" id="s-r" inputmode="decimal" step="any" aria-label="S 3">
+            <input type="number" id="s-b" inputmode="decimal" step="any" aria-label="S 6">
+            <input type="number" id="s-l" inputmode="decimal" step="any" aria-label="S 9">
+            <div class="rt-label">M dial</div>
+            <input type="number" id="m-t" inputmode="decimal" step="any" aria-label="M 12">
+            <input type="number" id="m-r" inputmode="decimal" step="any" aria-label="M 3">
+            <input type="number" id="m-b" inputmode="decimal" step="any" aria-label="M 6">
+            <input type="number" id="m-l" inputmode="decimal" step="any" aria-label="M 9">
+          </div>
+          <div class="field-grid">
+            <label class="field"><span id="lbl-sagS">S dial sag at 6 (mm)</span><input type="number" id="in-sagS" inputmode="decimal" step="any" min="0" placeholder="0"></label>
+            <label class="field"><span id="lbl-sagM">M dial sag at 6 (mm)</span><input type="number" id="in-sagM" inputmode="decimal" step="any" min="0" placeholder="0"></label>
+          </div>
+          <p class="note-line">S dial: on fixed shaft, sweeps moveable hub. M dial: on moveable shaft, sweeps fixed hub. Sag = positive magnitude.</p>
+        </div>
+        <div id="validity" class="validity"></div>
+      </div>
+
+      <details class="panel" id="softfoot-card">
+        <summary class="section-title">4. Soft Foot Check (optional)</summary>
+        <p class="note-line">Loosen one foot bolt at a time and record the foot lift. Any foot over 0.05 mm (2 thou) is a soft foot — correct it before aligning.</p>
+        <div class="field-grid four">
+          <label class="field"><span>Front Left</span><input type="number" id="sf-fl" inputmode="decimal" step="any"></label>
+          <label class="field"><span>Front Right</span><input type="number" id="sf-fr" inputmode="decimal" step="any"></label>
+          <label class="field"><span>Rear Left</span><input type="number" id="sf-rl" inputmode="decimal" step="any"></label>
+          <label class="field"><span>Rear Right</span><input type="number" id="sf-rr" inputmode="decimal" step="any"></label>
+        </div>
+        <div id="softfoot-result" class="validity"></div>
+      </details>
+
+      <div class="panel">
+        <h2 class="section-title">5. Job Details &amp; Record</h2>
+        <div class="field-grid">
+          <label class="field"><span>Site</span><input type="text" id="job-site"></label>
+          <label class="field"><span>Plant / Area</span><input type="text" id="job-plant"></label>
+          <label class="field span-2"><span>Asset / Tag</span><input type="text" id="job-asset"></label>
+          <label class="field span-2"><span>Notes</span><textarea id="job-notes" rows="2"></textarea></label>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="btn-asfound" class="btn btn-teal">Save as As-Found</button>
+          <button type="button" id="btn-clear-asfound" class="btn btn-sm">Clear As-Found</button>
+        </div>
+        <p class="note-line" id="asfound-status"></p>
+      </div>
+    </section>
+
+    <section class="results-col" aria-label="Alignment results">
+      <div id="banner" class="banner"></div>
+      <div id="errors" class="banner banner-warn" hidden></div>
+
+      <div class="panel">
+        <h2 class="section-title">Vertical — Side View</h2>
+        <div id="side-svg" class="svg-box"></div>
+      </div>
+      <div class="panel">
+        <h2 class="section-title">Horizontal — Top View</h2>
+        <div id="top-svg" class="svg-box"></div>
+        <p class="note-line">Horizontal LEFT / RIGHT are as seen looking from the motor toward the pump.</p>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title">Results Summary</h2>
+        <div id="summary" class="table-wrap"></div>
+      </div>
+
+      <div class="panel" id="compare-card" hidden>
+        <h2 class="section-title">As-Found vs As-Left</h2>
+        <div id="compare" class="table-wrap"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title">Tolerances <span class="muted-small" id="tol-rpm"></span></h2>
+        <div id="tol-table" class="table-wrap"></div>
+        <p class="note-line">General industrial guidance — OEM coupling limits take precedence.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer no-print">Shaft Alignment &amp; Shim Calculator · <a href="../tools/">Technician Tools</a> · DJK · Works offline</footer>
+
+  <section id="print-sheet" aria-hidden="true"></section>
+
+  <script src="alignment-logic.js"></script>
+  <script src="alignment-svg.js"></script>
+  <script src="alignment-ui.js"></script>
+</body>
+</html>
