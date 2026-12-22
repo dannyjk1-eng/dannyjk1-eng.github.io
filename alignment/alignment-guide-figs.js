@@ -52,59 +52,93 @@
   /* ---------- 1. Soft foot ---------- */
   function softFoot() {
     var s = '';
-    // Panel A
+    // Panel A: mechanically accurate DTI on stationary baseplate measuring motor foot lift
     s += t(200, 22, 'Soft foot check — one bolt at a time', { s: 13, w: 800 });
-    // motor body
-    s += '<rect x="30" y="62" width="190" height="70" rx="6" fill="#bfdbfe" stroke="' + BLUE + '" stroke-width="1.5"/>';
-    s += t(118, 102, 'MOTOR', { s: 13, w: 800, f: '#1e3a8a' });
-    // foot
-    s += '<rect x="220" y="108" width="150" height="18" fill="#64748b" stroke="' + INK + '"/>';
-    // bolt
-    s += '<rect x="262" y="96" width="16" height="12" fill="#94a3b8" stroke="' + INK + '"/>';
-    s += '<rect x="267" y="108" width="6" height="40" fill="#94a3b8" stroke="' + INK + '" stroke-width="0.8"/>';
-    // shims + baseplate
-    s += '<rect x="222" y="126" width="146" height="6" fill="#f59e0b" stroke="#b45309" stroke-width="0.8"/>';
-    s += '<rect x="14" y="132" width="372" height="16" fill="#94a3b8" stroke="' + INK + '" stroke-width="1.2"/>';
-    s += t(380, 144, 'Baseplate', { s: 11, f: '#ffffff', a: 'end', w: 700 });
-    // loosen arrow around bolt head
-    s += '<path d="M252 90 A16 9 0 1 1 288 90" fill="none" stroke="' + AMBER + '" stroke-width="2" marker-end="url(#@a)"/>';
-    s += t(270, 48, 'Loosen ONLY', { s: 12, w: 700, f: AMBER });
-    s += t(270, 62, 'this bolt', { s: 12, w: 700, f: AMBER });
-    s += '<line x1="270" y1="66" x2="270" y2="76" stroke="' + AMBER + '" stroke-width="1.2"/>';
-    // DTI on magnetic base on motor top, stem to foot top
-    s += '<rect x="150" y="50" width="26" height="12" fill="#334155"/>';
-    s += '<path d="M163 50 L163 36 L318 36 L318 62" fill="none" stroke="#334155" stroke-width="3"/>';
-    s += dial(318, 76, 14, 'down');
-    s += t(146, 47, 'DTI on mag base', { s: 11, f: MUTED, a: 'end' });
-    // lift arrow
-    s += '<line x1="352" y1="106" x2="352" y2="76" stroke="' + RED + '" stroke-width="2.4" marker-end="url(#@r)"/>';
-    s += t(200, 172, 'Foot lifts when bolt is loosened', { s: 12, f: RED, w: 700 });
-    s += t(200, 188, 'Lift > 0.05 mm = Soft foot', { s: 13, f: RED, w: 800 });
 
-    // divider
-    s += '<line x1="14" y1="202" x2="386" y2="202" stroke="#dde3ea"/>';
+    // Baseplate (stationary reference)
+    s += '<rect x="14" y="148" width="372" height="16" fill="#94a3b8" stroke="' + INK + '" stroke-width="1.2"/>';
+    s += t(296, 160, 'Baseplate (stationary)', { s: 10.5, f: '#ffffff', a: 'middle', w: 700 });
 
-    // Panel B: parallel vs angular
-    s += t(105, 224, 'Parallel gap', { s: 13, w: 800 });
-    s += t(295, 224, 'Angular / bent foot', { s: 13, w: 800 });
-    // parallel: foot lifted evenly
-    s += '<rect x="30" y="240" width="150" height="14" fill="#64748b" stroke="' + INK + '"/>';
-    s += '<rect x="30" y="266" width="150" height="8" fill="#fde68a" stroke="#b45309" stroke-dasharray="3 2"/>';
-    s += '<rect x="20" y="274" width="170" height="12" fill="#94a3b8" stroke="' + INK + '"/>';
-    s += t(105, 304, 'Even gap → fit a flat', { s: 11.5 });
-    s += t(105, 318, 'shim of that thickness', { s: 11.5 });
-    s += t(62, 263, 'gap', { s: 11, f: MUTED, a: 'end' });
-    // angular: wedge
-    s += '<polygon points="222,236 372,246 372,260 222,250" fill="#64748b" stroke="' + INK + '"/>';
-    s += '<polygon points="222,250 372,260 372,266 222,266" fill="#fde68a" stroke="#b45309" stroke-dasharray="3 2"/>';
-    s += '<rect x="212" y="274" width="170" height="12" fill="#94a3b8" stroke="' + INK + '"/>';
-    // feeler gauge blades
-    s += '<path d="M386 262 L350 263" stroke="' + TEAL + '" stroke-width="3"/>';
-    s += t(300, 304, 'Wedge gap → check with', { s: 11.5 });
-    s += t(300, 318, 'feelers; fix or step-shim', { s: 11.5 });
-    s += t(300, 334, 'Feeler gauge (teal)', { s: 11, f: TEAL, w: 700 });
-    s += '<line x1="200" y1="214" x2="200" y2="336" stroke="#dde3ea"/>';
-    return svg('fig-soft-foot', 400, 346, 'Soft foot check diagram', s);
+    // Motor casing raised on two feet (left foot bolted tight, right foot lifting when loosened)
+    s += '<rect x="58" y="54" width="154" height="66" rx="8" fill="#bfdbfe" stroke="' + BLUE + '" stroke-width="1.6"/>';
+    s += t(135, 92, 'MOTOR', { s: 13, w: 800, f: '#1e3a8a' });
+
+    // Left foot (bolted tight onto baseplate)
+    s += '<rect x="34" y="120" width="54" height="28" fill="#64748b" stroke="' + INK + '" stroke-width="1.2"/>';
+    s += '<rect x="44" y="109" width="14" height="11" fill="#475569" stroke="' + INK + '"/>';
+    s += '<rect x="48" y="120" width="6" height="36" fill="#475569" stroke="' + INK + '" stroke-width="0.8"/>';
+    s += t(36, 102, 'Tight', { s: 11, w: 700, f: GREEN, a: 'middle' });
+
+    // Right foot (bolt loosened -> springs up leaving visible gap above baseplate)
+    s += '<rect x="180" y="114" width="74" height="24" fill="#64748b" stroke="' + INK + '" stroke-width="1.2"/>';
+    // Red gap highlight under right foot (y=138..148)
+    s += '<rect x="181" y="138" width="72" height="10" fill="#fee2e2" stroke="' + RED + '" stroke-width="0.9" stroke-dasharray="3 2"/>';
+    s += t(228, 146, 'gap', { s: 9.5, w: 800, f: RED });
+
+    // Right bolt (cracked loose, head raised)
+    s += '<rect x="193" y="96" width="14" height="11" fill="#94a3b8" stroke="' + INK + '"/>';
+    s += '<rect x="197" y="107" width="6" height="49" fill="#94a3b8" stroke="' + INK + '" stroke-width="0.8"/>';
+    // Loosen arrow above right bolt
+    s += '<path d="M184 90 A16 8 0 1 1 216 90" fill="none" stroke="' + AMBER + '" stroke-width="2" marker-end="url(#@a)"/>';
+    s += t(170, 42, 'Loosen ONLY this bolt', { s: 11.5, w: 700, f: AMBER, a: 'start' });
+    s += '<line x1="200" y1="47" x2="200" y2="80" stroke="' + AMBER + '" stroke-width="1.2" stroke-dasharray="2 2"/>';
+
+    // Magnetic base clamped firmly to STATIONARY BASEPLATE on the right (post on right edge so label sits cleanly left)
+    s += '<rect x="316" y="122" width="46" height="26" rx="2" fill="#334155" stroke="' + INK + '"/>';
+    s += t(339, 139, 'MAG', { s: 10, w: 800, f: '#ffffff' });
+    // Rigid DTI post + arm from right side of mag base over to top of right foot
+    s += '<path d="M352 122 L352 60 L238 60 L238 72" fill="none" stroke="#334155" stroke-width="3" stroke-linejoin="round"/>';
+    // Dial indicator resting on top of right motor foot (y=114)
+    s += dial(238, 84, 13, 'down');
+    s += '<line x1="238" y1="97" x2="238" y2="114" stroke="' + INK + '" stroke-width="2.2"/>';
+    s += t(295, 76, 'DTI on foot top', { s: 10.5, f: INK, w: 700 });
+    s += t(304, 102, 'Mag base on', { s: 10, f: MUTED, w: 600 });
+    s += t(304, 114, 'baseplate', { s: 10, f: MUTED, w: 600 });
+
+    // Upward lift arrow beside foot
+    s += '<line x1="264" y1="138" x2="264" y2="116" stroke="' + RED + '" stroke-width="2.2" marker-end="url(#@r)"/>';
+
+    s += t(200, 184, 'Zero DTI tight, loosen bolt, read foot lift', { s: 11.5, f: INK, w: 600 });
+    s += t(200, 200, 'Lift > 0.05 mm = Soft foot (fix before aligning)', { s: 12, f: RED, w: 800 });
+
+    // Divider
+    s += '<line x1="14" y1="214" x2="386" y2="214" stroke="#dde3ea"/>';
+
+    // Panel B: Parallel gap vs. Angular / bent foot
+    s += t(103, 234, 'Parallel soft foot', { s: 12.5, w: 800 });
+    s += t(297, 234, 'Angular / bent foot', { s: 12.5, w: 800 });
+
+    // Left: Parallel gap — foot hovering evenly above baseplate, flat shim sliding in
+    s += '<rect x="24" y="246" width="124" height="16" fill="#64748b" stroke="' + INK + '" stroke-width="1.2"/>';
+    s += t(86, 258, 'Foot', { s: 10, f: '#ffffff', w: 700 });
+    // Even white gap y=262..278 with crisp vertical dimension ticks
+    s += '<line x1="34" y1="263" x2="34" y2="277" stroke="' + RED + '" stroke-width="1.5"/>';
+    s += '<line x1="30" y1="263" x2="38" y2="263" stroke="' + RED + '" stroke-width="1.3"/>';
+    s += '<line x1="30" y1="277" x2="38" y2="277" stroke="' + RED + '" stroke-width="1.3"/>';
+    s += t(66, 274, 'even gap', { s: 10, f: RED, w: 700 });
+    // Flat shim sliding in from right
+    s += '<rect x="108" y="268" width="54" height="8" fill="#f59e0b" stroke="#b45309" stroke-width="1"/>';
+    s += '<line x1="186" y1="272" x2="166" y2="272" stroke="#b45309" stroke-width="1.8" marker-end="url(#@a)"/>';
+    // Baseplate
+    s += '<rect x="20" y="278" width="166" height="12" fill="#94a3b8" stroke="' + INK + '"/>';
+    s += t(103, 308, 'Fit a flat shim equal', { s: 11 });
+    s += t(103, 322, 'to the measured lift', { s: 11 });
+
+    // Right: Angular / bent foot — touching baseplate on left, angled up on right, feeler gauge in wedge gap
+    s += '<polygon points="222,262 350,244 350,260 222,278" fill="#64748b" stroke="' + INK + '" stroke-width="1.2"/>';
+    s += '<text x="286" y="264" font-size="9.5" fill="#ffffff" text-anchor="middle" font-weight="700" transform="rotate(-8 286 264)">Tilted foot</text>';
+    // Touch point highlight on left corner
+    s += '<circle cx="223" cy="277" r="2.8" fill="' + INK + '"/>';
+    // Feeler gauge blade sliding directly into open wedge gap between foot and baseplate
+    s += '<polygon points="318,274 382,269 382,275 318,276" fill="' + TEAL + '" stroke="#115e59" stroke-width="0.8"/>';
+    s += t(354, 302, 'Feeler gauge', { s: 10, f: TEAL, w: 700 });
+    // Baseplate
+    s += '<rect x="214" y="278" width="166" height="12" fill="#94a3b8" stroke="' + INK + '"/>';
+    s += t(297, 318, 'Wedge gap — check with', { s: 11 });
+    s += t(297, 332, 'feelers; fix or step-shim', { s: 11 });
+
+    s += '<line x1="200" y1="224" x2="200" y2="338" stroke="#dde3ea"/>';
+    return svg('fig-soft-foot', 400, 348, 'Soft foot check diagram with DTI magnetic base on stationary baseplate', s);
   }
 
   /* ---------- 2. Bar sag ---------- */
