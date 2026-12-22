@@ -171,3 +171,10 @@ table.data td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media print {
   .tabbar, .guide { display: none !important; }
 }
+
+/* Field Guide procedure diagrams */
+.fig-slot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+.fig-slot svg { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto; }
+@media (min-width: 760px) {
+  #fig-dimensions-slot, #fig-clock-sign-slot, #fig-moves-slot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
