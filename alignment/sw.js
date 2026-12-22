@@ -1,5 +1,5 @@
 /* sw.js — Shaft Alignment & Shim Calculator offline support (scope: ./alignment/ only). */
-const CACHE = 'alignment-calc-v2';
+const CACHE = 'alignment-calc-v3';
 const FILES = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const FILES = [
   './manifest.json',
   './alignment-logic.js',
   './alignment-svg.js',
+  './alignment-guide-figs.js',
   './alignment-ui.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
