@@ -28,6 +28,28 @@ check('drawdown circular', near(qDraw, 15.708, 0.01), qDraw);
 var qRect = L.drawdownFlowLs('rect', 2.5, 1.8, 0.40, 90);
 check('drawdown rectangular', near(qRect, 20.0, 0.02), qRect);
 
+/* Plan area:  π m² × 0.40 m / 80 s → same 15.708 L/s as the Ø 2.0 m well */
+var qArea = L.drawdownFlowLs('area', Math.PI, 0, 0.40, 80);
+check('drawdown plan area', near(qArea, 15.708, 0.01), qArea);
+
+/* Known volume: 1.256637 m³ in 80 s, and the same volume entered in litres */
+var volCirc = Math.PI * 1 * 1 * 0.40;
+var qVolM3 = L.drawdownFlowsLs(L.volumeToM3(volCirc, 'm3'), 80, 0);
+check('drawdown known volume m3', near(qVolM3.qPumpLs, 15.708, 0.01), qVolM3.qPumpLs);
+var qVolL = L.drawdownFlowsLs(L.volumeToM3(volCirc * 1000, 'l'), 80, 0);
+check('drawdown known volume L', near(qVolL.qPumpLs, 15.708, 0.01), qVolL.qPumpLs);
+check('litres to m3', near(L.volumeToM3(1256.637, 'L'), 1.256637, 1e-6));
+
+/* Live inflow: same volume, 80 s pump-down, 160 s fill with the pump off.
+ * Q_app = 15.708 L/s, Q_in = 7.854 L/s, Q_pump = 23.562 L/s */
+var inf = L.drawdownFlowsLs(volCirc, 80, 160);
+check('inflow estimate', near(inf.qInLs, 7.854, 0.01), inf.qInLs);
+check('pump flow with inflow', near(inf.qPumpLs, 23.562, 0.01), inf.qPumpLs);
+check('inflow correction flag', inf.corrected === true);
+var noFill = L.drawdownFlowsLs(volCirc, 80, 0);
+check('blank fill is zero inflow', noFill.qInLs === 0 && near(noFill.qPumpLs, 15.708, 0.01) && noFill.corrected === false);
+check('blank fill string is zero inflow', L.drawdownFlowsLs(volCirc, 80, '').corrected === false);
+
 /* Velocity helper: ID 150 mm, v = 1.20 m/s → Q = 21.206 L/s */
 var qVel = L.flowFromVelocity(150, 1.2);
 check('flow from velocity', near(qVel, 21.206, 0.01), qVel);

@@ -3,7 +3,8 @@
 Standalone offline sizing aid for field technicians (by DJK).
 
 ## Features
-- Design flow from L/s or m³/h, from pipe velocity, or from a wet-well drawdown test.
+- Design flow from L/s or m³/h, from pipe velocity, or from a wet-well drawdown test (circular, rectangular, plan area or known volume), with optional live-inflow correction.
+- Operator steps for running a wet-well drawdown test in the Field Guide.
 - TDH from static lift, optional suction/discharge pressures, Darcy–Weisbach friction and fitting ΣK.
 - NPSHa from site elevation, suction head or lift, suction loss, and water vapour pressure.
 - Generic example curves plus custom 3-point curves saved in the browser, with JSON export/import.
