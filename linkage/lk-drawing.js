@@ -20,6 +20,13 @@
       '" font-family="Arial, Helvetica, sans-serif">' + esc(t) + '</text>';
   }
 
+  function haloText(x, y, t, size, weight, fill, anchor) {
+    return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" font-weight="' + (weight || 700) +
+      '" fill="' + (fill || '#0f172a') + '" text-anchor="' + (anchor || 'middle') +
+      '" font-family="Arial, Helvetica, sans-serif" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">' +
+      esc(t) + '</text>';
+  }
+
   function bounds(pts, pad) {
     var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     pts.forEach(function (p) {
@@ -61,7 +68,7 @@
   }
 
   function pinLabel(map, p, name, dx, dy) {
-    return text(map.X(p.x) + dx, map.Y(p.y) + dy, name, LABEL, 800, '#0f172a');
+    return haloText(map.X(p.x) + dx, map.Y(p.y) + dy, name, LABEL, 800, '#0f172a');
   }
 
   function pathD(map, pts, close) {
@@ -204,27 +211,36 @@
 
   function datumMark(map, targetX, targetY) {
     var x = targetX, y = targetY;
-    var boxX = 34;
-    return '<line x1="' + (boxX + 14) + '" y1="' + y + '" x2="' + (x - 10) + '" y2="' + y +
+    var boxX = 28;
+    var tip = Math.min(x - 10, x - 8);
+    return '<line x1="' + (boxX + 14) + '" y1="' + y + '" x2="' + tip + '" y2="' + y +
       '" stroke="#111827" stroke-width="1.4"/>' +
-      '<path d="M' + (x - 10) + ',' + y + ' L' + (x - 19) + ',' + (y - 4.5) + ' L' + (x - 19) + ',' + (y + 4.5) + ' Z" fill="#111827"/>' +
+      '<path d="M' + tip + ',' + y + ' L' + (tip - 9) + ',' + (y - 4.5) + ' L' + (tip - 9) + ',' + (y + 4.5) + ' Z" fill="#111827"/>' +
       '<rect x="' + (boxX - 13) + '" y="' + (y - 13) + '" width="26" height="26" fill="#fff" stroke="#111827" stroke-width="1.8"/>' +
       text(boxX, y + 5, 'A', LABEL, 800, '#111827') +
-      text(8, y + 28, 'DATUM A', LABEL, 800, '#111827', 'start');
+      text(6, y + 28, 'DATUM A', LABEL, 800, '#111827', 'start');
   }
 
-  function axes(map, ox, oy, clearR, opt) {
-    opt = opt || {};
-    var x = map.X(ox), y = map.Y(oy);
-    var r = Math.max(28, clearR || 28);
-    var xLabX = opt.xLabX != null ? opt.xLabX : x + r + 10;
-    var xLabY = opt.xLabY != null ? opt.xLabY : y + 18;
-    var yLabX = opt.yLabX != null ? opt.yLabX : x - 14;
-    var yLabY = opt.yLabY != null ? opt.yLabY : y - r - 12;
-    return '<line x1="' + x + '" y1="' + y + '" x2="' + (x + 18) + '" y2="' + y + '" stroke="#0d9488" stroke-width="2"/>' +
-      '<line x1="' + x + '" y1="' + y + '" x2="' + x + '" y2="' + (y - 18) + '" stroke="#0d9488" stroke-width="2"/>' +
-      text(xLabX, xLabY, 'X', LABEL, 800, '#0d9488') +
-      text(yLabX, yLabY, 'Y', LABEL, 800, '#0d9488');
+  function axisKey(x, y) {
+    return '<line x1="' + x + '" y1="' + y + '" x2="' + (x + 22) + '" y2="' + y + '" stroke="#0d9488" stroke-width="2"/>' +
+      '<line x1="' + x + '" y1="' + y + '" x2="' + x + '" y2="' + (y - 22) + '" stroke="#0d9488" stroke-width="2"/>' +
+      text(x + 30, y + 5, 'X', LABEL, 800, '#0d9488') +
+      text(x - 12, y - 8, 'Y', LABEL, 800, '#0d9488');
+  }
+
+  function arcLabel(map, theta, arcR) {
+    var th = ((theta % 360) + 360) % 360;
+    var a0 = 0, sweep = th;
+    if (sweep > 180) {
+      a0 = th;
+      sweep = 360 - th;
+    }
+    var mid = (a0 + sweep / 2) * Math.PI / 180;
+    var lr = arcR + 14;
+    return {
+      x: map.X(0) + lr * Math.cos(mid),
+      y: map.Y(0) - lr * Math.sin(mid) + 5
+    };
   }
 
   function pivotFoot(cx, top, baseTop) {
@@ -361,26 +377,8 @@
     var crankPxNow = result.lengths.crank * map.s;
     var crankR = Math.min(22, crankPxNow * 0.38);
     o.push(angleArcPx(map, 0, 0, crankR, 0, result.theta, '#1d4ed8', '', crankR));
-    var th = ((result.theta % 360) + 360) % 360;
-    var crankLeft = th > 140 && th < 220;
-    var nearTop = th > 65 && th < 115;
-    var nearBottom = th > 245 && th < 295;
-    var angLab;
-    if (crankLeft) {
-      angLab = { x: map.X(0) + crankPxNow + 28, y: map.Y(0) - 18 };
-      o.push(text(angLab.x, angLab.y, Lgc.fmt(result.theta, 0) + '°', LABEL, 800, '#1d4ed8', 'start'));
-    } else if (nearTop) {
-      angLab = { x: map.X(0) - crankPxNow - 22, y: map.Y(0) - 28 };
-      o.push(text(angLab.x, angLab.y, Lgc.fmt(result.theta, 0) + '°', LABEL, 800, '#1d4ed8', 'end'));
-    } else if (nearBottom) {
-      angLab = { x: map.X(0) - crankPxNow - 8, y: map.Y(0) - 26 };
-      o.push(text(angLab.x, angLab.y, Lgc.fmt(result.theta, 0) + '°', LABEL, 800, '#1d4ed8', 'end'));
-    } else {
-      var labA = (th < 35 ? 125 : 78) * Math.PI / 180;
-      var labR = crankPxNow + 26;
-      angLab = { x: map.X(0) + labR * Math.cos(labA), y: map.Y(0) - labR * Math.sin(labA) + 4 };
-      o.push(text(angLab.x, angLab.y, Lgc.fmt(result.theta, 0) + '°', LABEL, 800, '#1d4ed8'));
-    }
+    var angLab = arcLabel(map, result.theta, crankR);
+    o.push(haloText(angLab.x, angLab.y, Lgc.fmt(result.theta, 0) + '°', LABEL, 800, '#1d4ed8'));
     var aBA = Math.atan2(pose.p2.y - pose.p3.y, pose.p2.x - pose.p3.x) * 180 / Math.PI;
     var aBO = Math.atan2(pose.p4.y - pose.p3.y, pose.p4.x - pose.p3.x) * 180 / Math.PI;
     var muR = 15;
@@ -521,211 +519,12 @@
         }
       }
     }
-    o.push(text(muLab.x, muLab.y, 'μ ' + Lgc.fmt(result.mu, 0) + '°', LABEL, 800, '#92400e'));
-    var p2ang = Math.atan2(pose.p2.y - pose.p1.y, pose.p2.x - pose.p1.x);
-    var p2sx = map.X(pose.p2.x), p2sy = map.Y(pose.p2.y);
-    var p1Lab = {
-      x: Math.max(48, map.X(0) - 10),
-      y: map.Y(0) + crankPxNow + 20
-    };
-    if (th > 230 && th < 310) {
-      p1Lab = { x: map.X(0) + 34, y: baseBot + 18 };
-    }
-    var p2Frame = { l: view.l + 40, r: view.r - 8, t: view.t, b: Math.min(view.b + 8, baseBot + 34) };
-    var p2Circles = [{ x: map.X(0), y: map.Y(0), r: crankPxNow + 10, outside: true }];
-    var p2Lab = pickLabel(
-      ringCands(p2sx, p2sy, [30, 38, 46], 16, p2ang),
-      bars,
-      p2Circles,
-      p2Frame,
-      [angLab, p1Lab, { x: p2sx, y: p2sy, r: 24 }, { x: muLab.x, y: muLab.y, r: 34 }, { x: map.X(result.C.x), y: map.Y(result.C.y) - 12, r: 22 }],
-      { hw: 13, hh: 8, barClear: 22 }
-    );
-    if (Math.hypot(p2Lab.x - angLab.x, p2Lab.y - angLab.y) < 30 || Math.hypot(p2Lab.x - p1Lab.x, p2Lab.y - p1Lab.y) < 28) {
-      p2Lab = { x: p2sx + 30, y: p2sy + 22, ox: p2sx, oy: p2sy };
-      p2Lab = nudgeOffBars(p2Lab, bars, 24, p2Frame);
-    }
-    if (Math.hypot(p2Lab.x - p2sx, (p2Lab.y - 4) - p2sy) < 22) {
-      p2Lab = { x: p2sx + 32, y: p2sy + 16, ox: p2sx, oy: p2sy };
-      p2Lab = nudgeOffBars(p2Lab, bars, 22, p2Frame);
-    }
-    if (p2Lab.x < 58 || Math.hypot(p2Lab.x - 28, p2Lab.y - map.Y(0)) < 28) {
-      p2Lab = { x: p2sx + 8, y: p2sy - 22, ox: p2sx, oy: p2sy };
-      p2Lab = nudgeOffBars(p2Lab, bars, 20, p2Frame);
-    }
-    if (Math.hypot(p2Lab.x - p2sx, (p2Lab.y - 4) - p2sy) < 26) {
-      p2Lab = { x: p2sx + 34, y: p2sy + 12, ox: p2sx, oy: p2sy };
-    }
-    if (th > 150 && th < 210) {
-      p2Lab = { x: p2sx - 6, y: p2sy - 26, ox: p2sx, oy: p2sy };
-    }
-    if (th > 240 && th < 300) {
-      p2Lab = { x: p2sx - 38, y: p2sy + 2, ox: p2sx, oy: p2sy };
-      p1Lab = { x: 64, y: map.Y(0) + 50 };
-    }
-    function p2Outside(lab) {
-      var dx = lab.x - map.X(0), dy = (lab.y - 4) - map.Y(0);
-      var dist = Math.hypot(dx, dy) || 1;
-      if (dist < crankPxNow + 22) {
-        lab = {
-          x: map.X(0) + (crankPxNow + 26) * dx / dist,
-          y: map.Y(0) + (crankPxNow + 26) * dy / dist + 4,
-          ox: p2sx, oy: p2sy
-        };
-      }
-      lab.x = Math.max(22, Math.min(p2Frame.r - 12, lab.x));
-      lab.y = Math.max(p2Frame.t + 10, Math.min(Math.min(p2Frame.b, view.H - 42), lab.y));
-      return lab;
-    }
-    p2Lab = p2Outside(p2Lab);
-    if (Math.hypot(p2Lab.x - map.X(0), (p2Lab.y - 4) - map.Y(0)) < crankPxNow + 18 ||
-        Math.hypot(p2Lab.x - 34, (p2Lab.y - 4) - map.Y(0)) < 28 ||
-        nearestBar(p2Lab, bars).d < 16) {
-      var p2Try = [
-        { x: p2sx, y: p2sy - 32 },
-        { x: p2sx - 28, y: p2sy - 24 },
-        { x: p2sx + 28, y: p2sy - 24 },
-        { x: p2sx - 34, y: p2sy + 6 },
-        { x: p2sx + 34, y: p2sy + 10 },
-        { x: p2sx, y: p2sy + 30 }
-      ].map(p2Outside);
-      p2Lab = p2Try.find(function (lab) {
-        return Math.hypot(lab.x - map.X(0), (lab.y - 4) - map.Y(0)) >= crankPxNow + 18 &&
-          Math.hypot(lab.x - 34, (lab.y - 4) - map.Y(0)) >= 26 &&
-          nearestBar(lab, bars).d >= 14 &&
-          Math.hypot(lab.x - angLab.x, lab.y - angLab.y) >= 24;
-      }) || p2Lab;
-    }
-    if (Math.hypot(p2Lab.x - muLab.x, p2Lab.y - muLab.y) < 46) {
-      var p2ClearMu = [
-        { x: p2sx - 8, y: p2sy - 30 },
-        { x: p2sx + 8, y: p2sy + 32 },
-        { x: p2sx - 32, y: p2sy + 18 },
-        { x: p2sx + 36, y: p2sy - 8 },
-        { x: p2sx, y: p2sy + 36 }
-      ].map(p2Outside).find(function (lab) {
-        return Math.hypot(lab.x - muLab.x, lab.y - muLab.y) >= 46 &&
-          Math.hypot(lab.x - map.X(0), (lab.y - 4) - map.Y(0)) >= crankPxNow + 16 &&
-          nearestBar(lab, bars).d >= 14 &&
-          Math.hypot(lab.x - angLab.x, lab.y - angLab.y) >= 24 &&
-          lab.y < baseTop - 4;
-      });
-      if (p2ClearMu) p2Lab = p2ClearMu;
-      else p2Lab = { x: p2sx - 6, y: p2sy - 30 };
-    }
-    o.push(text(p2Lab.x, p2Lab.y, 'P2', LABEL, 800, '#0f172a'));
-    var p3Lab = pickLabel(
-      ringCands(p3x, p3y, [26, 34, 42], 16, -Math.PI / 2),
-      bars,
-      circles,
-      { l: view.l + 8, r: view.r - 8, t: view.t, b: view.b },
-      [
-        { x: muLab.x, y: muLab.y, r: 36 },
-        { x: p3x, y: p3y, r: 22 },
-        { x: p2Lab.x, y: p2Lab.y, r: 24 },
-        { x: map.X(pose.p4.x) + 18, y: map.Y(pose.p4.y) - 12, r: 22 }
-      ],
-      { hw: 14, hh: 8, barClear: 16 }
-    );
-    if (Math.hypot(p3Lab.x - muLab.x, p3Lab.y - muLab.y) < 42) {
-      var p3Away = [
-        { x: p3x + 8, y: p3y - 24 },
-        { x: p3x + 26, y: p3y - 16 },
-        { x: p3x + 24, y: p3y + 8 },
-        { x: p3x - 24, y: p3y - 18 },
-        { x: p3x, y: p3y - 28 }
-      ].find(function (lab) {
-        return Math.hypot(lab.x - muLab.x, lab.y - muLab.y) >= 42 &&
-          nearestBar(lab, bars).d >= 12 &&
-          lab.x > view.l + 12 && lab.x < view.r - 12 && lab.y > view.t + 10;
-      });
-      if (p3Away) p3Lab = p3Away;
-    }
-    o.push(text(p3Lab.x, p3Lab.y, 'P3', LABEL, 800, '#0f172a'));
-    o.push(pinLabel(map, pose.p4, 'P4', 20, -12));
-    o.push(text(p1Lab.x, p1Lab.y, 'P1', LABEL, 800, '#0f172a'));
-    var cX = map.X(result.C.x), cY = map.Y(result.C.y);
-    var cLab = { x: cX, y: cY - 14 };
-    var cCands = [
-      { x: cX, y: cY - 16 },
-      { x: cX + 18, y: cY - 16 },
-      { x: cX - 18, y: cY - 16 },
-      { x: cX + 20, y: cY + 6 },
-      { x: cX - 20, y: cY + 6 },
-      { x: cX, y: cY + 22 },
-      { x: cX + 16, y: cY - 26 },
-      { x: cX - 16, y: cY - 26 }
-    ];
-    function cPathDist(lab) {
-      var best = Infinity;
-      if (!result.path || result.path.length < 2) return best;
-      labelSamples(lab, 8, 8).forEach(function (s) {
-        for (var ci = 1; ci < result.path.length; ci++) {
-          best = Math.min(best, distToSeg(s[0], s[1], map.X(result.path[ci - 1].x), map.Y(result.path[ci - 1].y), map.X(result.path[ci].x), map.Y(result.path[ci].y)));
-        }
-      });
-      return best;
-    }
-    function cClear(lab) {
-      if (lab.x < view.l + 10 || lab.x > view.r - 10 || lab.y < view.t + 8) return false;
-      if (Math.hypot(lab.x - map.X(0), (lab.y - 4) - map.Y(0)) < crankPxNow + 22) return false;
-      if (nearestBar(lab, bars).d < 20) return false;
-      if (Math.hypot(lab.x - cX, (lab.y - 4) - cY) < 18) return false;
-      if (Math.hypot(lab.x - p2Lab.x, lab.y - p2Lab.y) < 24) return false;
-      if (Math.hypot(lab.x - p3Lab.x, lab.y - p3Lab.y) < 24) return false;
-      if (Math.hypot(lab.x - muLab.x, lab.y - muLab.y) < 28) return false;
-      if (cPathDist(lab) < 16) return false;
-      return true;
-    }
-    cCands = [
-      { x: cX - 24, y: cY - 8 },
-      { x: cX - 22, y: cY + 10 },
-      { x: cX - 8, y: cY - 26 },
-      { x: cX + 8, y: cY - 26 },
-      { x: cX - 26, y: cY - 20 },
-      { x: cX + 24, y: cY - 18 },
-      { x: cX, y: cY + 26 },
-      { x: cX + 26, y: cY + 8 },
-      { x: cX - 28, y: cY + 16 }
-    ].concat(cCands);
-    cLab = cCands.find(cClear);
-    if (!cLab) {
-      var cBest = null, cBestScore = -Infinity;
-      for (var cxScan = cX - 36; cxScan <= cX + 36; cxScan += 6) {
-        for (var cyScan = cY - 36; cyScan <= cY + 30; cyScan += 6) {
-          var cTrial = { x: cxScan, y: cyScan };
-          var cBar = nearestBar(cTrial, bars).d;
-          var cPath = Infinity;
-          if (result.path && result.path.length > 1) {
-            for (var cj = 1; cj < result.path.length; cj++) {
-              cPath = Math.min(cPath, distToSeg(cxScan, cyScan - 4, map.X(result.path[cj - 1].x), map.Y(result.path[cj - 1].y), map.X(result.path[cj].x), map.Y(result.path[cj].y)));
-            }
-          }
-          var cCirc = Math.hypot(cxScan - map.X(0), (cyScan - 4) - map.Y(0)) - crankPxNow;
-          var cNear = Math.hypot(cxScan - cX, (cyScan - 4) - cY);
-          if (cNear < 16 || cNear > 40 || cxScan < view.l + 10 || cxScan > view.r - 10 || cyScan < view.t + 8) continue;
-          var cScore = Math.min(cBar, cPath, Math.max(0, cCirc)) - cNear * 0.15;
-          if (cScore > cBestScore) { cBestScore = cScore; cBest = cTrial; }
-        }
-      }
-      cLab = cBest || { x: cX - 18, y: cY - 22 };
-    }
-    o.push(text(cLab.x, cLab.y, 'C', LABEL, 800, '#6d28d9'));
-    var crankPx = result.lengths.crank * map.s;
-    var yLab = { x: 26, y: map.Y(0) + 50, ox: map.X(0), oy: map.Y(0) };
-    if (Math.hypot(yLab.x - p1Lab.x, yLab.y - p1Lab.y) < 26) {
-      yLab = { x: 26, y: Math.min(p1Lab.y + 2, map.Y(0) + 50), ox: map.X(0), oy: map.Y(0) };
-    }
-    var xLabPos = { x: map.X(0) + crankPx + 28, y: baseBot + 30 };
-    if (Math.hypot(xLabPos.x - p1Lab.x, xLabPos.y - p1Lab.y) < 28) {
-      xLabPos = { x: map.X(0) + crankPx + 54, y: baseBot + 32 };
-    }
-    o.push(axes(map, 0, 0, crankPx, {
-      xLabX: xLabPos.x,
-      xLabY: xLabPos.y,
-      yLabX: yLab.x,
-      yLabY: yLab.y
-    }));
+    o.push(haloText(muLab.x, muLab.y, 'μ ' + Lgc.fmt(result.mu, 0) + '°', LABEL, 800, '#92400e'));
+    o.push(pinLabel(map, pose.p1, 'P1', -16, -14));
+    o.push(pinLabel(map, pose.p2, 'P2', 16, 16));
+    o.push(pinLabel(map, pose.p3, 'P3', 16, -14));
+    o.push(pinLabel(map, pose.p4, 'P4', 18, -12));
+    o.push(pinLabel(map, result.C, 'C', 14, -12));
     o.push(datumMark(map, map.X(0), map.Y(0)));
     return o.join('');
   }
@@ -753,123 +552,15 @@
     o.push('<rect x="' + (map.X(pose.p3.x) - sw / 2) + '" y="' + (map.Y(pose.p3.y) - sh / 2) +
       '" width="' + sw + '" height="' + sh + '" rx="3" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/>');
     o.push(pin(map, pose.p1)); o.push(pin(map, pose.p2)); o.push(pin(map, pose.p3));
-    var crankPx = result.lengths.crank * map.s;
-    var crankR = Math.min(18, crankPx * 0.36);
+    var crankR = Math.min(18, result.lengths.crank * map.s * 0.36);
     o.push(angleArcPx(map, 0, 0, crankR, 0, result.theta, '#1d4ed8', '', crankR));
-    var sliderTh = ((result.theta % 360) + 360) % 360;
-    if (sliderTh > 150 && sliderTh < 210) {
-      o.push(text(map.X(0) + 14, map.Y(0) - crankPx - 14, Lgc.fmt(result.theta, 0) + '°', LABEL, 800, '#1d4ed8', 'start'));
-    } else if (sliderTh > 70 && sliderTh < 120) {
-      o.push(text(map.X(0) - 12, map.Y(0) - crankPx - 16, Lgc.fmt(result.theta, 0) + '°', LABEL, 800, '#1d4ed8', 'end'));
-    } else {
-      o.push(text(map.X(0) + 10, map.Y(0) - crankPx - 14, Lgc.fmt(result.theta, 0) + '°', LABEL, 800, '#1d4ed8', 'start'));
-    }
-    var p2ang = Math.atan2(pose.p2.y, pose.p2.x);
-    var sliderBars = [
-      [map.X(pose.p1.x), map.Y(pose.p1.y), map.X(pose.p2.x), map.Y(pose.p2.y)],
-      [map.X(pose.p2.x), map.Y(pose.p2.y), map.X(pose.p3.x), map.Y(pose.p3.y)],
-      [map.X(ext.min), yGuide, map.X(ext.max), yGuide]
-    ];
-    var sliderCircles = [{ x: map.X(0), y: map.Y(0), r: crankPx, outside: true }];
-    var angLab = sliderTh > 150 && sliderTh < 210
-      ? { x: map.X(0) + 14, y: map.Y(0) - crankPx - 14 }
-      : sliderTh > 70 && sliderTh < 120
-        ? { x: map.X(0) - 12, y: map.Y(0) - crankPx - 16 }
-        : { x: map.X(0) + 10, y: map.Y(0) - crankPx - 14 };
-    var p2Lab = pickLabel(
-      ringCands(map.X(pose.p2.x), map.Y(pose.p2.y), [26, 34, 42], 16, p2ang),
-      sliderBars,
-      sliderCircles,
-      { l: view.l + 40, r: view.r - 8, t: view.t, b: view.b },
-      [angLab, { x: map.X(pose.p3.x), y: map.Y(pose.p3.y) - 18, r: 24 }],
-      { hw: 12, hh: 8, barClear: 16 }
-    );
-    var p2sx = map.X(pose.p2.x), p2sy = map.Y(pose.p2.y);
-    if (Math.hypot(p2Lab.x - map.X(0), (p2Lab.y - 4) - map.Y(0)) < crankPx + 18 ||
-        Math.hypot(p2Lab.x - 34, (p2Lab.y - 4) - map.Y(0)) < 30) {
-      var sliderP2 = [
-        { x: p2sx, y: p2sy - 28 },
-        { x: p2sx - 26, y: p2sy - 22 },
-        { x: p2sx + 26, y: p2sy - 22 },
-        { x: p2sx - 30, y: p2sy + 16 },
-        { x: p2sx + 30, y: p2sy + 16 }
-      ].find(function (lab) {
-        return Math.hypot(lab.x - map.X(0), (lab.y - 4) - map.Y(0)) >= crankPx + 16 &&
-          lab.x > 58 && lab.x < view.r - 12 && lab.y > view.t + 8 &&
-          nearestBar(lab, sliderBars).d >= 14;
-      });
-      if (sliderP2) p2Lab = sliderP2;
-    }
-    if (nearestBar(p2Lab, sliderBars).d < 28 || p2Lab.x < 74 ||
-        (p2Lab.x < map.X(0) + 8 && Math.abs((p2Lab.y - 4) - map.Y(pose.p2.y)) < 22)) {
-      var sliderP2b = [
-        { x: p2sx + 6, y: p2sy - 30 },
-        { x: p2sx + 24, y: p2sy - 28 },
-        { x: p2sx - 4, y: p2sy - 30 },
-        { x: p2sx + 30, y: p2sy - 18 },
-        { x: p2sx + 28, y: p2sy + 24 }
-      ].find(function (lab) {
-        return Math.hypot(lab.x - map.X(0), (lab.y - 4) - map.Y(0)) >= crankPx + 14 &&
-          lab.x > 74 && lab.x < view.r - 12 && lab.y > view.t + 8 &&
-          nearestBar(lab, sliderBars).d >= 26 &&
-          Math.hypot(lab.x - angLab.x, lab.y - angLab.y) >= 22;
-      });
-      if (sliderP2b) p2Lab = sliderP2b;
-    }
-    if (sliderTh > 150 && sliderTh < 210) {
-      p2Lab = { x: map.X(pose.p2.x) + 4, y: map.Y(pose.p2.y) - 24 };
-    } else if (sliderTh > 240 && sliderTh < 300) {
-      p2Lab = { x: map.X(pose.p2.x) - 34, y: map.Y(pose.p2.y) + 4 };
-    } else if (sliderTh > 20 && sliderTh < 65) {
-      p2Lab = { x: map.X(pose.p2.x) + 28, y: map.Y(pose.p2.y) - 10 };
-    }
-    o.push(text(p2Lab.x, p2Lab.y, 'P2', LABEL, 800, '#0f172a'));
+    var angLab = arcLabel(map, result.theta, crankR);
+    angLab.y += 12;
+    o.push(haloText(angLab.x, angLab.y, Lgc.fmt(result.theta, 0) + '°', LABEL, 800, '#1d4ed8'));
+    o.push(pinLabel(map, pose.p1, 'P1', -16, 16));
+    o.push(pinLabel(map, pose.p2, 'P2', 14, -14));
     o.push(pinLabel(map, pose.p3, 'P3', 0, -18));
-    o.push(text(map.X(0) + (sliderTh > 240 && sliderTh < 300 ? 28 : 0), map.Y(0) + crankPx + 18, 'P1', LABEL, 800, '#0f172a'));
     o.push(text((map.X(ext.min) + map.X(ext.max)) / 2, Math.min(view.b, strokeY + 16), 'SLIDER', LABEL, 800, '#334155'));
-    var xLab = pickLabel(
-      [
-        { x: map.X(0) + crankPx + 18, y: map.Y(0) + 16, ox: map.X(0), oy: map.Y(0) },
-        { x: map.X(0) + crankPx + 18, y: map.Y(0) + crankPx + 16, ox: map.X(0), oy: map.Y(0) },
-        { x: map.X(0) + 16, y: map.Y(0) + crankPx + 16, ox: map.X(0), oy: map.Y(0) }
-      ],
-      sliderBars,
-      sliderCircles,
-      { l: view.l + 40, r: Math.min(view.r - 80, map.X(0) + crankPx + 80), t: view.t, b: view.b },
-      [p2Lab, { x: map.X(0), y: map.Y(0) + crankPx + 16, r: 22 }],
-      { hw: 8, hh: 8, barClear: 10 }
-    );
-    var yLab = pickLabel(
-      [
-        { x: 28, y: map.Y(0) - crankPx - 6, ox: map.X(0), oy: map.Y(0) },
-        { x: Math.max(24, map.X(0) - crankPx - 18), y: map.Y(0) + 4, ox: map.X(0), oy: map.Y(0) },
-        { x: 28, y: map.Y(0) + crankPx + 30, ox: map.X(0), oy: map.Y(0) },
-        { x: map.X(0) + 6, y: map.Y(0) - crankPx - 30, ox: map.X(0), oy: map.Y(0) },
-        { x: map.X(0) + crankPx + 26, y: map.Y(0) - crankPx - 4, ox: map.X(0), oy: map.Y(0) }
-      ],
-      sliderBars.concat([[28, map.Y(0), map.X(0) - 10, map.Y(0)]]),
-      sliderCircles,
-      { l: view.l, r: view.r, t: view.t, b: view.b },
-      [
-        { x: 36, y: map.Y(0) + 28, r: 42 },
-        { x: 34, y: map.Y(0), r: 28 },
-        angLab, p2Lab, xLab,
-        { x: map.X(0), y: map.Y(0) + crankPx + 16, r: 22 }
-      ],
-      { hw: 8, hh: 8, barClear: 18 }
-    );
-    var yClear = Math.hypot(yLab.x - map.X(0), (yLab.y - 4) - map.Y(0)) >= crankPx + 16 &&
-      nearestBar(yLab, sliderBars).d >= 16 &&
-      yLab.x < map.X(0) - 10;
-    if (!yClear) {
-      yLab = { x: 28, y: Math.max(view.t + 16, map.Y(0) - crankPx - 18) };
-    }
-    o.push(axes(map, 0, 0, crankPx, {
-      xLabX: xLab.x,
-      xLabY: xLab.y,
-      yLabX: yLab.x,
-      yLabY: yLab.y
-    }));
     o.push(datumMark(map, map.X(0), map.Y(0)));
     return o.join('');
   }
@@ -897,11 +588,25 @@
       '" stroke="#0f766e" stroke-width="1.2" stroke-dasharray="4 3"/>');
     o.push('<line x1="' + map.X(0) + '" y1="' + map.Y(0) + '" x2="' + map.X(out1.x) + '" y2="' + map.Y(out1.y) +
       '" stroke="#0f766e" stroke-width="1.2" stroke-dasharray="4 3"/>');
-    o.push(angleArcPx(map, 0, 0, L.inArm * map.s + 8, t0, t1, '#1d4ed8', 'SWING ' + Lgc.fmt(swing, 0) + '°', L.inArm * map.s + 20));
+    var swingR = L.inArm * map.s + 8;
+    o.push(angleArcPx(map, 0, 0, swingR, t0, t1, '#1d4ed8', '', swingR));
+    var swingMid = ((t0 + t1) / 2) * Math.PI / 180;
+    var swingLabR = swingR + 28;
+    o.push(haloText(
+      map.X(0) + swingLabR * Math.cos(swingMid),
+      map.Y(0) - swingLabR * Math.sin(swingMid) + 5,
+      'SWING ' + Lgc.fmt(swing, 0) + '°', LABEL, 800, '#1d4ed8'
+    ));
     o.push(bar(map, pose.p1, pose.p2, '#dbeafe', '#1d4ed8', w));
     o.push(bar(map, pose.p1, pose.p3, '#ccfbf1', '#0f766e', w));
     o.push(pin(map, pose.p1)); o.push(pin(map, pose.p2)); o.push(pin(map, pose.p3));
-    o.push(angleArcPx(map, 0, 0, 22, result.theta, result.theta + L.arm, '#b45309', Lgc.fmt(L.arm, 0) + '°', 34));
+    o.push(angleArcPx(map, 0, 0, 22, result.theta, result.theta + L.arm, '#b45309', '', 34));
+    var armMid = (result.theta + L.arm / 2) * Math.PI / 180;
+    o.push(haloText(
+      map.X(0) + 40 * Math.cos(armMid),
+      map.Y(0) - 40 * Math.sin(armMid) + 5,
+      Lgc.fmt(L.arm, 0) + '°', LABEL, 800, '#b45309'
+    ));
     var inMid = { x: (pose.p1.x + pose.p2.x) / 2, y: (pose.p1.y + pose.p2.y) / 2 };
     var outMid = { x: (pose.p1.x + pose.p3.x) / 2, y: (pose.p1.y + pose.p3.y) / 2 };
     var outBars = [
@@ -989,31 +694,9 @@
       if (inTry) inLab = inTry;
     }
     o.push(text(inLab.x, inLab.y, 'INPUT ' + Lgc.fmt(L.inArm, 0), LABEL, 800, '#1d4ed8'));
-    o.push(pinLabel(map, pose.p2, 'P2', 18, -14));
-    o.push(pinLabel(map, pose.p3, 'P3', 20, 4));
-    var p1sx = map.X(pose.p1.x), p1sy = map.Y(pose.p1.y);
-    var p1Lab = [
-      { x: p1sx - 20, y: p1sy + 26 },
-      { x: p1sx - 22, y: p1sy + 8 },
-      { x: p1sx + 4, y: p1sy + 28 },
-      { x: p1sx - 8, y: p1sy - 22 }
-    ].find(function (lab) {
-      return lab.x > 70 && lab.y < (frame.b || 280) - 8 && bellLabelClear(lab, 12) &&
-        Math.hypot(lab.x - inLab.x, lab.y - inLab.y) > 36 &&
-        Math.hypot(lab.x - outLab.x, lab.y - outLab.y) > 36;
-    }) || { x: p1sx - 20, y: p1sy + 26 };
-    o.push(text(p1Lab.x, p1Lab.y, 'P1', LABEL, 800, '#0f172a'));
-    var ax = frame && frame.ax != null ? frame.ax : 24;
-    var ay = frame && frame.ay != null ? frame.ay : 286;
-    var datumTextY = map.Y(0) + 28;
-    if (Math.abs(ay - 26 - datumTextY) < 22 || Math.abs(ay - datumTextY) < 20) {
-      ay = Math.min((frame.b || ay + 12), Math.max(ay, datumTextY + 28));
-    }
-    if (ax < 70) ax = 78;
-    o.push('<line x1="' + ax + '" y1="' + ay + '" x2="' + (ax + 26) + '" y2="' + ay + '" stroke="#0d9488" stroke-width="2"/>');
-    o.push('<line x1="' + ax + '" y1="' + ay + '" x2="' + ax + '" y2="' + (ay - 26) + '" stroke="#0d9488" stroke-width="2"/>');
-    o.push(text(ax + 36, ay + 5, 'X', LABEL, 800, '#0d9488'));
-    o.push(text(ax - 12, ay - 8, 'Y', LABEL, 800, '#0d9488'));
+    o.push(pinLabel(map, pose.p2, 'P2', 16, -12));
+    o.push(pinLabel(map, pose.p3, 'P3', 18, -12));
+    o.push(pinLabel(map, pose.p1, 'P1', -16, 16));
     o.push(datumMark(map, map.X(0), map.Y(0)));
     return o.join('');
   }
@@ -1051,7 +734,7 @@
       : result.mech === 'bell'
         ? ('Input arm ' + Lgc.fmt(result.lengths.inArm, 0) + ' · Output arm ' + Lgc.fmt(result.lengths.outArm, 0) + ' mm · ' + Lgc.fmt(result.lengths.arm, 0) + '°')
         : ('Ground ' + Lgc.fmt(result.lengths.ground, 0) + ' · Crank ' + Lgc.fmt(result.lengths.crank, 0) + ' · Coupler ' + Lgc.fmt(result.lengths.coupler, 0) + ' · Rocker ' + Lgc.fmt(result.lengths.rocker, 0) + ' mm');
-    svg.push(text(12, 38, 'Input ' + Lgc.fmt(result.theta, 0) + '° · Datum A at P1', 15, 600, '#475569', 'start'));
+    svg.push(text(12, 38, 'Input ' + Lgc.fmt(result.theta, 0) + '° · Datum A at P1 · +X right · +Y up', 15, 600, '#475569', 'start'));
     svg.push(text(12, 54, lenNote, 15, 600, '#475569', 'start'));
     if (!result.pose || result.pose.ok === false) {
       svg.push(text(W / 2, H / 2, 'Cannot assemble this linkage', LABEL, 800, '#991b1b'));
@@ -1090,6 +773,7 @@
       svg[1] = '<rect x="1" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" fill="#fff" stroke="#0f172a" stroke-width="1.6"/>';
       svg.push(legend(12, legendY));
     }
+    svg.push(axisKey(28, result.mech === 'fourbar' ? H - 64 : H - 36));
     svg.push(text(12, H - 10, '2D geometry only · no strength check · no friction · DJK', 13, 700, '#475569', 'start'));
     svg.push('</svg>');
     return svg.join('');
@@ -1140,6 +824,7 @@
         svg.push(drawFourBar(result, map, fab, state, printView));
         svg.push(legend(668, 78));
       }
+      svg.push(axisKey(36, 430));
     }
     var pinRows = (result.pins || []).map(function (p) {
       return [p.id, p.desc, Lgc.fmt(p.x, 1), Lgc.fmt(p.y, 1)];

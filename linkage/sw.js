@@ -1,5 +1,5 @@
 /* sw.js — Linkage Designer offline support (scope: ./linkage/ only). */
-const CACHE = 'linkage-designer-v2';
+const CACHE = 'linkage-designer-v3';
 const FILES = [
   './',
   './index.html',
