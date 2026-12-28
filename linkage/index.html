@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Linkage Designer — DJK</title>
+  <meta name="description" content="Four-bar, crank and slider, and bell crank designer with pin positions from Datum A, clash check, DXF export and a printable drawing. Works offline.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="topbar-brand">
+      <a class="back-link" href="../tools/">← Technician Tools</a>
+      <h1>Linkage Designer</h1>
+      <span class="subtitle">Four-bar · Crank &amp; slider · Bell crank · Pin positions + DXF</span>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" id="btn-reset" class="btn btn-ghost">Reset example</button>
+    </div>
+  </header>
+
+  <main class="workspace no-print">
+    <section class="panel" aria-label="Mechanism inputs">
+      <div class="panel-head">
+        <h2 class="section-title">Mechanism</h2>
+        <div class="seg-toggle" role="group" aria-label="Mechanism type">
+          <button type="button" class="seg-btn" data-mech="fourbar">Four-bar</button>
+          <button type="button" class="seg-btn" data-mech="slider">Crank &amp; slider</button>
+          <button type="button" class="seg-btn" data-mech="bell">Bell crank</button>
+        </div>
+      </div>
+      <p class="note-line" id="mech-note">Link lengths measured pin centre to pin centre</p>
+      <div class="field-grid" id="fields"></div>
+      <div class="slider-row" id="slider-row">
+        <span class="slbl">DRAG INPUT</span>
+        <span class="send" id="sl-min">0°</span>
+        <input type="range" id="in-angle" min="0" max="360" step="1" value="60">
+        <span class="send" id="sl-max">360°</span>
+        <span class="sval" id="sl-val">60°</span>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="btn-flip" class="btn btn-sm">Flip assembly</button>
+      </div>
+      <div class="kpi" id="kpi"></div>
+    </section>
+
+    <section class="panel" aria-label="Fabrication">
+      <h2 class="section-title">Fabrication</h2>
+      <div class="field-grid three">
+        <label class="field"><span>Link width</span><div class="input-wrap"><input type="number" id="in-width" inputmode="decimal" step="any" min="1"><span class="unit">mm</span></div></label>
+        <label class="field"><span>Pin diameter</span><div class="input-wrap"><input type="number" id="in-pin" inputmode="decimal" step="any" min="0.5"><span class="unit">mm</span></div></label>
+        <label class="field span-2-phone"><span>Material</span><select id="in-mat"></select></label>
+      </div>
+      <p class="note-line">The ground link is the base pivot spacing, not a cut part. Clash check assumes the moving links share one plane. Pin holes are drawn at the pin diameter.</p>
+    </section>
+
+    <div id="warn-box" class="warn-box" hidden></div>
+    <div id="err-box" class="err-box" hidden></div>
+
+    <section class="panel drawing-panel" aria-label="Drawing">
+      <div id="drawing-host" class="svg-box"></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title">Pin positions from Datum A (mm)</h2>
+      <div class="table-wrap">
+        <table class="data" id="pin-table">
+          <thead><tr><th>Pin</th><th>Description</th><th>X</th><th>Y</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title">Cut list · link lengths (mm)</h2>
+      <div class="table-wrap">
+        <table class="data" id="cut-table">
+          <thead><tr><th>Item</th><th>Link</th><th>Centres</th><th>C–C</th><th>Qty</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="action-row">
+      <button type="button" id="btn-dxf" class="btn btn-teal">Export DXF (Laser/CNC)</button>
+      <button type="button" id="btn-print" class="btn btn-primary">Print / Save PDF</button>
+      <button type="button" id="btn-copy" class="btn btn-copy">Copy Pin Coords (X, Y)</button>
+    </div>
+
+    <section class="panel sources">
+      <h2 class="section-title">Sources &amp; checks</h2>
+      <div id="source-box"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer no-print">
+    <a href="../tools/">← Technician Tools</a> · Linkage Designer · DJK · Works offline · 2D geometry only — no strength check and no friction.
+  </footer>
+
+  <section id="print-sheet" aria-hidden="true"></section>
+
+  <script src="lk-data.js"></script>
+  <script src="lk-logic.js"></script>
+  <script src="lk-drawing.js"></script>
+  <script src="lk-ui.js"></script>
+</body>
+</html>
