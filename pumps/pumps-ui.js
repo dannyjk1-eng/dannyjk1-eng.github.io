@@ -13,7 +13,8 @@
     return {
       flowUnit: 'ls', q: '20',
       helper: 'direct', velId: '150', vel: '1.2',
-      wellShape: 'circ', wellD: '2.0', wellL: '2.5', wellW: '1.8', drop: '0.40', timeS: '90',
+      wellShape: 'circ', wellD: '2.0', wellL: '2.5', wellW: '1.8', wellArea: '3.14',
+      wellVol: '1.26', volUnit: 'm3', drop: '0.40', timeS: '90', fillS: '',
       staticM: '8', pSuc: '', pDis: '', lengthM: '180', idMm: '150',
       mat: 'rm-high', kCustom: '0.15', sumK: '5.00',
       sg: '1.00', tempC: '15',
@@ -60,6 +61,35 @@
   }
   function ratio() {
     return (L.num(state.speedPct, 100) / 100) * (L.num(state.trimPct, 100) / 100);
+  }
+  function helperWellVolumeM3() {
+    if (state.wellShape === 'vol') return L.volumeToM3(state.wellVol, state.volUnit);
+    if (state.wellShape === 'area') return L.wellVolumeM3('area', L.num(state.wellArea, 0), 0, L.num(state.drop, 0));
+    if (state.wellShape === 'rect') return L.wellVolumeM3('rect', L.num(state.wellL, 0), L.num(state.wellW, 0), L.num(state.drop, 0));
+    return L.wellVolumeM3('circ', L.num(state.wellD, 0), 0, L.num(state.drop, 0));
+  }
+  function helperWellFlows() {
+    return L.drawdownFlowsLs(helperWellVolumeM3(), L.num(state.timeS, 0), state.fillS);
+  }
+  function wellShapeFields() {
+    var shape = state.wellShape;
+    var html = '';
+    if (shape === 'circ') {
+      html += '<label class="field"><span>Well diameter (m)</span><input id="in-well-d" type="number" step="any" value="' + esc(state.wellD) + '"></label>';
+    } else if (shape === 'rect') {
+      html += '<label class="field"><span>Length (m)</span><input id="in-well-l" type="number" step="any" value="' + esc(state.wellL) + '"></label>' +
+        '<label class="field"><span>Width (m)</span><input id="in-well-w" type="number" step="any" value="' + esc(state.wellW) + '"></label>';
+    } else if (shape === 'area') {
+      html += '<label class="field"><span>Plan area (m²)</span><input id="in-well-area" type="number" step="any" value="' + esc(state.wellArea) + '"></label>';
+    } else {
+      html += '<label class="field"><span>Known volume (' + (state.volUnit === 'l' ? 'L' : 'm³') + ')</span><input id="in-well-vol" type="number" step="any" value="' + esc(state.wellVol) + '"></label>';
+    }
+    if (shape !== 'vol') {
+      html += '<label class="field"><span>Drop (m)</span><input id="in-drop" type="number" step="any" value="' + esc(state.drop) + '"></label>';
+    }
+    html += '<label class="field"><span>Pump-down time (s)</span><input id="in-time" type="number" step="any" value="' + esc(state.timeS) + '"></label>' +
+      '<label class="field' + ((shape === 'rect' || shape === 'vol') ? ' span-2' : '') + '"><span>Fill time (s, pump off)</span><input id="in-fill" type="number" step="any" min="0" placeholder="optional" value="' + esc(state.fillS) + '"></label>';
+    return html;
   }
 
   function sysFrom(qLs) {
@@ -136,16 +166,19 @@
       '<label class="field"><span>Pipe ID (mm)</span><input id="in-vel-id" type="number" step="any" value="' + esc(state.velId) + '"></label>' +
       '<label class="field"><span>Velocity (m/s)</span><input id="in-vel" type="number" step="any" value="' + esc(state.vel) + '"></label></div>' +
       '<div id="help-well"' + (state.helper === 'well' ? '' : ' hidden') + '>' +
-      '<div class="seg-toggle" style="margin-top:8px">' +
+      '<div class="seg-toggle well-shapes" style="margin-top:8px" role="group" aria-label="Well shape">' +
       '<button type="button" class="seg-btn' + (state.wellShape === 'circ' ? ' active' : '') + '" data-well="circ">Circular</button>' +
-      '<button type="button" class="seg-btn' + (state.wellShape === 'rect' ? ' active' : '') + '" data-well="rect">Rectangular</button></div>' +
-      '<div class="field-grid" style="margin-top:8px">' +
-      (state.wellShape === 'circ'
-        ? '<label class="field"><span>Well diameter (m)</span><input id="in-well-d" type="number" step="any" value="' + esc(state.wellD) + '"></label>'
-        : '<label class="field"><span>Length (m)</span><input id="in-well-l" type="number" step="any" value="' + esc(state.wellL) + '"></label>' +
-          '<label class="field"><span>Width (m)</span><input id="in-well-w" type="number" step="any" value="' + esc(state.wellW) + '"></label>') +
-      '<label class="field"><span>Drop (m)</span><input id="in-drop" type="number" step="any" value="' + esc(state.drop) + '"></label>' +
-      '<label class="field"><span>Pump-down time (s)</span><input id="in-time" type="number" step="any" value="' + esc(state.timeS) + '"></label></div></div>' +
+      '<button type="button" class="seg-btn' + (state.wellShape === 'rect' ? ' active' : '') + '" data-well="rect">Rectangular</button>' +
+      '<button type="button" class="seg-btn' + (state.wellShape === 'area' ? ' active' : '') + '" data-well="area">Plan area (m²)</button>' +
+      '<button type="button" class="seg-btn' + (state.wellShape === 'vol' ? ' active' : '') + '" data-well="vol">Known volume</button></div>' +
+      (state.wellShape === 'vol'
+        ? '<div class="seg-toggle" style="margin-top:8px" role="group" aria-label="Volume unit">' +
+          '<button type="button" class="seg-btn' + (state.volUnit === 'm3' ? ' active' : '') + '" data-vol-unit="m3">m³</button>' +
+          '<button type="button" class="seg-btn' + (state.volUnit === 'l' ? ' active' : '') + '" data-vol-unit="l">L</button></div>'
+        : '') +
+      '<div class="field-grid" style="margin-top:8px">' + wellShapeFields() + '</div>' +
+      '<p class="note-line">Leave fill time blank if inflow was stopped. If the well still fills, time the rise over the same band with the pump off.</p>' +
+      '<button type="button" class="helper-guide-link" id="btn-drawdown-guide">How to run a drawdown test →</button></div>' +
       '<div class="btn-row"><button type="button" class="btn btn-sm" id="btn-apply-flow">Use helper flow</button></div>' +
       '<p class="note-line" id="helper-out"></p></section>' +
 
@@ -234,7 +267,11 @@
       if ($('in-vel-id')) { state.velId = val('in-vel-id'); state.vel = val('in-vel'); }
       if ($('in-well-d')) state.wellD = val('in-well-d');
       if ($('in-well-l')) { state.wellL = val('in-well-l'); state.wellW = val('in-well-w'); }
-      if ($('in-drop')) { state.drop = val('in-drop'); state.timeS = val('in-time'); }
+      if ($('in-well-area')) state.wellArea = val('in-well-area');
+      if ($('in-well-vol')) state.wellVol = val('in-well-vol');
+      if ($('in-drop')) state.drop = val('in-drop');
+      if ($('in-time')) state.timeS = val('in-time');
+      if ($('in-fill')) state.fillS = val('in-fill');
       state.customName = $('in-cname').value; state.customRpm = val('in-crpm'); state.customImp = val('in-cimp');
       state.shutoff = val('in-cso'); state.bepQ = val('in-cbq'); state.bepH = val('in-cbh');
       state.bepEff = val('in-ceff'); state.bepNpshr = val('in-cnp'); state.runQ = val('in-crq'); state.runH = val('in-crh');
@@ -260,6 +297,18 @@
     document.querySelectorAll('[data-well]').forEach(function (b) {
       b.onclick = function () { state.wellShape = b.getAttribute('data-well'); renderSizing(); };
     });
+    document.querySelectorAll('[data-vol-unit]').forEach(function (b) {
+      b.onclick = function () {
+        var next = b.getAttribute('data-vol-unit');
+        var m3 = L.volumeToM3(state.wellVol, state.volUnit);
+        state.volUnit = next;
+        if (isFinite(m3)) state.wellVol = next === 'l' ? String(Math.round(m3 * 1000 * 100) / 100) : String(Math.round(m3 * 1000) / 1000);
+        renderSizing();
+      };
+    });
+    if ($('btn-drawdown-guide')) {
+      $('btn-drawdown-guide').onclick = function () { jumpToDrawdownGuide(); };
+    }
     document.querySelectorAll('[data-addfit]').forEach(function (b) {
       b.onclick = function () {
         var id = b.getAttribute('data-addfit');
@@ -272,8 +321,7 @@
     $('btn-apply-flow').onclick = function () {
       var q;
       if (state.helper === 'vel') q = L.flowFromVelocity(L.num(state.velId, 0), L.num(state.vel, 0));
-      else if (state.wellShape === 'rect') q = L.drawdownFlowLs('rect', L.num(state.wellL, 0), L.num(state.wellW, 0), L.num(state.drop, 0), L.num(state.timeS, 0));
-      else q = L.drawdownFlowLs('circ', L.num(state.wellD, 0), 0, L.num(state.drop, 0), L.num(state.timeS, 0));
+      else q = helperWellFlows().qPumpLs;
       if (isFinite(q)) {
         state.q = state.flowUnit === 'm3h' ? String(Math.round(L.lsToM3h(q) * 100) / 100) : String(Math.round(q * 100) / 100);
         renderSizing();
@@ -331,10 +379,13 @@
     if (helper) {
       if (state.helper === 'vel') helper.textContent = 'Helper: ' + fmt(L.flowFromVelocity(L.num(state.velId, 0), L.num(state.vel, 0)), 2) + ' L/s';
       else if (state.helper === 'well') {
-        var q = state.wellShape === 'rect'
-          ? L.drawdownFlowLs('rect', L.num(state.wellL, 0), L.num(state.wellW, 0), L.num(state.drop, 0), L.num(state.timeS, 0))
-          : L.drawdownFlowLs('circ', L.num(state.wellD, 0), 0, L.num(state.drop, 0), L.num(state.timeS, 0));
-        helper.textContent = 'Helper: ' + fmt(q, 2) + ' L/s from the drawdown.';
+        var flows = helperWellFlows();
+        if (flows.corrected) {
+          helper.textContent = 'Helper: inflow ' + fmt(flows.qInLs, 2) + ' L/s · true pump flow ' +
+            fmt(flows.qPumpLs, 2) + ' L/s (drawdown ' + fmt(flows.qAppLs, 2) + ' L/s plus fill).';
+        } else {
+          helper.textContent = 'Helper: ' + fmt(flows.qPumpLs, 2) + ' L/s from the drawdown.';
+        }
       } else helper.textContent = '';
     }
     var note = $('curve-note');
@@ -455,6 +506,15 @@
       '<div class="card-type"><h3>Bernoulli, in plain terms</h3><p>The pump has to cover elevation, any pressure difference, and the head lost in the pipe and fittings. Static head stays put. Friction and minor losses climb as flow climbs — that is the system curve.</p><div class="fig">' + G.figBernoulli() + '</div></div>' +
       '<div class="card-type"><h3>How to read a pump curve</h3><p>Head falls as flow rises. The duty point is where the pump curve meets the system curve. Stay near BEP. Efficiency, power and NPSHr come from the maker sheet. A VFD drops the curve; two pumps in parallel add flow at the same head.</p><div class="fig">' + G.figCurve() + '</div></div>' +
       '<div class="card-type"><h3>Wet-well and pipework essentials</h3><p>Submersibles sit on a duckfoot and lift out on guide rails. Claws and pedestals are maker-specific. On a dry-well suction, an eccentric reducer is fitted flat-on-top so air is not trapped. Put an NRV and an isolation valve on the discharge. Air release or air-vacuum valves go at high points: sewage valves are the long-body type, clean-water valves are shorter.</p><div class="fig">' + G.figWell() + '</div></div></section>' +
+      '<section class="panel" id="drawdown-guide"><h2 class="section-title">How to run a wet-well drawdown test</h2>' +
+      '<p class="note-line" style="margin-top:0">A short field method for the Drawdown helper on Sizing &amp; Curves. Stay on the surface. A wet well is a confined space.</p>' +
+      '<ol class="step-list">' +
+      '<li><b>Measure from the surface.</b> Never enter the wet well — confined-space hazard. Use a site drawing, a tape or a laser from the hatch, and pick a test band above any benching or taper where the walls are straight.</li>' +
+      '<li><b>Time the fill if inflow cannot be stopped.</b> Turn the pump off and time how long the level rises across your chosen height, from the ultrasonic or radar display or a visible mark. That is the fill time.</li>' +
+      '<li><b>Time the pump-down.</b> Start the pump, let it settle for a few seconds, then time the drop across the exact same height.</li>' +
+      '<li><b>Enter the numbers and repeat.</b> Put them into the Drawdown helper and run 2–3 repeats to catch fluctuating inflow or partial ragging.</li>' +
+      '</ol>' +
+      '<p class="note-line">Circular, rectangular, plan area and known volume all work in the helper. Leave fill time blank if the inflow was isolated.</p></section>' +
       '<section class="panel"><h2 class="section-title">Points of failure</h2>' +
       D.FAULTS.map(function (f) { return '<div class="pitfall"><h3>' + esc(f.t) + '</h3><p>' + esc(f.d) + '</p></div>'; }).join('') + '</section>' +
       '<section class="panel sources"><h2 class="section-title">OEM CAD and exploded parts</h2>' +
@@ -485,6 +545,16 @@
       var on = b.getAttribute('data-tab') === name;
       b.classList.toggle('active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+  function jumpToDrawdownGuide() {
+    showTab('guide');
+    var card = $('drawdown-guide');
+    if (!card) return;
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
     });
   }
 

@@ -55,22 +55,43 @@
     return m3sToLs(pipeArea(idMm) * v);
   }
 
-  function wellVolume(shape, a, b, dropM) {
-    if (shape === 'rect') return (a / 1000) * (b / 1000) * dropM; /* a,b in mm? we'll pass metres */
-    return Math.PI * (a / 2) * (a / 2) * dropM;
-  }
-  /* Well sizes are entered in metres. */
-  function drawdownFlowLs(shape, dim1m, dim2m, dropM, timeS) {
-    if (!(dropM > 0) || !(timeS > 0)) return NaN;
-    var vol;
+  /* Well sizes and drop are entered in metres. Known volume is already in m³. */
+  function wellVolumeM3(shape, dim1m, dim2m, dropM, knownVolM3) {
+    if (shape === 'vol') return knownVolM3 > 0 ? knownVolM3 : NaN;
+    if (!(dropM > 0)) return NaN;
     if (shape === 'rect') {
       if (!(dim1m > 0) || !(dim2m > 0)) return NaN;
-      vol = dim1m * dim2m * dropM;
-    } else {
-      if (!(dim1m > 0)) return NaN;
-      vol = Math.PI * (dim1m / 2) * (dim1m / 2) * dropM;
+      return dim1m * dim2m * dropM;
     }
+    if (shape === 'area') {
+      if (!(dim1m > 0)) return NaN;
+      return dim1m * dropM;
+    }
+    if (!(dim1m > 0)) return NaN;
+    return Math.PI * (dim1m / 2) * (dim1m / 2) * dropM;
+  }
+  function volumeToM3(value, unit) {
+    var v = num(value, NaN);
+    if (!(v > 0)) return NaN;
+    return (unit === 'l' || unit === 'L') ? v / 1000 : v;
+  }
+  function drawdownFlowLs(shape, dim1m, dim2m, dropM, timeS, knownVolM3) {
+    if (!(timeS > 0)) return NaN;
+    var vol = wellVolumeM3(shape, dim1m, dim2m, dropM, knownVolM3);
+    if (!(vol > 0)) return NaN;
     return m3sToLs(vol / timeS);
+  }
+  /* Pump-down measures Q_pump − Q_in. A fill with the pump off measures Q_in.
+   * Q_pump = V / t_down + V / t_fill. Blank or non-positive fill time → zero inflow. */
+  function drawdownFlowsLs(volM3, tDownS, tFillS) {
+    if (!(volM3 > 0) || !(tDownS > 0)) {
+      return { volM3: NaN, qAppLs: NaN, qInLs: NaN, qPumpLs: NaN, corrected: false };
+    }
+    var qApp = m3sToLs(volM3 / tDownS);
+    var fill = num(tFillS, 0);
+    var corrected = fill > 0;
+    var qIn = corrected ? m3sToLs(volM3 / fill) : 0;
+    return { volM3: volM3, qAppLs: qApp, qInLs: qIn, qPumpLs: qApp + qIn, corrected: corrected };
   }
 
   function colebrookF(re, relRough) {
@@ -305,7 +326,8 @@
     num: num, clamp: clamp,
     vapourKPa: vapourKPa, waterDensity: waterDensity, waterNu: waterNu, atmPa: atmPa,
     lsToM3h: lsToM3h, m3hToLs: m3hToLs, pipeArea: pipeArea, velocity: velocity,
-    flowFromVelocity: flowFromVelocity, drawdownFlowLs: drawdownFlowLs,
+    flowFromVelocity: flowFromVelocity, wellVolumeM3: wellVolumeM3, volumeToM3: volumeToM3,
+    drawdownFlowLs: drawdownFlowLs, drawdownFlowsLs: drawdownFlowsLs,
     colebrookF: colebrookF, frictionHead: frictionHead, minorHead: minorHead,
     tdh: tdh, npsha: npsha, nextMotorKw: nextMotorKw, hydraulicKw: hydraulicKw,
     fitCurve: fitCurve, curveHead: curveHead, scaleCurve: scaleCurve, affinity: affinity,

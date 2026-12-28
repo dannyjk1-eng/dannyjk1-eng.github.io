@@ -64,8 +64,15 @@ input[type="number"], input[type="text"], input[type="file"], select, textarea {
 }
 textarea { height: auto; min-height: 72px; }
 .seg-toggle { display: inline-flex; background: #e2e8f0; border-radius: 8px; padding: 3px; gap: 3px; flex-wrap: wrap; max-width: 100%; }
+.seg-toggle.well-shapes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
 .seg-btn { appearance: none; border: none; background: transparent; color: var(--muted); padding: 6px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+.seg-toggle.well-shapes .seg-btn { width: 100%; min-width: 0; }
 .seg-btn.active { background: #0b5cad; color: #fff; }
+.helper-guide-link {
+  appearance: none; border: 0; background: none; padding: 0; margin: 8px 0 0;
+  color: var(--accent); font: inherit; font-size: 0.74rem; font-weight: 700;
+  cursor: pointer; text-align: left; max-width: 100%;
+}
 .note-line { font-size: 0.74rem; color: var(--muted); margin: 8px 0 0; overflow-wrap: anywhere; }
 .warn-box { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; border-radius: 8px; padding: 8px 10px; font-size: 0.8rem; font-weight: 600; }
 .err-box { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; border-radius: 8px; padding: 8px 10px; font-size: 0.8rem; font-weight: 600; }
@@ -92,6 +99,10 @@ textarea { height: auto; min-height: 72px; }
 .card-type, .pitfall { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; margin-top: 8px; background: #f8fafc; }
 .card-type h3, .pitfall h3 { margin: 0 0 4px; font-size: 0.9rem; }
 .card-type p, .pitfall p { margin: 0 0 4px; font-size: 0.84rem; }
+.step-list { margin: 0; padding-left: 1.2rem; }
+.step-list li { margin: 0 0 8px; font-size: 0.84rem; overflow-wrap: anywhere; }
+.step-list li:last-child { margin-bottom: 0; }
+#drawdown-guide { scroll-margin-top: 8px; }
 .sources { font-size: 0.78rem; color: var(--muted); }
 .sources a { color: var(--accent); font-weight: 700; overflow-wrap: anywhere; }
 .sources ol { margin: 6px 0 0; padding-left: 18px; }
