@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Turned Shaft, Bush &amp; Spacer Builder — DJK</title>
+  <meta name="description" content="Stack turned steps into a shaft, bush or spacer. ISO fits, BS 4235 keyways, DIN 471 grooves, BS 8888 half-section drawing, blank bar size and mass. Works offline.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="topbar-brand">
+      <a class="back-link" href="../tools/">← Technician Tools</a>
+      <h1>Turned Shaft, Bush &amp; Spacer Builder</h1>
+      <span class="subtitle">Stacked turned features · ISO fits · BS 8888 lathe drawing</span>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" id="btn-reset" class="btn btn-ghost">Reset example</button>
+      <button type="button" id="btn-print" class="btn btn-primary">Print / Save PDF</button>
+    </div>
+  </header>
+
+  <main class="workspace no-print">
+    <section class="controls-col" aria-label="Part inputs">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="section-title" id="part-title">Stepped Shaft</h2>
+          <span class="example-tag" id="example-tag">Example loaded</span>
+        </div>
+        <div class="field-grid">
+          <label class="field span-2"><span>Title</span><input type="text" id="in-title" maxlength="60"></label>
+          <label class="field"><span>Drawing no.</span><input type="text" id="in-drg" maxlength="20"></label>
+          <label class="field"><span>Revision</span><input type="text" id="in-rev" maxlength="6"></label>
+          <label class="field span-2"><span>Material</span><select id="in-mat"></select></label>
+          <label class="field" id="fld-rho" hidden><span>Custom density (kg/m³)</span><input type="number" id="in-rho" inputmode="decimal" step="any" min="1"></label>
+          <label class="field"><span>Facing allowance (mm)</span><input type="number" id="in-face" inputmode="decimal" step="any" min="0"></label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title">Through-bore and keyway</h2>
+        <label class="check-line"><input type="checkbox" id="in-bore-on"><span>Through-bore</span></label>
+        <div class="field-grid" id="bore-fields">
+          <label class="field"><span>Bore Ø (mm)</span><input type="number" id="in-bore-d" inputmode="decimal" step="any"></label>
+          <label class="field"><span>Bore fit</span><select id="in-bore-fit"></select></label>
+        </div>
+        <label class="check-line"><input type="checkbox" id="in-key-on"><span>BS 4235 parallel keyway</span></label>
+        <div class="field-grid" id="key-fields">
+          <label class="field"><span>Keyway in</span>
+            <select id="in-key-where">
+              <option value="bore">Bore (hub)</option>
+              <option value="shaft">Shaft step</option>
+            </select>
+          </label>
+          <label class="field" id="fld-key-step"><span>Shaft step</span><select id="in-key-step"></select></label>
+          <label class="field"><span>Length (mm)</span><input type="number" id="in-key-len" inputmode="decimal" step="any"></label>
+          <label class="field"><span>From Datum A (mm)</span><input type="number" id="in-key-from" inputmode="decimal" step="any"></label>
+        </div>
+        <p class="note-line" id="key-note"></p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="section-title">Turned steps</h2>
+          <button type="button" id="btn-add" class="btn btn-sm">+ Add step</button>
+        </div>
+        <p class="note-line">Each step is a cylinder. Optional chamfer, fillet, DIN 471 groove, metric thread and undercut. Circlip and thread sizes come from the tables or your own figures.</p>
+        <div id="step-list"></div>
+      </div>
+
+      <div class="panel" id="fit-panel">
+        <h2 class="section-title">ISO fit lookup</h2>
+        <p class="note-line">Live min/max limits for 3–180 mm. Verify critical bearing fits against the bearing manufacturer’s datasheet.</p>
+        <div class="field-grid three">
+          <label class="field"><span>Diameter (mm)</span><input type="number" id="in-fit-d" inputmode="decimal" step="any"></label>
+          <label class="field"><span>Class</span><select id="in-fit-cls"></select></label>
+          <label class="field"><span>Preferred pair</span><select id="in-fit-pair"></select></label>
+        </div>
+        <div class="fit-live" id="fit-live"></div>
+      </div>
+    </section>
+
+    <section class="results-col" aria-label="Results and drawing">
+      <div class="panel">
+        <h2 class="section-title">Summary</h2>
+        <div id="warn-box"></div>
+        <div class="table-wrap">
+          <table class="summary-table" id="sum-table"></table>
+        </div>
+        <div class="stat-row">
+          <div class="stat"><div class="k">OVERALL L</div><div class="v" id="st-len">—</div></div>
+          <div class="stat"><div class="k">BLANK STOCK</div><div class="v" id="st-blank">—</div></div>
+          <div class="stat"><div class="k">EST. MASS</div><div class="v" id="st-mass">—</div></div>
+        </div>
+        <p class="note-line" id="blank-note"></p>
+        <p class="note-line">Finished mass subtracts the through-bore, listed grooves, undercut and a rectangular keyway. It is an estimate.</p>
+      </div>
+      <div class="panel">
+        <h2 class="section-title">Lathe drawing</h2>
+        <div class="svg-box" id="svg-host"></div>
+      </div>
+      <div class="panel">
+        <h2 class="section-title">Sources</h2>
+        <p class="note-line">Numbers are copied or taken from the sources below. ⚠ marks a secondary, legacy or uncertain value. Nothing here replaces the drawing standard, the circlip maker or the bearing datasheet.</p>
+        <ul class="src-list" id="src-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <div class="action-bar no-print">
+    <button type="button" id="btn-print-2" class="btn btn-primary">Print / Save PDF</button>
+    <button type="button" id="btn-add-2" class="btn btn-add">+ Add Step</button>
+    <button type="button" id="btn-fit" class="btn btn-sm">ISO Fit Lookup</button>
+  </div>
+
+  <footer class="app-footer no-print">
+    <a href="../tools/">← Technician Tools</a> · Turned Shaft, Bush &amp; Spacer Builder · DJK · Works offline · Reference only
+  </footer>
+
+  <section id="print-sheet" aria-hidden="true"></section>
+
+  <script src="shaft-data.js"></script>
+  <script src="shaft-logic.js"></script>
+  <script src="shaft-drawing.js"></script>
+  <script src="shaft-ui.js"></script>
+</body>
+</html>
