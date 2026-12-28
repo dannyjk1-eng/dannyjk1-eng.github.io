@@ -1,5 +1,5 @@
 /* sw.js — Pump Sizing, Curves & Field Guide offline support (scope: ./pumps/ only). */
-const CACHE = 'pump-sizing-v1';
+const CACHE = 'pump-sizing-v2';
 const FILES = [
   './',
   './index.html',

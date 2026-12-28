@@ -160,6 +160,49 @@
     { name: 'NETZSCH Pumps & Systems', url: 'https://pumps-systems.netzsch.com/en', note: 'NEMO progressing-cavity and dosing ranges. Ask NETZSCH for the curve and spare-parts list.' }
   ];
 
+  /* Acronyms and shorthand used on the three tabs. Own wording. */
+  var GLOSSARY = [
+    { a: '3D', e: 'Three-dimensional', d: 'Maker layout models of the pump, usually the outer envelope rather than the internals.' },
+    { a: 'ANSI', e: 'American National Standards Institute', d: 'Cited with Hydraulic Institute pump standards in the sources list.' },
+    { a: 'bar g', e: 'Bar gauge', d: 'Pressure above atmosphere, as a site pressure gauge usually reads.' },
+    { a: 'BEP', e: 'Best efficiency point', d: 'The flow and head where the pump runs most efficiently.' },
+    { a: 'BS', e: 'British Standard', d: 'A UK national standard, often published with a matching European Norm.' },
+    { a: 'CAD', e: 'Computer-aided design', d: 'Maker drawing or 3D files of the pump outline, flanges and lifting points.' },
+    { a: 'DCG', e: 'Design and Construction Guidance', d: 'Water UK rules used here for rising-main velocity and design ks.' },
+    { a: 'DN', e: 'Nominal diameter', d: 'The size name of a pipe or flange. It is not always the exact bore.' },
+    { a: 'DOE', e: 'Department of Energy', d: 'US agency whose pump tip sheet is cited for the affinity laws.' },
+    { a: 'DOL', e: 'Direct on line', d: 'Starting the motor straight on the mains, with no soft starter or VFD.' },
+    { a: 'EN', e: 'European Norm', d: 'A European standard, such as EN 752 for drains and sewers.' },
+    { a: 'HI', e: 'Hydraulic Institute', d: 'Pump body whose notes this app cites for operating region and NPSH margin.' },
+    { a: 'H–Q', e: 'Head versus flow', d: 'The usual pump-curve plot: head up the side, flow along the bottom.' },
+    { a: 'ID', e: 'Internal diameter', d: 'The pipe bore used for velocity and friction.' },
+    { a: 'IEC', e: 'International Electrotechnical Commission', d: 'Here, the preferred motor kilowatt steps used to pick the next motor size.' },
+    { a: 'IP', e: 'Ingress Protection', d: 'The dust and water rating stamped on a motor nameplate.' },
+    { a: 'JSON', e: 'JavaScript Object Notation', d: 'The file format used to export and import custom pump curves.' },
+    { a: 'K', e: 'Loss coefficient', d: 'A fitting’s minor-loss factor. Head lost is K times the velocity head.' },
+    { a: 'ks', e: 'Hydraulic roughness', d: 'The roughness height used in the friction calculation, in millimetres.' },
+    { a: 'NPSH', e: 'Net positive suction head', d: 'The pressure margin of the liquid above boiling at the pump inlet.' },
+    { a: 'NPSHa', e: 'Net positive suction head available', d: 'The NPSH the site actually provides at the pump.' },
+    { a: 'NPSHr', e: 'Net positive suction head required', d: 'The NPSH the pump needs, read from the maker curve.' },
+    { a: 'NRV', e: 'Non-return valve', d: 'A check valve that lets flow go one way and stops the rising main draining back.' },
+    { a: 'OD', e: 'Outside diameter', d: 'The outer size of the pipe, often the figure stamped on plastic mains.' },
+    { a: 'OEM', e: 'Original equipment manufacturer', d: 'The company that made the pump.' },
+    { a: 'PDF', e: 'Portable Document Format', d: 'Spare-parts sheets, service manuals, and Print / Save PDF.' },
+    { a: 'PE', e: 'Polyethylene', d: 'A smooth plastic pipe material.' },
+    { a: 'pH', e: 'Acidity or alkalinity', d: 'A scale of how acid or alkaline the liquid is. Neutral water is about 7.' },
+    { a: 'POR', e: 'Preferred operating region', d: 'The flow band around BEP where continuous running is usually acceptable. This app uses 70–120% of BEP flow. ⚠' },
+    { a: 'PVC', e: 'Polyvinyl chloride', d: 'A smooth plastic pipe material.' },
+    { a: 'Q', e: 'Flow rate', d: 'Volume of liquid per unit time. On the curve plot, Q is the horizontal axis.' },
+    { a: 'rpm', e: 'Revolutions per minute', d: 'Pump or motor speed.' },
+    { a: 'SfA', e: 'Sewers for Adoption', d: 'The earlier Water UK adoption guide, cited with the later DCG.' },
+    { a: 'SG', e: 'Specific gravity', d: 'How heavy the liquid is compared with water. Water is 1.00.' },
+    { a: 'SSG', e: 'Sewerage Sector Guidance', d: 'The Water UK document that holds the Design and Construction Guidance.' },
+    { a: 'STEP', e: 'Standard for the Exchange of Product model data', d: 'A common 3D CAD file type from maker portals. It is usually the outer envelope, not the spare-parts list.' },
+    { a: 'TDH', e: 'Total dynamic head', d: 'The head the pump must produce: static lift, pressure difference, friction and fitting losses.' },
+    { a: 'VFD', e: 'Variable frequency drive', d: 'A motor controller that changes pump speed and slides the pump curve.' },
+    { a: 'ΣK', e: 'Sum of K', d: 'All the fitting loss coefficients added together.' }
+  ];
+
   root.PumpData = {
     SOURCES: SOURCES,
     IEC_KW: IEC_KW,
@@ -172,6 +215,7 @@
     SURVEY: SURVEY,
     FAULTS: FAULTS,
     OEM: OEM,
+    GLOSSARY: GLOSSARY,
     G: 9.80665,
     POR_LO: 0.70,
     POR_HI: 1.20,

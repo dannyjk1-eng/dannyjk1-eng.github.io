@@ -444,6 +444,7 @@
     var ticks = loadSurvey();
     var G = window.PumpGuide;
     $('view-guide').innerHTML =
+      '<p class="note-line guide-jump"><a href="#acronyms">Acronyms &amp; Glossary</a> — expansions of TDH, NPSH, BEP and the other shorthand on these tabs.</p>' +
       '<section class="panel"><h2 class="section-title">Operator site-survey checklist</h2>' +
       '<ul class="kit-list">' + D.SURVEY.map(function (item, i) {
         return '<li><label><input type="checkbox" data-sv="' + i + '"' + (ticks[i] ? ' checked' : '') + '><span>' + esc(item) + '</span></label></li>';
@@ -459,7 +460,12 @@
       '<section class="panel sources"><h2 class="section-title">OEM CAD and exploded parts</h2>' +
       '<p>Free OEM 3D downloads are usually the outer layout envelope: overall size, flanges and lifting points. Exploded views and spare-part numbers live in the spare-parts PDF or the service manual, not in the STEP file. Use the official portals below, then open the documents for the exact type and impeller.</p><ol>' +
       D.OEM.map(function (o) { return '<li><a href="' + o.url + '" target="_blank" rel="noopener">' + esc(o.name) + '</a> — ' + esc(o.note) + '</li>'; }).join('') +
-      '</ol></section>';
+      '</ol></section>' +
+      '<section class="panel" id="acronyms"><h2 class="section-title">Acronyms &amp; Glossary</h2>' +
+      '<p class="note-line">Plain-English expansions of the shorthand used on Sizing &amp; Curves, Type Selector and this Field Guide.</p>' +
+      '<dl class="gloss">' + D.GLOSSARY.map(function (g) {
+        return '<div class="gloss-row"><dt>' + esc(g.a) + '</dt><dd><span class="gloss-exp">' + esc(g.e) + '.</span> ' + esc(g.d) + '</dd></div>';
+      }).join('') + '</dl></section>';
     $('view-guide').querySelectorAll('[data-sv]').forEach(function (el) {
       el.onchange = function () {
         var map = loadSurvey();

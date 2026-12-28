@@ -95,6 +95,18 @@ textarea { height: auto; min-height: 72px; }
 .sources { font-size: 0.78rem; color: var(--muted); }
 .sources a { color: var(--accent); font-weight: 700; overflow-wrap: anywhere; }
 .sources ol { margin: 6px 0 0; padding-left: 18px; }
+.guide-jump { margin: 0; }
+.guide-jump a { color: var(--accent); font-weight: 700; text-decoration: none; }
+.gloss { margin: 8px 0 0; }
+.gloss-row {
+  display: grid; grid-template-columns: 4.8rem minmax(0, 1fr); gap: 8px;
+  padding: 8px 0; border-bottom: 1px solid #e2e8f0; min-width: 0;
+}
+.gloss-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.gloss-row dt { margin: 0; font-size: 0.82rem; font-weight: 800; color: var(--accent); overflow-wrap: anywhere; }
+.gloss-row dd { margin: 0; font-size: 0.82rem; color: var(--ink); overflow-wrap: anywhere; min-width: 0; }
+.gloss-exp { font-weight: 700; }
+#acronyms { scroll-margin-top: 8px; }
 .app-footer { text-align: center; font-size: 0.76rem; color: var(--muted); padding: 10px 12px 18px; }
 .app-footer a { color: var(--accent); font-weight: 700; text-decoration: none; }
 #print-sheet { display: none; }
