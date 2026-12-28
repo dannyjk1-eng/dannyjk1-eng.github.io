@@ -246,6 +246,76 @@
     return a;
   }
 
+  var ANIM_DEG_PER_SEC = 60;
+
+  function animMotion(result) {
+    var none = { canPlay: false, full: false, min: 0, max: 0, wrap: false };
+    if (!result) return none;
+    if (result.mech === 'bell') {
+      var Lin = result.lengths && result.lengths.inArm;
+      var Lout = result.lengths && result.lengths.outArm;
+      var arm = result.lengths && result.lengths.arm;
+      var swing = result.swing;
+      if (!(Lin > 0 && Lout > 0 && arm > 0 && arm < 180) || !(swing > 1e-6)) return none;
+      return { canPlay: true, full: false, min: 0, max: swing, wrap: false };
+    }
+    var lens = result.lengths || {};
+    if (result.mech === 'slider') {
+      if (!(lens.crank > 0 && lens.rod > 0)) return none;
+    } else if (!(lens.ground > 0 && lens.crank > 0 && lens.coupler > 0 && lens.rocker > 0)) {
+      return none;
+    }
+    if (!result.pose || !result.pose.ok || !result.range || result.range.empty) return none;
+    if (result.range.full) return { canPlay: true, full: true, min: 0, max: 360, wrap: false };
+    var span = result.range.max - result.range.min;
+    if (!(span > 1e-6)) return none;
+    return {
+      canPlay: true,
+      full: false,
+      min: result.range.min,
+      max: result.range.max,
+      wrap: !!result.range.wrap
+    };
+  }
+
+  function animTheta(theta, motion) {
+    var t = num(theta, 0);
+    if (!motion || motion.full) return wrap360(t);
+    if (motion.wrap && wrap360(t) < motion.min) t = wrap360(t) + 360;
+    else if (!motion.wrap) t = wrap360(t);
+    if (t < motion.min) t = motion.min;
+    if (t > motion.max) t = motion.max;
+    return t;
+  }
+
+  /* Advance input angle by dt seconds. Full-turn motions loop 0–360°.
+     Limited swings ping-pong and consume leftover time at each end. */
+  function stepAnim(theta, dir, dt, speed, motion) {
+    var d = dir < 0 ? -1 : 1;
+    if (!motion || !motion.canPlay) return { theta: num(theta, 0), dir: d, stopped: true };
+    var rate = ANIM_DEG_PER_SEC * (speed > 0 ? speed : 1);
+    var remain = rate * Math.max(0, num(dt, 0));
+    var t = animTheta(theta, motion);
+    if (motion.full) {
+      return { theta: wrap360(t + remain), dir: 1, stopped: false };
+    }
+    var guard = 0;
+    while (remain > 1e-12 && guard++ < 12) {
+      if (d > 0) {
+        var toMax = motion.max - t;
+        if (remain <= toMax + 1e-12) { t += remain; remain = 0; }
+        else { t = motion.max; remain -= Math.max(0, toMax); d = -1; }
+      } else {
+        var toMin = t - motion.min;
+        if (remain <= toMin + 1e-12) { t -= remain; remain = 0; }
+        else { t = motion.min; remain -= Math.max(0, toMin); d = 1; }
+      }
+    }
+    if (t < motion.min) t = motion.min;
+    if (t > motion.max) t = motion.max;
+    return { theta: t, dir: d, stopped: false };
+  }
+
   function rateTransmission(muMin, muMax) {
     var T = D.TRANSMISSION;
     if (!isFinite(muMin) || !isFinite(muMax)) {
@@ -775,6 +845,8 @@
     sliderStroke: sliderStroke,
     buildDxf: buildDxf,
     coordsText: coordsText,
-    wrap360: wrap360
+    wrap360: wrap360,
+    animMotion: animMotion,
+    stepAnim: stepAnim
   };
 })(typeof window !== 'undefined' ? window : global);

@@ -42,7 +42,13 @@
         <span class="send" id="sl-max">360°</span>
         <span class="sval" id="sl-val">60°</span>
       </div>
-      <div class="btn-row">
+      <div class="btn-row motion-row" id="motion-row">
+        <button type="button" id="btn-play" class="btn btn-sm btn-play" aria-pressed="false">Play</button>
+        <div class="seg-toggle speed-toggle" role="group" aria-label="Animation speed">
+          <button type="button" class="seg-btn" data-speed="0.5">0.5×</button>
+          <button type="button" class="seg-btn active" data-speed="1">1×</button>
+          <button type="button" class="seg-btn" data-speed="2">2×</button>
+        </div>
         <button type="button" id="btn-flip" class="btn btn-sm">Flip assembly</button>
       </div>
       <div class="kpi" id="kpi"></div>
