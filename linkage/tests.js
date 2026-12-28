@@ -74,6 +74,34 @@ var rr = L.compute(rock);
 check('rocker input limited', rr.klass && !rr.klass.inputFull && !rr.range.full, rr.klass && rr.klass.type);
 check('default clash clear', r.clash === 'Clear', r.clash + ' ' + JSON.stringify(r.clashHits[0] || {}));
 
+var fullMotion = L.animMotion(r);
+check('default four-bar can play full turn', fullMotion.canPlay && fullMotion.full);
+var looped = L.stepAnim(350, 1, 0.5, 1, fullMotion);
+check('full-turn loop wraps past 360', looped.theta < 30 && looped.theta > 10, looped.theta);
+var rockMotion = L.animMotion(rr);
+check('rocker input is limited swing', rockMotion.canPlay && !rockMotion.full, JSON.stringify(rockMotion));
+var atEnd = L.stepAnim(rockMotion.max, 1, 0.2, 1, rockMotion);
+check('ping-pong reverses at max', atEnd.dir === -1 && atEnd.theta < rockMotion.max && atEnd.theta >= rockMotion.min, JSON.stringify(atEnd));
+var atMin = L.stepAnim(rockMotion.min, -1, 0.2, 1, rockMotion);
+check('ping-pong reverses at min', atMin.dir === 1 && atMin.theta > rockMotion.min && atMin.theta <= rockMotion.max, JSON.stringify(atMin));
+var stalled = L.stepAnim(40, 1, 0.2, 1, { canPlay: false });
+check('step stops when motion cannot play', stalled.stopped);
+var bellMotion = L.animMotion(rb);
+check('bell sweeps its input swing', bellMotion.canPlay && !bellMotion.full && near(bellMotion.max, 30, 1e-6), JSON.stringify(bellMotion));
+var bellStep = L.stepAnim(0, 1, 0.25, 2, bellMotion);
+check('bell step advances with speed', bellStep.theta > 20 && bellStep.theta <= 30, bellStep.theta);
+var zeroBell = L.defaults();
+zeroBell.mech = 'bell';
+zeroBell.bcSwing = '0';
+check('zero bell swing cannot play', !L.animMotion(L.compute(zeroBell)).canPlay);
+var broken = L.defaults();
+broken.coupler = '20';
+broken.rocker = '20';
+check('unassemblable four-bar cannot play', !L.animMotion(L.compute(broken)).canPlay);
+var zeroCrank = L.defaults();
+zeroCrank.crank = '0';
+check('zero crank cannot play', !L.animMotion(L.compute(zeroCrank)).canPlay);
+
 if (fails) {
   console.log(fails + ' check(s) failed');
   process.exit(1);

@@ -7,6 +7,13 @@
   var Drawing = window.LinkageDrawing;
   var KEY = 'linkage-designer-state-v1';
   var state = load();
+  var playing = false;
+  var animDir = 1;
+  var animSpeed = 1;
+  var animTheta = 0;
+  var rafId = 0;
+  var lastTs = 0;
+  var DT_CAP = 0.05;
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function load() {
@@ -96,12 +103,100 @@
       '<div><b>CLASH CHECK</b><span class="' + (result.clash === 'Clear' ? 'good' : 'poor') + '">' + esc(result.clash) + '</span></div>';
   }
 
+  function currentAngle() {
+    if (state.mech === 'slider') return Logic.num(state.csAngle, 40);
+    if (state.mech === 'bell') return Logic.num(state.bcAngle, 0);
+    return Logic.num(state.angle, 60);
+  }
+
+  function setAngle(theta) {
+    var shown = theta > 360 ? theta - 360 : theta;
+    if (state.mech === 'slider') state.csAngle = String(shown);
+    else if (state.mech === 'bell') state.bcAngle = String(theta);
+    else state.angle = String(shown);
+  }
+
+  function syncPlayUi(result) {
+    var motion = Logic.animMotion(result);
+    var btn = $('btn-play');
+    if (!btn) return motion;
+    btn.disabled = !motion.canPlay;
+    btn.textContent = playing ? 'Pause' : 'Play';
+    btn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+    document.querySelectorAll('[data-speed]').forEach(function (b) {
+      b.classList.toggle('active', Number(b.getAttribute('data-speed')) === animSpeed);
+    });
+    return motion;
+  }
+
+  function pauseAnim() {
+    if (!playing && !rafId) {
+      lastTs = 0;
+      return;
+    }
+    playing = false;
+    lastTs = 0;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    var btn = $('btn-play');
+    if (btn) {
+      btn.textContent = 'Play';
+      btn.setAttribute('aria-pressed', 'false');
+    }
+    save();
+  }
+
+  function tick(ts) {
+    rafId = 0;
+    if (!playing) return;
+    if (!lastTs) lastTs = ts;
+    var dt = Math.min(DT_CAP, Math.max(0, (ts - lastTs) / 1000));
+    lastTs = ts;
+    var preview = Logic.compute(state);
+    var motion = Logic.animMotion(preview);
+    if (!motion.canPlay) {
+      pauseAnim();
+      refresh(false);
+      return;
+    }
+    var stepped = Logic.stepAnim(animTheta, animDir, dt, animSpeed, motion);
+    animTheta = stepped.theta;
+    animDir = stepped.dir;
+    setAngle(animTheta);
+    refresh(false);
+    if (playing) rafId = requestAnimationFrame(tick);
+  }
+
+  function startAnim() {
+    var result = Logic.compute(state);
+    var motion = Logic.animMotion(result);
+    if (!motion.canPlay) {
+      pauseAnim();
+      syncPlayUi(result);
+      return;
+    }
+    animTheta = motion.full ? result.theta : (result.mech === 'bell' ? currentAngle() : result.theta);
+    if (motion.wrap && Logic.wrap360(animTheta) < motion.min) animTheta = Logic.wrap360(animTheta) + 360;
+    if (!motion.full) {
+      if (animTheta <= motion.min + 1e-6) animDir = 1;
+      else if (animTheta >= motion.max - 1e-6) animDir = -1;
+    } else animDir = 1;
+    playing = true;
+    lastTs = 0;
+    syncPlayUi(result);
+    rafId = requestAnimationFrame(tick);
+  }
+
   function refresh(rebuild) {
     if (rebuild) renderFields();
     fillMaterial();
     var result = Logic.compute(state);
-    if (result.mech === 'fourbar') state.angle = String(Math.round(result.theta));
-    if (result.mech === 'slider') state.csAngle = String(Math.round(result.theta));
+    if (!playing) {
+      if (result.mech === 'fourbar') state.angle = String(Math.round(result.theta));
+      if (result.mech === 'slider') state.csAngle = String(Math.round(result.theta));
+    }
     var range = result.range || { full: true, min: 0, max: 360 };
     var slider = $('in-angle');
     if (result.mech !== 'bell') {
@@ -114,7 +209,14 @@
       $('sl-val').textContent = Math.round(result.theta) + '°';
       var angleField = $(state.mech === 'slider' ? 'in-cs-ang' : 'in-angle-n');
       if (angleField && document.activeElement !== angleField) {
-        angleField.value = state.mech === 'slider' ? state.csAngle : state.angle;
+        angleField.value = playing
+          ? String(Math.round(result.theta))
+          : (state.mech === 'slider' ? state.csAngle : state.angle);
+      }
+    } else {
+      var bellField = $('in-bc-ang');
+      if (bellField && document.activeElement !== bellField) {
+        bellField.value = playing ? String(Math.round(Logic.num(state.bcAngle, 0))) : state.bcAngle;
       }
     }
     $('kpi').innerHTML = kpiHtml(result);
@@ -152,7 +254,9 @@
       ' <a href="' + T.royMechUrl + '">' + esc(T.royMechTitle) + '</a>.</p>' +
       '<p>Material names and densities are the same set used in the baseplate designer. ⚠ marks a guide value that depends on the job: the 40° / 50° bands are application-dependent.</p>' +
       '<p>Reference only. Check pin fits, clearances and the finished linkage before cutting.</p>';
-    save();
+    if (!playing) save();
+    var motion = syncPlayUi(result);
+    if (playing && !motion.canPlay) pauseAnim();
     return result;
   }
 
@@ -174,8 +278,19 @@
 
   document.addEventListener('click', function (e) {
     var mech = e.target.closest('[data-mech]');
-    if (mech) { state.mech = mech.getAttribute('data-mech'); refresh(true); return; }
-    if (e.target.id === 'btn-reset') { state = clone(Logic.defaults()); refresh(true); return; }
+    if (mech) { pauseAnim(); state.mech = mech.getAttribute('data-mech'); refresh(true); return; }
+    if (e.target.id === 'btn-reset') { pauseAnim(); state = clone(Logic.defaults()); refresh(true); return; }
+    if (e.target.id === 'btn-play') {
+      if (playing) { pauseAnim(); refresh(false); }
+      else startAnim();
+      return;
+    }
+    var speedBtn = e.target.closest('[data-speed]');
+    if (speedBtn) {
+      animSpeed = Number(speedBtn.getAttribute('data-speed')) || 1;
+      syncPlayUi(Logic.compute(state));
+      return;
+    }
     if (e.target.id === 'btn-flip') {
       if (state.mech === 'slider') state.csFlip = state.csFlip === 'crossed' ? 'open' : 'crossed';
       else state.flip = state.flip === 'crossed' ? 'open' : 'crossed';
@@ -196,9 +311,14 @@
       return;
     }
     if (e.target.id === 'btn-print') {
+      pauseAnim();
       $('print-sheet').innerHTML = Drawing.renderSheet(Logic.compute(state), state);
       window.print();
     }
+  });
+
+  document.addEventListener('pointerdown', function (e) {
+    if (e.target.id === 'in-angle') pauseAnim();
   });
 
   document.addEventListener('input', function (e) {
@@ -211,17 +331,19 @@
       'in-width': 'linkWidth', 'in-pin': 'pinDia'
     };
     if (e.target.id === 'in-angle') {
+      pauseAnim();
       if (state.mech === 'slider') state.csAngle = e.target.value;
       else state.angle = e.target.value;
       refresh(false);
       return;
     }
-    if (map[e.target.id]) { state[map[e.target.id]] = e.target.value; refresh(false); }
+    if (map[e.target.id]) { pauseAnim(); state[map[e.target.id]] = e.target.value; refresh(false); }
   });
   document.addEventListener('change', function (e) {
-    if (e.target.id === 'in-mat') { state.material = e.target.value; refresh(false); }
-    if (e.target.id === 'in-bc-mode') { state.bcMode = e.target.value; refresh(true); }
+    if (e.target.id === 'in-mat') { pauseAnim(); state.material = e.target.value; refresh(false); }
+    if (e.target.id === 'in-bc-mode') { pauseAnim(); state.bcMode = e.target.value; refresh(true); }
   });
+  window.addEventListener('beforeprint', function () { pauseAnim(); });
 
   refresh(true);
 

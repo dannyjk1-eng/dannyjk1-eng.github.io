@@ -39,6 +39,12 @@ html, body {
 .btn-teal { background: var(--teal); color: #fff; }
 .btn-copy { background: #fff; color: var(--ink); border-color: var(--line); }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.motion-row { align-items: center; margin-top: 10px; }
+.btn-play { min-width: 4.6em; background: #0b5cad; color: #fff; }
+.btn-play[aria-pressed="true"] { background: #0f766e; }
+.btn-play:disabled { opacity: 0.45; cursor: not-allowed; }
+.speed-toggle { flex: 0 1 auto; }
+.speed-toggle .seg-btn { min-width: 2.6em; padding: 6px 8px; }
 
 .workspace { max-width: 920px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
 .panel {
@@ -118,5 +124,6 @@ table.data td { overflow-wrap: anywhere; }
   .no-print { display: none !important; }
   #print-sheet { display: block !important; color: #0f172a; }
   #print-sheet svg { width: 100%; height: auto; }
+  .motion-row, #btn-play, .speed-toggle { display: none !important; }
 }
 [hidden] { display: none !important; }
