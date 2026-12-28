@@ -23,6 +23,6 @@ ISO 286 tables are copied from `machining/machining-logic.js`. Keyway sizes are 
 | `shaft-logic.js` | Fits, lookups, checks, mass |
 | `shaft-drawing.js` | Half-section SVG |
 | `shaft-ui.js` | Inputs, localStorage, print |
-| `sw.js` | Cache `shaft-builder-v1`; only clears `shaft-builder-*` |
+| `sw.js` | Cache `shaft-builder-v2`; only clears `shaft-builder-*` |
 
 Changed a file? Bump `CACHE` in `sw.js`.

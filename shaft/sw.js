@@ -1,5 +1,5 @@
 /* sw.js — Turned Shaft, Bush & Spacer Builder offline support (scope: ./shaft/ only). */
-const CACHE = 'shaft-builder-v1';
+const CACHE = 'shaft-builder-v2';
 const FILES = [
   './',
   './index.html',

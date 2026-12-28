@@ -179,7 +179,7 @@
 
   function defaultState() {
     return {
-      title: 'Pump Impeller Sleeve',
+      title: 'Stepped Shaft',
       drawingNo: 'SH-001',
       rev: 'A',
       materialId: 'ss316',

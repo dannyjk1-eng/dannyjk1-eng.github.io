@@ -62,7 +62,7 @@
     }
 
     const W = 400;
-    const padL = 54;
+    const padL = 78;
     const padR = 16;
     const notes = featureNotes(model);
     const diaRows = 2;
@@ -73,7 +73,7 @@
     const sy = Math.min(Math.max(sx * 1.15, 1.1), 2.6);
     const halfH = Math.max(36, maxR * sy + 8);
     const yCl = topBand + halfH;
-    const dimBand = 40 + (steps.length + 1) * 18;
+    const dimBand = 28 + steps.length * 18;
     const noteBand = 18 + Math.ceil(notes.length / 2) * 14;
     const titleH = 78;
     const H = yCl + halfH + dimBand + noteBand + titleH + 20;
@@ -165,11 +165,12 @@
 
     const dx = X(0);
     parts.push('<circle cx="' + dx + '" cy="' + yCl + '" r="2.6" fill="#0f172a"/>');
-    parts.push('<text x="10" y="' + (yCl - 10) + '" font-size="8" fill="#475569">(0,0)</text>');
-    const datumY = yCl + halfH + 4;
-    parts.push('<rect x="10" y="' + datumY + '" width="14" height="14" fill="#fff" stroke="#0f172a" stroke-width="1.1"/>');
-    parts.push('<text x="17" y="' + (datumY + 11) + '" text-anchor="middle" font-size="10" font-weight="800">A</text>');
-    parts.push('<text x="27" y="' + (datumY + 11) + '" font-size="9" font-weight="700">DATUM A</text>');
+    parts.push('<text x="' + (dx - 30) + '" y="' + (yCl - 8) + '" font-size="8" fill="#475569">(0,0)</text>');
+    const datumY = yCl + 10;
+    parts.push('<line x1="' + dx + '" y1="' + (yCl + 3) + '" x2="' + dx + '" y2="' + datumY + '" stroke="#0f172a" stroke-width="1"/>');
+    parts.push('<rect x="' + (dx - 16) + '" y="' + datumY + '" width="14" height="14" fill="#fff" stroke="#0f172a" stroke-width="1.1"/>');
+    parts.push('<text x="' + (dx - 9) + '" y="' + (datumY + 11) + '" text-anchor="middle" font-size="10" font-weight="800">A</text>');
+    parts.push('<text x="8" y="' + (datumY + 11) + '" font-size="8" font-weight="700">DATUM A</text>');
 
     steps.forEach((s, i) => {
       const mid = (X(s.x0) + X(s.x1)) / 2;
@@ -182,13 +183,15 @@
       parts.push('<text x="' + mid + '" y="' + ly + '" text-anchor="middle" font-size="10" font-weight="700" fill="#0b5cad">' + esc(label) + '</text>');
     });
 
-    const yDim0 = yCl + halfH + 36;
+    const yDim0 = yCl + halfH + 22;
     steps.forEach((s, i) => {
+      if (i === steps.length - 1) return;
       parts.push(dimH(X(0), X(s.x1), yDim0 + i * 18, n(s.x1, s.x1 % 1 ? 1 : 0)));
     });
-    parts.push(dimH(X(0), X(model.overall), yDim0 + steps.length * 18, n(model.overall, 0) + ' O/A'));
+    const overallRow = Math.max(0, steps.length - 1);
+    parts.push(dimH(X(0), X(model.overall), yDim0 + overallRow * 18, n(model.overall, 0) + ' O/A'));
 
-    const noteY = yDim0 + (steps.length + 1) * 18 + 8;
+    const noteY = yDim0 + steps.length * 18 + 8;
     parts.push('<text x="12" y="' + noteY + '" font-size="9" font-weight="800" fill="#475569">NOTES</text>');
     notes.forEach((t, i) => {
       const col = i % 2;

@@ -11,7 +11,11 @@
   function load() {
     try {
       var raw = localStorage.getItem(KEY);
-      if (raw) return Object.assign(L.defaultState(), JSON.parse(raw));
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.title === 'Pump Impeller Sleeve') parsed.title = 'Stepped Shaft';
+        return Object.assign(L.defaultState(), parsed);
+      }
     } catch (e) { /* ignore */ }
     return L.defaultState();
   }
