@@ -48,16 +48,6 @@
       <div class="kpi" id="kpi"></div>
     </section>
 
-    <section class="panel" aria-label="Fabrication">
-      <h2 class="section-title">Fabrication</h2>
-      <div class="field-grid three">
-        <label class="field"><span>Link width</span><div class="input-wrap"><input type="number" id="in-width" inputmode="decimal" step="any" min="1"><span class="unit">mm</span></div></label>
-        <label class="field"><span>Pin diameter</span><div class="input-wrap"><input type="number" id="in-pin" inputmode="decimal" step="any" min="0.5"><span class="unit">mm</span></div></label>
-        <label class="field span-2-phone"><span>Material</span><select id="in-mat"></select></label>
-      </div>
-      <p class="note-line">The ground link is the base pivot spacing, not a cut part. Clash check assumes the moving links share one plane. Pin holes are drawn at the pin diameter.</p>
-    </section>
-
     <div id="warn-box" class="warn-box" hidden></div>
     <div id="err-box" class="err-box" hidden></div>
 
@@ -73,6 +63,16 @@
           <tbody></tbody>
         </table>
       </div>
+    </section>
+
+    <section class="panel" aria-label="Fabrication">
+      <h2 class="section-title">Fabrication</h2>
+      <div class="field-grid three">
+        <label class="field"><span>Link width</span><div class="input-wrap"><input type="number" id="in-width" inputmode="decimal" step="any" min="1"><span class="unit">mm</span></div></label>
+        <label class="field"><span>Pin diameter</span><div class="input-wrap"><input type="number" id="in-pin" inputmode="decimal" step="any" min="0.5"><span class="unit">mm</span></div></label>
+        <label class="field span-2-phone"><span>Material</span><select id="in-mat"></select></label>
+      </div>
+      <p class="note-line">The ground link is the base pivot spacing, not a cut part. Clash check assumes the moving links share one plane. Pin holes are drawn at the pin diameter.</p>
     </section>
 
     <section class="panel">

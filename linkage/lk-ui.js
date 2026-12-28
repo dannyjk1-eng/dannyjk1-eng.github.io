@@ -92,7 +92,7 @@
     var tone = result.rating.tone || '';
     return '<div><b>GRASHOF TYPE</b><span>' + esc(result.klass.type) + '</span></div>' +
       '<div><b>OUTPUT SWING</b><span>' + Logic.fmt(result.swing, 1) + '°</span></div>' +
-      '<div><b>TRANSMISSION ANGLE</b><span class="' + tone + '">' + Logic.fmt(result.mu, 0) + '° now · min ' + Logic.fmt(result.muMin, 0) + '° · ' + esc(result.rating.label) + '</span></div>' +
+      '<div><b>TRANSMISSION ANGLE</b><span class="' + tone + '">' + Logic.fmt(result.mu, 0) + '° now</span><span class="sub ' + tone + '">min ' + Logic.fmt(result.muMin, 0) + '° · ' + esc(result.rating.label) + '</span></div>' +
       '<div><b>CLASH CHECK</b><span class="' + (result.clash === 'Clear' ? 'good' : 'poor') + '">' + esc(result.clash) + '</span></div>';
   }
 
@@ -112,6 +112,10 @@
       $('sl-min').textContent = slider.min + '°';
       $('sl-max').textContent = (range.full ? 360 : Math.round(range.max > 360 ? range.max - 360 : range.max)) + '°';
       $('sl-val').textContent = Math.round(result.theta) + '°';
+      var angleField = $(state.mech === 'slider' ? 'in-cs-ang' : 'in-angle-n');
+      if (angleField && document.activeElement !== angleField) {
+        angleField.value = state.mech === 'slider' ? state.csAngle : state.angle;
+      }
     }
     $('kpi').innerHTML = kpiHtml(result);
     $('drawing-host').innerHTML = Drawing.render(result, state);
