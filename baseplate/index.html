@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Baseplate, Bracket &amp; Gusset Designer — DJK</title>
+  <meta name="description" content="Parametric baseplate, L-bracket and gusseted bracket designer with IEC motor-foot patterns, BS 8888-style drawing, hole coordinates, mass estimate and DXF export.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="topbar-brand">
+      <a class="back-link" href="../tools/">← Technician Tools</a>
+      <h1>Baseplate, Bracket &amp; Gusset Designer</h1>
+      <span class="subtitle">Parametric plate · Bolt patterns · DXF · BS 8888 drawing</span>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" id="btn-reset" class="btn btn-ghost">Reset</button>
+    </div>
+  </header>
+
+  <main class="workspace no-print">
+    <section class="controls-col" aria-label="Design inputs">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="section-title">Design Type</h2>
+          <div class="seg-toggle" role="group" aria-label="Part type">
+            <button type="button" class="seg-btn" data-part="flat">Flat Plate</button>
+            <button type="button" class="seg-btn" data-part="l">L-Bracket</button>
+            <button type="button" class="seg-btn" data-part="gusset">Gusseted Bracket</button>
+          </div>
+        </div>
+        <div class="field-grid dims" id="dim-fields"></div>
+        <p class="note-line" id="part-note"></p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="section-title">Hole Patterns</h2>
+          <button type="button" id="btn-add-pattern" class="btn btn-sm">+ Add Pattern</button>
+        </div>
+        <div id="pattern-list"></div>
+        <p class="note-line">IEC foot sizes are taken from IEC 60072-1. Check the motor nameplate or datasheet before drilling.</p>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title">Datum A</h2>
+        <div class="seg-toggle" role="group" aria-label="Datum A origin">
+          <button type="button" class="seg-btn" data-datum="corner">Bottom-left corner</button>
+          <button type="button" class="seg-btn" data-datum="centre">Centreline</button>
+        </div>
+        <p class="note-line">Hole coordinates and the drawing are measured from Datum A.</p>
+      </div>
+    </section>
+
+    <section class="results-col" aria-label="Results and drawing">
+      <div class="stat-row" id="stat-row"></div>
+      <div id="warn-box" class="warn-box" hidden></div>
+      <div class="panel drawing-panel">
+        <div id="drawing-host" class="svg-box"></div>
+      </div>
+      <div class="panel">
+        <h2 class="section-title">Hole Coordinates (X, Y)</h2>
+        <div class="table-wrap">
+          <table class="data" id="coord-table">
+            <thead><tr><th>Hole</th><th>X</th><th>Y</th><th>Size</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="action-row">
+        <button type="button" id="btn-dxf" class="btn btn-teal">Export DXF (Laser/CNC)</button>
+        <button type="button" id="btn-print" class="btn btn-primary">Print / Save PDF</button>
+        <button type="button" id="btn-copy" class="btn btn-copy">Copy Hole Coords (X, Y)</button>
+      </div>
+      <div class="panel sources">
+        <h2 class="section-title">Sources &amp; checks</h2>
+        <div id="source-box"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer no-print">
+    <a href="../tools/">← Technician Tools</a> · Baseplate, Bracket &amp; Gusset Designer · DJK · Works offline · Reference only — verify IEC sizes on the motor and confirm bend allowance before cutting.
+  </footer>
+
+  <section id="print-sheet" aria-hidden="true"></section>
+
+  <script src="bp-data.js"></script>
+  <script src="bp-logic.js"></script>
+  <script src="bp-drawing.js"></script>
+  <script src="bp-ui.js"></script>
+</body>
+</html>
