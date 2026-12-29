@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wet-Well &amp; Pumping Station Builder — DJK</title>
+  <meta name="description" content="Offline wet-well and pumping station planner: layout, guide rails, snap-together pipework, 3D and 2D views, level control, simulation and BOM. Works offline.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.min.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="topbar-brand">
+      <a class="back-link" href="../tools/">← Technician Tools</a>
+      <h1>Wet-Well &amp; Pumping Station Builder</h1>
+      <span class="subtitle">Layout · Guide rails · Pipework · Levels · Simulation · BOM</span>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" id="btn-reset" class="btn btn-ghost">Reset</button>
+      <button type="button" id="btn-print" class="btn btn-primary">Print / Save PDF</button>
+    </div>
+  </header>
+
+  <nav class="tabbar no-print" role="tablist" aria-label="Station sections">
+    <button type="button" class="tab-btn active" role="tab" data-tab="layout">Layout</button>
+    <button type="button" class="tab-btn" role="tab" data-tab="rails">Rails</button>
+    <button type="button" class="tab-btn" role="tab" data-tab="pipe">Pipework</button>
+    <button type="button" class="tab-btn" role="tab" data-tab="views">Views</button>
+    <button type="button" class="tab-btn" role="tab" data-tab="control">Control</button>
+    <button type="button" class="tab-btn" role="tab" data-tab="sim">Sim</button>
+    <button type="button" class="tab-btn" role="tab" data-tab="bom">BOM</button>
+    <button type="button" class="tab-btn" role="tab" data-tab="notes">Notes</button>
+  </nav>
+
+  <main id="workspace" class="workspace no-print"></main>
+  <footer class="app-footer no-print">Wet-Well &amp; Pumping Station Builder · <a href="../tools/">Technician Tools</a> · DJK · Works offline · Planning aid only</footer>
+  <section id="print-sheet" aria-hidden="true"></section>
+
+  <script src="vendor/flange-data.js"></script>
+  <script src="vendor/pumps-data.js"></script>
+  <script src="vendor/pumps-logic.js"></script>
+  <script src="ww-data.js"></script>
+  <script src="ww-logic.js"></script>
+  <script src="ww-draw.js"></script>
+  <script type="module" src="ww-ui.js"></script>
+</body>
+</html>

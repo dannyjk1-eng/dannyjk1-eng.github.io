@@ -2,7 +2,7 @@
  * CHANGED A FILE? Bump the version number so phones fetch the new copy.
  * Only touches caches named 'plc-ref-*' so it never deletes the other apps' caches.
  */
-const CACHE = 'plc-ref-v1';
+const CACHE = 'plc-ref-v2';
 const FILES = [
   './', './index.html', './manifest.json',
   './plc-data.js', './plc-sim.js', './exercises.js', './plc-ui.js',
