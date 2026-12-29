@@ -85,14 +85,31 @@
   function pumpPositions(state) {
     var n = clamp(Math.round(num(state.pumpCount, 1)), 1, 3);
     var well = state.well;
-    var span = well.shape === 'rect' ? num(well.lengthM, 3) : num(well.diameterM, 2.4);
-    var usable = Math.max(0.8, span * 0.62);
+    var half = well.shape === 'rect' ? Math.min(num(well.lengthM, 3), num(well.widthM, 2.2)) / 2 : num(well.diameterM, 2.4) / 2;
+    /* Keep both pumps, rails and risers inside the circle and under the hatch. */
+    var pitch = Math.min(0.72, Math.max(0.52, half * 0.58));
     var out = [];
     for (var i = 0; i < n; i++) {
       var t = n === 1 ? 0 : (i / (n - 1) - 0.5);
-      out.push({ i: i, x: t * usable, z: well.shape === 'rect' ? -num(well.widthM, 2) * 0.12 : -num(well.diameterM, 2.4) * 0.12 });
+      out.push({ i: i, x: t * pitch * (n - 1), z: 0 });
     }
     return out;
+  }
+
+  function hatchSize(state) {
+    var well = state.well;
+    var pumps = pumpPositions(state);
+    var spanX = 0.7;
+    pumps.forEach(function (p) { spanX = Math.max(spanX, Math.abs(p.x) + 0.38); });
+    var w = Math.min((well.shape === 'rect' ? well.lengthM : well.diameterM) - 0.25, spanX * 2);
+    var d = Math.min((well.shape === 'rect' ? well.widthM : well.diameterM) - 0.25, 1.15);
+    return { w: w, d: d };
+  }
+
+  function railLine(state, pump) {
+    var depth = wellDepthM(state.well);
+    var top = depth - clamp(num(state.rails.upperDropM, 0.25), 0.05, Math.max(0.1, depth - 0.4));
+    return { x: pump.x, z: pump.z, y0: 0.16, y1: top };
   }
 
   function flangeRow(dn, pn) {
@@ -683,6 +700,8 @@
       cylinderM3: wellVolumeM3(s.well, depth),
       bench: bench,
       pumps: pumps,
+      hatch: hatchSize(s),
+      railLines: pumps.map(function (p) { return railLine(s, p); }),
       chains: chains,
       header: header,
       rails: railsBom(s),
@@ -705,7 +724,7 @@
     num: num, clamp: clamp, clone: clone,
     wellDepthM: wellDepthM, planAreaM2: planAreaM2, wellVolumeM3: wellVolumeM3,
     benchGeom: benchGeom, surfaceAreaM2: surfaceAreaM2, storageVolumeM3: storageVolumeM3,
-    pumpPositions: pumpPositions, flangeRow: flangeRow, partMeta: partMeta,
+    pumpPositions: pumpPositions, hatchSize: hatchSize, railLine: railLine, flangeRow: flangeRow, partMeta: partMeta,
     walkChain: walkChain, chainLengthM: chainLengthM, chainSumK: chainSumK,
     ensurePipework: ensurePipework, railCutLengthM: railCutLengthM, packStock: packStock,
     intermediateCount: intermediateCount, railsBom: railsBom, collectBom: collectBom,

@@ -73,6 +73,13 @@ check('system length from pipework', sys.lengthM > 2, sys.lengthM);
 check('system K includes NRV and gate', sys.sumK > 2, sys.sumK);
 check('bore taken as DN', sys.idMm === 150);
 check('default DN is 150', state.dn === 150);
+check('default well is circular', state.well.shape === 'circ');
+var placed = L.pumpPositions(state);
+var halfR = state.well.diameterM / 2;
+check('two pumps fit inside the circle', placed.every(function (p) { return Math.sqrt(p.x * p.x + p.z * p.z) + 0.28 < halfR; }));
+check('pumps share the hatch centreline', placed.every(function (p) { return p.z === 0; }));
+var line = L.railLine(state, placed[0]);
+check('rails run from pedestal to upper bracket', line.y0 < 0.3 && line.y1 > 4.0 && line.x === placed[0].x && line.z === placed[0].z);
 
 var duty = L.dutyAtLevel(state, 1.5, 0);
 check('duty point found', duty.ok, duty.reason);

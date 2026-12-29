@@ -57,6 +57,9 @@
 
     /* Submerged inflow on the north wall. */
     body += '<rect x="' + (cx - 8) + '" y="' + (Y(-halfZ) - 2) + '" width="16" height="8" fill="#0369a1"/>';
+    if (result.hatch) {
+      body += '<rect x="' + (cx - result.hatch.w * scale / 2) + '" y="' + (cy - result.hatch.d * scale / 2) + '" width="' + (result.hatch.w * scale) + '" height="' + (result.hatch.d * scale) + '" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="4 3"/>';
+    }
 
     result.pumps.forEach(function (p, i) {
       var px = X(p.x);
@@ -64,8 +67,8 @@
       body += '<circle cx="' + px + '" cy="' + py + '" r="11" fill="#0f766e" stroke="#134e4a" stroke-width="1.5"/>';
       body += '<text x="' + px + '" y="' + (py + 4) + '" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">P' + (i + 1) + '</text>';
       if (s.mount === 'wet') {
-        body += '<circle cx="' + (px - 7) + '" cy="' + (py - 14) + '" r="2.2" fill="#64748b"/>';
-        body += '<circle cx="' + (px + 7) + '" cy="' + (py - 14) + '" r="2.2" fill="#64748b"/>';
+        body += '<circle cx="' + (px - 7) + '" cy="' + py + '" r="2.4" fill="none" stroke="#64748b" stroke-width="1.2"/>';
+        body += '<circle cx="' + (px + 7) + '" cy="' + py + '" r="2.4" fill="none" stroke="#64748b" stroke-width="1.2"/>';
       }
     });
 
@@ -143,19 +146,22 @@
      * toward the south wall, still using Z so the main reaches the dry well. */
     var zScale = (plotRight - left) / (zMax - zMin);
     result.pumps.forEach(function (p, i) {
-      var px = xOf(p.z) + i * 16;
+      var px = xOf(p.z) + i * 24;
       p._sx = px;
       if (s.mount === 'wet') {
         body += '<rect x="' + (px - 8) + '" y="' + (bot - 22) + '" width="16" height="18" fill="#0f766e"/>';
         body += '<rect x="' + (px - 10) + '" y="' + (bot - 10) + '" width="20" height="8" fill="#334155"/>';
         body += '<rect x="' + (px - 5) + '" y="' + (yOf(0.62) - 4) + '" width="10" height="6" fill="#1e293b"/>';
-        body += '<line x1="' + (px - 6) + '" y1="' + (top + 8) + '" x2="' + (px - 6) + '" y2="' + (bot - 10) + '" stroke="#64748b" stroke-width="1.6"/>';
-        body += '<line x1="' + (px + 6) + '" y1="' + (top + 8) + '" x2="' + (px + 6) + '" y2="' + (bot - 10) + '" stroke="#64748b" stroke-width="1.6"/>';
+        var railTop = yOf(depth - (s.rails.upperDropM || 0.25));
+        body += '<line x1="' + (px - 6) + '" y1="' + railTop + '" x2="' + (px - 6) + '" y2="' + (bot - 10) + '" stroke="#64748b" stroke-width="1.6"/>';
+        body += '<line x1="' + (px + 6) + '" y1="' + railTop + '" x2="' + (px + 6) + '" y2="' + (bot - 10) + '" stroke="#64748b" stroke-width="1.6"/>';
+        body += '<rect x="' + (px - 8) + '" y="' + (railTop - 3) + '" width="16" height="4" fill="#475569"/>';
+        body += '<rect x="' + (px - 9) + '" y="' + (yOf(0.55) - 5) + '" width="18" height="8" fill="none" stroke="#9a3412" stroke-width="1.4"/>';
       } else {
         var dx = well.dryWell ? wallX + 18 + i * 16 : px;
         body += '<rect x="' + (dx - 8) + '" y="' + (bot - 28) + '" width="16" height="22" fill="#0f766e"/>';
       }
-      body += '<text x="' + px + '" y="' + (bot + 14) + '" text-anchor="middle" font-size="10" fill="#0f172a">P' + (i + 1) + '</text>';
+      body += '<text x="' + px + '" y="' + (bot + 16) + '" text-anchor="middle" font-size="9" fill="#0f172a">P' + (i + 1) + '</text>';
     });
 
     function drawSectionChain(ch, pump) {

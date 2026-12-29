@@ -159,30 +159,40 @@ export class WetWell3D {
         var face = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.04), self.mat(0x64748b, 0.35));
         face.position.set(0, 0.32, 0.16);
         ped.add(face);
-        var railH = result.rails.cutM || 3;
+        var line = result.railLines && result.railLines[p.i] ? result.railLines[p.i] : { y0: 0.16, y1: depth - 0.25 };
+        var railH = Math.max(0.4, line.y1 - line.y0);
         var r1 = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, railH, 8), self.mat(0x94a3b8, 0.7));
-        r1.position.set(-0.08, 0.16 + railH / 2, 0);
+        r1.position.set(-0.08, line.y0 + railH / 2, 0);
         ped.add(r1);
         var r2 = r1.clone();
         r2.position.x = 0.08;
         ped.add(r2);
+        var bracket = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.08), self.mat(0x475569, 0.4));
+        bracket.position.set(0, line.y1, 0);
+        ped.add(bracket);
         ped.position.set(p.x, 0, p.z);
         self.root.add(ped);
       }
       var g = new THREE.Group();
-      var body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.42, 16), self.mat(0x0f766e, 0.4));
-      body.position.set(0, 0.42, 0.28);
+      var body = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.40, 16), self.mat(0x0f766e, 0.4));
+      body.position.set(0, 0.40, 0.22);
       g.add(body);
-      var motor = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.22, 16), self.mat(0x134e4a, 0.45));
-      motor.position.set(0, 0.72, 0.28);
+      var motor = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.20, 16), self.mat(0x134e4a, 0.45));
+      motor.position.set(0, 0.68, 0.22);
       g.add(motor);
       if (s.mount === 'wet') {
-        var claw = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.18), self.mat(0xb45309, 0.35));
-        claw.position.set(0, 0.34, 0.12);
+        var claw = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.10, 0.10), self.mat(0xb45309, 0.35));
+        claw.position.set(0, 0.36, 0.04);
         g.add(claw);
+        [-0.08, 0.08].forEach(function (rx) {
+          var lug = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.008, 8, 14), self.mat(0x9a3412, 0.4));
+          lug.rotation.x = Math.PI / 2;
+          lug.position.set(rx, 0.36, 0);
+          g.add(lug);
+        });
       }
       g.position.set(p.x, 0, p.z);
-      g.userData.baseZ = p.z;
+      g.userData.railTop = (result.railLines && result.railLines[p.i] ? result.railLines[p.i].y1 : depth - 0.25);
       self.root.add(g);
       self.pumpMeshes.push(g);
     });
@@ -206,6 +216,12 @@ export class WetWell3D {
     }
     result.chains.forEach(function (ch) { addSegs(ch.segs); });
     if (result.header) addSegs(result.header.segs);
+
+    if (result.hatch) {
+      var hatch = new THREE.Mesh(new THREE.BoxGeometry(result.hatch.w, 0.03, result.hatch.d), this.mat(0x334155, 0.2));
+      hatch.position.set(0, depth + 0.02, 0);
+      this.root.add(hatch);
+    }
 
     this.applyLower(this.lowerT);
     this.resize();
@@ -231,11 +247,9 @@ export class WetWell3D {
 
   applyLower(t) {
     this.lowerT = t;
-    var lift = (1 - t) * 2.4;
-    var seat = t > 0.82 ? (t - 0.82) / 0.18 : 0;
     this.pumpMeshes.forEach(function (g) {
-      g.position.y = lift * (1 - seat);
-      g.position.z = (g.userData.baseZ || 0) - seat * 0.06;
+      var travel = Math.max(0.6, (g.userData.railTop || 3) - 0.85);
+      g.position.y = (1 - t) * travel;
     });
   }
 

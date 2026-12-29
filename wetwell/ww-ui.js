@@ -114,7 +114,7 @@ function viewRails() {
   const r = state.rails;
   const b = result.rails;
   return '<section class="panel"><h2 class="section-title">Snap-on guide rail system</h2>' +
-    '<p class="note-line">Pedestal bolted to the floor. Twin rails slot into the top of the pedestal. The outlet turns up in line with the rails to a flange the riser bolts onto. The claw bolts to the pump flange, rides the rails, and the pump weight pulls the faces together. Wording is our own.</p>' +
+    '<p class="note-line">Rails run straight down from the upper bracket under the hatch to the pedestal. The claw slots over the rails and stays engaged for the full lift. The pump, claw and pedestal sit on that vertical line under the hatch. Wording is our own.</p>' +
     '<div class="field-grid">' +
     field('Rail size', '<select id="in-rsize">' + D.RAIL_SIZES.map((s) => '<option value="' + s.id + '"' + (s.id === r.size ? ' selected' : '') + '>' + s.name + ' nominal</option>').join('') + '</select>') +
     field('Material', '<select id="in-rmat">' + D.RAIL_MATS.map((m) => '<option value="' + m.id + '"' + (m.id === r.material ? ' selected' : '') + '>' + m.name + '</option>').join('') + '</select>') +

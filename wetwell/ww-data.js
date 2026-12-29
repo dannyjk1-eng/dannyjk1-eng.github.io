@@ -90,7 +90,7 @@
    * the wall puddle into the dry well. Valves and meter sit in the chamber. */
   function defaultPipework(dn, depthM, dryWell, well) {
     var half = wallHalfM(well);
-    var pumpZ = -(well && well.shape === 'rect' ? well.widthM : (well && well.diameterM) || 2.4) * 0.12;
+    var pumpZ = 0;
     var riser = 1.55; /* schematic flange-to-bend height, below cover ⚠ */
     var toWall = Math.max(0.45, half - pumpZ);
     var chain = [
