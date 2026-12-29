@@ -12,6 +12,8 @@ Intended path on the Technician Tools site, when published: `dannyjk1-eng.github
 - **Calculator**: SKF grease replenishment Gp = 0.005 × D × B g from the side, or 0.002 × D × B through the ring, with an optional free-volume estimate. An *approximate* relubrication interval is read from SKF Diagram 2 and adjusted per Table 2 (temperature, vertical shaft, large bore, special CRB cages). Hours above 30 000 are capped. This is not a substitute for the SKF Bearing Calculator.
 - **Fittings**: DIN 71412 hydraulic nipples (straight, 45°, 90°) with a drawing, button-head and flush types, and a thread table (metric, R 1/8 / R 1/4 BSPT, 1/4-28 UNF, 1/8 and 1/4 NPT) giving the tap, die, tap drill and hex size, plus look-alike threads that will strip if forced (M6 × 1 vs 1/4-28, M10 × 1 vs R 1/8, BSPT vs NPT).
 - **Catalogue**: the sourced UK product list, searchable.
+- **Equivalent oil**: type a branded or discontinued oil name (for example Mobilgear 630, Omala 220, Alpha SP 220). The result shows what the oil is, the maker’s current replacement when a mapping is sourced, and catalogue products that match on application, ISO VG, standard and base oil. PAG is not offered against mineral or PAO. H1 matches only H1. WRAS matches only WRAS-listed products. Distributor old→new charts are marked ⚠.
+- **Sources**: every cited source, with URL and read date.
 - **WRAS list**: all 129 section 5160 lubricant approvals in the 8 Dec 2026 directory (the 28 Nov 2026 snapshot held 90), with expiry dates. Shown as stacked cards so the text fits a phone.
 
 ## Data rules
@@ -27,8 +29,8 @@ Intended path on the Technician Tools site, when published: `dannyjk1-eng.github
 | `lube-logic.js` | Decoder, filters, compatibility, quantity and interval. Global `LubeLogic`. |
 | `lube-drawing.js` | Nipple SVGs. Global `LubeDrawing`. |
 | `index.html` | Screen code. CSS scoped to `.lr-app`, ids `lr-*`, one global `LubeUI`, storage keys `lubeRef.*`. |
-| `sw.js` / `manifest.json` / `icons/` | PWA. The cache is `lube-ref-v4`, and it only touches `lube-ref-*` caches and its own files. |
-| `tests.js` | `node tests.js`: data sanity, data-sheet spot checks, decoder, filters, calculators. |
+| `sw.js` / `manifest.json` / `icons/` | PWA. The cache is `lube-ref-v6`, and it only touches `lube-ref-*` caches and its own files. |
+| `tests.js` | `node tests.js`: data sanity, decoder, and Equivalent oil matching. |
 | `build-standalone.js` | `node build-standalone.js` writes `lubricants-reference-standalone.html`. |
 | `make-icons.py` | Rebuilds the PWA icons. |
 | `wras-5160.json` | The WRAS snapshot used to build the embedded `LUBE_DATA.wras` array (also embedded in `lube-data.js`, so the app does not fetch this file at run time). |
@@ -38,6 +40,11 @@ Intended path on the Technician Tools site, when published: `dannyjk1-eng.github
 ## Not in this issue
 - Castrol Spheerol EPL 2 is still omitted: the only official Spheerol EPL data sheets found are dated 2015 or earlier.
 - No standard (non-food) industrial chain oil is listed yet.
+
+## Added 29 Dec 2026 (cache lube-ref-v6)
+- Equivalent oil finder for industrial gear, hydraulic, compressor and turbine oils, with sourced legacy names.
+- Extra catalogue oils from Mobil, Shell, Castrol, TotalEnergies, Fuchs and Klüber data sheets read 29 Dec 2026.
+- Sources tab.
 
 ## Added 8 Dec 2026 (cache lube-ref-v4)
 - Shell Omala S4 WE 220 (worm gearboxes, PAG, DIN 51517-3 CLP).

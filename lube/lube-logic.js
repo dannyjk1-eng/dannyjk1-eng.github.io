@@ -455,6 +455,208 @@ const LubeLogic = (() => {
     return today > exp;
   }
 
+  /* ---------- equivalent oil finder ---------- */
+  const OIL_INDEX = D.oilIndex || [];
+  const OIL_BY_ID = Object.fromEntries(OIL_INDEX.map((o) => [o.id, o]));
+
+  function oilNorm(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/[™®©]/g, '')
+      .replace(/klüber/g, 'kluber')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
+
+  function oilCompact(s) { return oilNorm(s).replace(/\s+/g, ''); }
+
+  function levenshtein(a, b) {
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let prev = i - 1;
+      row[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const cur = row[j];
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + cost);
+        prev = cur;
+      }
+    }
+    return row[b.length];
+  }
+
+  function oilNames(entry) {
+    return [entry.brand + ' ' + entry.name, entry.name].concat(entry.aliases || []);
+  }
+
+  function oilScore(entry, query) {
+    const q = oilNorm(query);
+    const qc = oilCompact(query);
+    if (!q) return 0;
+    let best = 0;
+    for (const name of oilNames(entry)) {
+      const n = oilNorm(name);
+      const nc = oilCompact(name);
+      if (!n) continue;
+      if (n === q || nc === qc) best = Math.max(best, 100);
+      else if (n.startsWith(q) || nc.startsWith(qc)) best = Math.max(best, 90);
+      else if (n.includes(q) || nc.includes(qc)) best = Math.max(best, 80);
+      else {
+        const qTokens = q.split(/\s+/);
+        const nTokens = n.split(/\s+/);
+        if (qTokens.every((t) => nTokens.some((nt) => nt === t || nt.startsWith(t) || t.startsWith(nt)))) {
+          best = Math.max(best, 70);
+        } else if (qc.length >= 4 && nc.length >= 4) {
+          const dist = levenshtein(qc, nc);
+          const allow = qc.length <= 8 ? 1 : 2;
+          if (dist <= allow) best = Math.max(best, 60 - dist);
+        }
+      }
+    }
+    return best;
+  }
+
+  function searchOils(query, limit) {
+    const q = String(query || '').trim();
+    if (!q) return [];
+    return OIL_INDEX
+      .map((entry) => ({ entry, score: oilScore(entry, q) }))
+      .filter((x) => x.score >= 60)
+      .sort((a, b) => b.score - a.score || Number(a.entry.discontinued) - Number(b.entry.discontinued) || a.entry.name.localeCompare(b.entry.name))
+      .slice(0, limit || 8);
+  }
+
+  function oilById(id) { return OIL_BY_ID[id] || null; }
+
+  function productForOil(entry) {
+    return entry && entry.catalogueId ? PRODUCTS[entry.catalogueId] || null : null;
+  }
+
+  function oilIsH1(entry) {
+    const p = productForOil(entry);
+    if (p) return isH1(p);
+    return !!(entry && String(entry.specFamily || '').startsWith('h1'));
+  }
+
+  function oilIsWras(entry) {
+    const p = productForOil(entry);
+    return p ? isWras(p) : false;
+  }
+
+  function baseFamily(base) {
+    const b = String(base || '').toLowerCase();
+    if (!b || b === 'unknown') return 'unknown';
+    if (b.includes('pag') || b.includes('polyalkylene') || b.includes('polyglycol')) return 'pag';
+    if (b.includes('pao') || b.includes('polyalpha')) return 'pao';
+    if (b.includes('ester')) return 'ester';
+    if (b.includes('mineral') || b.includes('group ii') || b.includes('hydrotreated')) return 'mineral';
+    if (b.includes('synthetic')) return 'synthetic';
+    return 'unknown';
+  }
+
+  function basesCompatible(a, b) {
+    const fa = baseFamily(a);
+    const fb = baseFamily(b);
+    if (fa === 'pag' || fb === 'pag') return fa === 'pag' && fb === 'pag';
+    if (fa === 'unknown' || fb === 'unknown') return true;
+    if (fa === 'ester' || fb === 'ester') return fa === fb || fa === 'mineral' || fb === 'mineral' || fa === 'synthetic' || fb === 'synthetic';
+    // mineral, PAO and unnamed synthetics are treated as hydrocarbon-compatible, with a mix warning.
+    return true;
+  }
+
+  function specCompatible(query, cand) {
+    if (query.specFamily && String(query.specFamily).startsWith('h1')) {
+      return cand.specFamily === query.specFamily || oilIsH1(cand);
+    }
+    if (!query.specFamily || query.specFamily === 'compressor') {
+      return cand.app === query.app;
+    }
+    if (query.app !== cand.app) return false;
+    const qRank = Number(query.specRank || 0);
+    const cRank = Number(cand.specRank || 0);
+    if (query.specFamily === 'clp' || query.specFamily === 'hlp' || query.specFamily === 'hvlp') {
+      if (query.specFamily === 'hvlp') return cand.specFamily === 'hvlp' && cRank >= qRank;
+      if (cand.specFamily === 'hvlp' && query.specFamily === 'hlp') return true;
+      return (cand.specFamily === query.specFamily || cand.specFamily === 'clp' || cand.specFamily === 'hlp') && cRank >= qRank;
+    }
+    if (['dag', 'dah', 'daj', 'vbl', 'dab', 'vdl', 'daa'].includes(query.specFamily)) {
+      const order = { dag: 1, dah: 2, daj: 3, vbl: 1, daa: 1, dab: 2, vdl: 3 };
+      const q = order[query.specFamily] || qRank;
+      const c = order[cand.specFamily] || cRank;
+      return c >= q;
+    }
+    return cand.specFamily === query.specFamily;
+  }
+
+  function catalogueOils() {
+    return OIL_INDEX.filter((o) => o.catalogueId && PRODUCTS[o.catalogueId] && !o.discontinued);
+  }
+
+  function matchOils(entry) {
+    if (!entry) return [];
+    const target = entry.discontinued && entry.replacementId ? (oilById(entry.replacementId) || entry) : entry;
+    const qH1 = oilIsH1(entry) || oilIsH1(target);
+    const qWras = oilIsWras(entry) || oilIsWras(target);
+    return catalogueOils().filter((cand) => {
+      if (cand.id === target.id || cand.id === entry.id) return false;
+      if (cand.app !== entry.app) return false;
+      if (Number(cand.isoVg) !== Number(entry.isoVg)) return false;
+      if (qH1 !== oilIsH1(cand)) return false;
+      if (qWras !== oilIsWras(cand)) return false;
+      if (!specCompatible(entry, cand)) return false;
+      if (!basesCompatible(entry.baseOil, cand.baseOil)) return false;
+      return true;
+    });
+  }
+
+  function oilWarnings(entry, matches) {
+    const target = entry && entry.discontinued && entry.replacementId ? (oilById(entry.replacementId) || entry) : entry;
+    const out = [];
+    out.push('Check the equipment maker’s approved-lubricant list before changing product. Drain and flush rather than mixing brands.');
+    const fam = baseFamily(target && target.baseOil);
+    if (fam === 'pag') {
+      out.push('PAG oil is not miscible with mineral oil or PAO. Do not top up a mineral or PAO fill with PAG, or the reverse. Drain, flush and refill.');
+    } else if ((matches || []).some((m) => baseFamily(m.baseOil) === 'pag')) {
+      out.push('A PAG product is listed only when the search oil is also PAG.');
+    }
+    if (fam === 'mineral' || fam === 'pao' || fam === 'synthetic') {
+      out.push('Mineral and PAO oils are generally treated as mixable, but dilution can change performance. Prefer a drain and flush.');
+    }
+    if (oilIsH1(entry) || oilIsH1(target)) {
+      out.push('This oil is treated as NSF H1. Only other H1 products of the same application and ISO VG are listed.');
+    } else {
+      out.push('NSF H1 products are listed only when the search oil is itself H1.');
+    }
+    if (oilIsWras(entry) || oilIsWras(target)) {
+      out.push('This oil is WRAS-listed. Only other WRAS-listed products are shown.');
+    } else {
+      out.push('WRAS-listed products are shown only when the search oil is itself WRAS-listed.');
+    }
+    return out;
+  }
+
+  function findEquivalent(query) {
+    const hits = searchOils(query, 8);
+    if (!hits.length) return { query: String(query || ''), hits: [], best: null, replacement: null, matches: [], warnings: [], product: null };
+    const best = hits[0].entry;
+    const replacement = best.replacementId ? oilById(best.replacementId) : null;
+    const basis = replacement || best;
+    const matches = matchOils(best);
+    return {
+      query: String(query || ''),
+      hits,
+      best,
+      replacement,
+      matches,
+      warnings: oilWarnings(best, matches),
+      product: productForOil(basis) || productForOil(best),
+      replacementProduct: replacement ? productForOil(replacement) : null,
+    };
+  }
+
   return {
     D, PRODUCTS, MACHINES, THREADS, THICK, ISO,
     source, isWras, isH1, isFoodish, isWrasOrFood, badges,
@@ -462,6 +664,7 @@ const LubeLogic = (() => {
     decode, isoGrade, agmaForIso, saeForIso,
     compat, greaseQty, greaseInterval, intervalSchedule, todayLocalISO, formatUkDate, interpLog,
     threadConflicts, searchThreads, searchWras, wrasExpired, round,
+    oilNorm, searchOils, oilById, productForOil, matchOils, findEquivalent, oilWarnings, baseFamily, oilIsH1, oilIsWras,
   };
 })();
 
