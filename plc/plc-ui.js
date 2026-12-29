@@ -369,7 +369,20 @@
     const c = current();
     $('plc-nav').innerHTML = TABS.map((t) => '<button type="button" data-tab="' + t[0] + '"' + (t[0] === c[0] ? ' class="on"' : '') + '>' + t[1] + '</button>').join('');
   }
-  function render() { renderNav(); if (current()[0] !== 'practice') stopTick(); $('plc-main').innerHTML = current()[2](); }
+  function wetwellHandoffCard() {
+    let h = null;
+    try { h = JSON.parse(localStorage.getItem('wetwell.plcHandoff') || 'null'); } catch (e) { h = null; }
+    if (!h || h.schema !== 'wetwell-plc-handoff-v1') return '';
+    const row = (k, v) => '<tr><td>' + esc(k) + '</td><td>' + esc(v) + '</td></tr>';
+    return '<section class="card"><h2>Wet-well settings handoff</h2><p class="note">Imported from Wet-Well &amp; Pumping Station Builder. Settings only — not ladder logic. ' + esc(h.note || '') + '</p><table class="iot"><tbody>' +
+      row('Sensor', h.sensor) + row('Backup floats', h.backupFloats ? 'yes' : 'no') +
+      row('Stop (m above invert)', h.stopM) + row('Duty start (m)', h.dutyStartM) +
+      row('Assist start (m)', h.assistStartM) + row('High-level alarm (m)', h.highLevelAlarmM) +
+      row('Low-level cut-out (m)', h.lowLevelCutOutM) + row('Pumps', h.pumpCount) +
+      row('Rotation', h.rotation) + row('Starts/hour limit', h.startsPerHourLimit + ' ⚠') +
+      '</tbody></table><p class="note"><label class="btn">Import handoff JSON<input id="plc-ww-file" type="file" accept="application/json,.json" hidden></label></p></section>';
+  }
+  function render() { renderNav(); if (current()[0] !== 'practice') stopTick(); $('plc-main').innerHTML = (current()[0] === 'water' ? wetwellHandoffCard() : '') + current()[2](); }
   function init() {
     document.addEventListener('click', (e) => {
       const t = e.target.closest('#plc-nav button, a[data-tab]');
@@ -377,6 +390,22 @@
       const sl = e.target.closest('[data-src]');
       if (sl) { e.preventDefault(); S.tab = 'sources'; save(); render(); const el = $('src-' + sl.dataset.src); if (el) el.scrollIntoView({ block: 'center' }); return; }
       if (S.tab === 'practice') handlePractice(e);
+    });
+    document.addEventListener('change', (e) => {
+      if (e.target && e.target.id === 'plc-ww-file') {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const obj = JSON.parse(reader.result);
+            if (!obj || obj.schema !== 'wetwell-plc-handoff-v1') return;
+            localStorage.setItem('wetwell.plcHandoff', JSON.stringify(obj));
+            render();
+          } catch (err) { /* ignore bad file */ }
+        };
+        reader.readAsText(file);
+      }
     });
     document.addEventListener('input', (e) => {
       const k = e.target.dataset && e.target.dataset.k; if (!k) return;
