@@ -69,9 +69,10 @@ var inter = L.intermediateCount(rails.cutM, 3.0, true);
 check('intermediate count is integer', inter === Math.floor(inter) && inter >= 0, inter);
 
 var sys = L.systemFromPipework(state, 0);
-check('system length from pipework', sys.lengthM > 4, sys.lengthM);
+check('system length from pipework', sys.lengthM > 2, sys.lengthM);
 check('system K includes NRV and gate', sys.sumK > 2, sys.sumK);
-check('bore taken as DN', sys.idMm === 100);
+check('bore taken as DN', sys.idMm === 150);
+check('default DN is 150', state.dn === 150);
 
 var duty = L.dutyAtLevel(state, 1.5, 0);
 check('duty point found', duty.ok, duty.reason);
@@ -79,7 +80,11 @@ if (duty.ok) {
   check('duty flow positive', duty.qLs > 1, duty.qLs);
   var hs = P.systemHeadAt(duty.qLs, duty.sys);
   check('duty heads match', near(duty.hM, hs, 0.05), duty.hM + ' vs ' + hs);
+  check('default velocity in DCG band', duty.v >= 0.75 && duty.v <= 1.8, duty.v);
 }
+check('velocity below 0.7 is red', L.velocityCheck(0.55).tone === 'err');
+check('velocity above 1.8 is red', L.velocityCheck(2.1).tone === 'err');
+check('velocity 1.2 is ok', L.velocityCheck(1.2).status === 'ok');
 
 check('level order default', L.levelOrderOk(state.levels));
 check('level order rejects swap', !L.levelOrderOk({ lowCutM: 0.5, stopM: 2.2, dutyStartM: 0.8, assistStartM: 2.6, hlaM: 3 }));
@@ -102,10 +107,14 @@ check('PLC is settings only', hand.note.indexOf('ladder') >= 0);
 var bad = L.parseStation({ schema: 'nope' });
 check('reject wrong schema', !bad.ok);
 var round = L.parseStation(JSON.parse(JSON.stringify(state)));
-check('station JSON round trip', round.ok && round.state.dn === 100);
+check('station JSON round trip', round.ok && round.state.dn === 150);
 
 var walked = L.walkChain(state.pipework[0], { x: 0, y: 0.28, z: 0 });
-check('default chain rises then goes +z', walked.end.y > 1 && walked.end.z > 1, JSON.stringify(walked.end));
+check('dry-well default stays below cover', walked.end.y < 1.0 && walked.end.z > 1.2, JSON.stringify(walked.end));
+check('dry-well default has puddle', state.pipework[0].some(function (p) { return p.type === 'puddle'; }));
+var noDry = D.defaultPipework(150, 4.5, false, state.well);
+var walkedUp = L.walkChain(noDry, { x: 0, y: 0.28, z: 0 });
+check('no dry well rises then goes +z', walkedUp.end.y > 1 && walkedUp.end.y < 4.4 && walkedUp.end.z > 0.8, JSON.stringify(walkedUp.end));
 
 var st = L.computeStation(state);
 check('computeStation modules hook', typeof L.registerModule === 'function' && st.depthM === 4.5);

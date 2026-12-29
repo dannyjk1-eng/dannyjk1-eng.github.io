@@ -184,7 +184,7 @@
     if (!state.pipework) state.pipework = [];
     for (var i = 0; i < 3; i++) {
       if (!state.pipework[i] || !state.pipework[i].length) {
-        state.pipework[i] = D.defaultPipework(state.dn, depth, state.well.dryWell);
+        state.pipework[i] = D.defaultPipework(state.dn, depth, state.well.dryWell, state.well);
       }
       state.pipework[i].forEach(function (p) { p.dn = state.dn; });
     }
@@ -343,6 +343,20 @@
     return presets[0] || { shutoff: 18, bepQ: 25, bepH: 12, runQ: 40, runH: 6, name: 'Generic example' };
   }
 
+  function velocityCheck(v) {
+    if (!isFinite(v)) return { status: 'na', tone: 'warn', text: 'Enter a flow and a pipe bore.' };
+    if (v < D.V_SELF_CLEAN) {
+      return { status: 'self', tone: 'err', text: 'Below 0.7 m/s — EN 752 self-cleansing figure for drains and sewers under DN 300. DCG rising-main minimum is 0.75 m/s. ⚠' };
+    }
+    if (v < D.V_MIN_RM) {
+      return { status: 'low', tone: 'warn', text: 'Below 0.75 m/s — DCG rising-main minimum for self-cleansing when the pump is running. ⚠' };
+    }
+    if (v > D.V_MAX_RM) {
+      return { status: 'high', tone: 'err', text: 'Above 1.8 m/s — DCG rising-main upper band. Check surge and wear. ⚠' };
+    }
+    return { status: 'ok', tone: 'ok', text: 'Inside the DCG rising-main band 0.75–1.8 m/s.' };
+  }
+
   function dutyAtLevel(state, levelM, pumpIndex) {
     if (!P) return { ok: false, reason: 'Pump maths not loaded.' };
     var sys = systemFromPipework(state, pumpIndex);
@@ -354,6 +368,7 @@
     duty.staticM = sys.staticM;
     if (duty.ok) {
       duty.v = P.velocity(duty.qLs, sys.idMm);
+      duty.velocity = velocityCheck(duty.v);
       duty.tdh = P.tdh({
         qLs: duty.qLs, staticM: sys.staticM, pSucBar: 0, pDisBar: 0,
         lengthM: sys.lengthM, idMm: sys.idMm, kMm: sys.kMm, sumK: sys.sumK,
@@ -597,7 +612,7 @@
     ensurePipework: ensurePipework, railCutLengthM: railCutLengthM, packStock: packStock,
     intermediateCount: intermediateCount, railsBom: railsBom, collectBom: collectBom,
     systemFromPipework: systemFromPipework, staticLiftM: staticLiftM, curveById: curveById,
-    dutyAtLevel: dutyAtLevel, levelOrderOk: levelOrderOk, simulate: simulate,
+    dutyAtLevel: dutyAtLevel, velocityCheck: velocityCheck, levelOrderOk: levelOrderOk, simulate: simulate,
     plcHandoff: plcHandoff, parseStation: parseStation, computeStation: computeStation,
     registerModule: registerModule, rotateHeading: rotateHeading,
     headingFromDir: headingFromDir, nextDir: nextDir, DIR_CYCLE_90: DIR_CYCLE_90

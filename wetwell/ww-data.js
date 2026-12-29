@@ -14,6 +14,9 @@
     { id: 'EPANET', t: 'EPANET 2.2 User Manual Table 3.3, as tabulated by Water Engineering Tools: square entrance K = 0.5, exit K = 1.0. Same figures used in Pump Sizing.', u: 'https://waterengineeringtools.com/tables/minor-loss-coefficients/' },
     { id: 'EN1092', t: 'BS EN 1092-1 flange drilling, bolt count, bolt size and PCD — taken from the Flange ID tables in this suite (EN 1092-1:2018).', u: '../flange/' },
     { id: 'PUMPS', t: 'Pump Sizing, Curves & Field Guide in this suite — 3-point curve model, generic presets, pump-curve-v1 JSON, Darcy–Weisbach friction and duty-point solver.', u: '../pumps/' },
+    { id: 'DCG', t: 'Water UK — Design and Construction Guidance v2.3 (Nov 2023), Appendix C. Rising-main velocity 0.75–1.8 m/s when the pump is running. Same source as Pump Sizing.', u: 'https://www.water.org.uk/sites/default/files/2023-11/SSG%20Appendix%20C%20-%20Design%20and%20Construction%20Guidance%20v2-3_0.pdf' },
+    { id: 'SFA8', t: 'Water UK — Sewers for Adoption 8th edition (Aug 2018). Same rising-main velocity band as the later Design and Construction Guidance.', u: 'https://www.water.org.uk/sites/default/files/wp/2018/10/SfA-8-Master-2.pdf' },
+    { id: 'EN752', t: 'BS EN 752:2015 / EN 752. For drains and sewers under DN 300, self-cleansing is generally a daily velocity of at least 0.7 m/s. National rules can be stricter. Same source as Pump Sizing.', u: 'https://knowledge.bsigroup.com/products/drain-and-sewer-systems-outside-buildings-sewer-system-management' },
     { id: 'HSE-CS', t: 'HSE — Introduction to working in confined spaces. A confined space is enclosed or largely enclosed with a reasonably foreseeable risk of fire, explosion, loss of consciousness, asphyxiation or drowning. Avoid entry where possible; otherwise assess, ventilate, isolate incoming liquids or gases, and plan rescue.', u: 'https://www.hse.gov.uk/confinedspace/introduction.htm' },
     { id: 'HSE-L101', t: 'HSE L101 — Safe work in confined spaces (Confined Spaces Regulations 1997 ACOP). Wells and similar pits can be confined spaces. A safe system of work covers isolation from liquids and from mechanical and electrical equipment, atmosphere testing, ventilation, access and rescue.', u: 'https://www.hse.gov.uk/pubns/priced/l101.pdf' },
     { id: 'WUK-CS', t: 'Water UK — Occasional guidance note on confined spaces (2019). Pump wells are listed among water-industry spaces that can be confined spaces. Complex wet-well entries may fall in NC3 or NC4 and need a detailed risk assessment and safe system of work.', u: 'https://water.org.uk/sites/default/files/wp/2018/11/confined-spaces-2019.pdf' },
@@ -63,27 +66,44 @@
     'Future water-treatment modules (screens, grit, dosing) can plug into WetWellLogic.computeStation; they are not in this release.'
   ];
 
-  function defaultPipework(dn, depthM, dryWell) {
-    var rise = Math.max(0.8, depthM - 1.15);
-    var chain = [
-      { type: 'pipe', dn: dn, lengthM: 0.45, dir: '+z' },
+  function wallHalfM(well) {
+    if (!well) return 1.2;
+    return well.shape === 'rect' ? Math.max(0.6, well.widthM / 2) : Math.max(0.6, well.diameterM / 2);
+  }
+
+  /* Dry well on: leave the wet well horizontally through the wall puddle,
+   * below cover, then NRV and isolation in the valve chamber.
+   * Dry well off: rise inside the well, still below the cover, then out. */
+  function defaultPipework(dn, depthM, dryWell, well) {
+    var half = wallHalfM(well);
+    var pumpZ = -(well && well.shape === 'rect' ? well.widthM : (well && well.diameterM) || 2.4) * 0.12 + 0.22;
+    var toWall = Math.max(0.45, half - pumpZ);
+    if (dryWell) {
+      var intoDry = Math.max(0.55, ((well && well.dryWidthM) || 2.0) * 0.38);
+      return [
+        { type: 'pipe', dn: dn, lengthM: toWall, dir: '+z' },
+        { type: 'puddle', dn: dn, dir: '+z' },
+        { type: 'pipe', dn: dn, lengthM: intoDry, dir: '+z' },
+        { type: 'nrv', dn: dn, dir: '+z' },
+        { type: 'gate', dn: dn, dir: '+z' },
+        { type: 'pipe', dn: dn, lengthM: 0.40, dir: '+z' }
+      ];
+    }
+    var rise = Math.max(0.8, depthM - 1.35);
+    return [
+      { type: 'pipe', dn: dn, lengthM: 0.40, dir: '+z' },
       { type: 'elbow90', dn: dn, dir: '+y' },
       { type: 'pipe', dn: dn, lengthM: rise, dir: '+y' },
       { type: 'elbow90', dn: dn, dir: '+z' },
-      { type: 'pipe', dn: dn, lengthM: 0.70, dir: '+z' }
+      { type: 'pipe', dn: dn, lengthM: Math.max(0.45, half - pumpZ - 0.40), dir: '+z' },
+      { type: 'nrv', dn: dn, dir: '+z' },
+      { type: 'gate', dn: dn, dir: '+z' },
+      { type: 'pipe', dn: dn, lengthM: 0.40, dir: '+z' }
     ];
-    if (dryWell) {
-      chain.push({ type: 'puddle', dn: dn, dir: '+z' });
-      chain.push({ type: 'pipe', dn: dn, lengthM: 0.55, dir: '+z' });
-    }
-    chain.push({ type: 'nrv', dn: dn, dir: '+z' });
-    chain.push({ type: 'gate', dn: dn, dir: '+z' });
-    chain.push({ type: 'pipe', dn: dn, lengthM: 0.40, dir: '+z' });
-    return chain;
   }
 
   function defaultState() {
-    var dn = 100;
+    var dn = 150;
     var depth = 4.5;
     return {
       schema: 'wetwell-station-v1',
@@ -109,7 +129,11 @@
         interSpacingM: 3.0,
         useIntermediate: true
       },
-      pipework: [defaultPipework(dn, depth, true), defaultPipework(dn, depth, true), defaultPipework(dn, depth, true)],
+      pipework: [
+        defaultPipework(dn, depth, true, { shape: 'circ', diameterM: 2.4, widthM: 2.2, dryWidthM: 2.0 }),
+        defaultPipework(dn, depth, true, { shape: 'circ', diameterM: 2.4, widthM: 2.2, dryWidthM: 2.0 }),
+        defaultPipework(dn, depth, true, { shape: 'circ', diameterM: 2.4, widthM: 2.2, dryWidthM: 2.0 })
+      ],
       levels: {
         sensor: 'ultrasonic',
         floats: true,
@@ -128,7 +152,7 @@
         inflowLs: 8,
         durationMin: 90,
         dtS: 2,
-        dischargeRl: 15.5,
+        dischargeRl: 22.0,
         curveId: 'sewage',
         customCurve: null,
         tempC: 15,
@@ -148,6 +172,10 @@
     SCHEMA: 'wetwell-station-v1',
     PLC_SCHEMA: 'wetwell-plc-handoff-v1',
     defaultPipework: defaultPipework,
-    defaultState: defaultState
+    defaultState: defaultState,
+    wallHalfM: wallHalfM,
+    V_MIN_RM: 0.75,
+    V_MAX_RM: 1.8,
+    V_SELF_CLEAN: 0.7
   };
 })(typeof window !== 'undefined' ? window : global);

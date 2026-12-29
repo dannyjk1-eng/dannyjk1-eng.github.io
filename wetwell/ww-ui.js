@@ -190,6 +190,12 @@ function viewControl() {
     '<p class="note-line" id="plc-msg">Writes settings only (not ladder) to localStorage key wetwell.plcHandoff, which PLC Basics can read.</p></section>';
 }
 
+function velocityCard(duty) {
+  const chk = duty.velocity || L.velocityCheck(duty.v);
+  const cls = chk.tone === 'err' ? 'err-box' : (chk.tone === 'ok' ? 'ok-box' : 'warn-box');
+  return '<div class="' + cls + '" style="margin-top:8px">' + esc(chk.text) + ' Sources: DCG / SfA8 rising main 0.75–1.8 m/s; EN 752 self-cleansing 0.7 m/s.</div>';
+}
+
 function viewSim() {
   const sm = state.sim;
   const presets = (PD && PD.PRESETS) || [];
@@ -209,10 +215,11 @@ function viewSim() {
     (duty.ok ? '<div class="kpi" style="margin-top:10px"><div><div class="k">Duty flow</div><div class="v">' + fmt(duty.qLs, 2) + ' L/s</div></div>' +
       '<div><div class="k">Duty head</div><div class="v">' + fmt(duty.hM, 2) + ' m</div></div>' +
       '<div><div class="k">Static at mid level</div><div class="v">' + fmt(duty.staticM, 2) + ' m</div></div>' +
-      '<div><div class="k">Velocity ⚠</div><div class="v">' + fmt(duty.v, 2) + ' m/s</div></div></div>'
+      '<div><div class="k">Velocity ⚠</div><div class="v">' + fmt(duty.v, 2) + ' m/s</div></div></div>' +
+      velocityCard(duty)
       : '<div class="warn-box" style="margin-top:8px">' + esc(duty.reason || 'No duty point') + '</div>') +
     '<p class="note-line">System curve uses built pipework length, DN as bore ⚠, fitting K and static lift from water level to discharge RL. Generic curves are examples, not OEM data. ⚠</p></section>' +
-    '<section class="panel"><h2 class="section-title">Level and pumps</h2><div class="svg-box">' + Draw.simChart(simOut) + '</div>' +
+    '<section class="panel"><h2 class="section-title">Level and pumps</h2><div class="svg-box">' + Draw.simChart(simOut, state.levels, state.pumpCount) + '</div>' +
     '<div class="kpi" style="margin-top:8px">' + simOut.runTimeS.map((t, i) => '<div><div class="k">Pump ' + (i + 1) + ' run</div><div class="v">' + fmt(t / 60, 1) + ' min · ' + simOut.starts[i] + ' starts</div></div>').join('') +
     '<div><div class="k">Max starts / hour</div><div class="v">' + simOut.maxStartsHour + '</div></div></div>' +
     (simOut.startWarn ? '<div class="warn-box" style="margin-top:8px">⚠ Starts/hour ' + simOut.maxStartsHour + ' exceed the user limit of ' + simOut.startLimit + '. Check manufacturer data.</div>' : '<div class="ok-box" style="margin-top:8px">Starts/hour stayed within the user limit of ' + simOut.startLimit + '. ⚠ Confirm with the maker.</div>') +
@@ -264,7 +271,12 @@ function bind() {
   on('in-mount', 'onchange', (e) => { state.mount = e.target.value; render(); });
   on('in-dn', 'onchange', (e) => { state.dn = parseInt(e.target.value, 10); L.ensurePipework(state); render(); });
   on('in-pn', 'onchange', (e) => { state.pn = parseInt(e.target.value, 10); render(); });
-  on('in-dry', 'onchange', (e) => { state.well.dryWell = e.target.checked; render(); });
+  on('in-dry', 'onchange', (e) => {
+    state.well.dryWell = e.target.checked;
+    const depth = L.wellDepthM(state.well);
+    state.pipework = [0, 1, 2].map(() => D.defaultPipework(state.dn, depth, state.well.dryWell, state.well));
+    render();
+  });
   on('in-dl', 'onchange', (e) => { state.well.dryLengthM = L.num(e.target.value, 2.6); render(); });
   on('in-dw', 'onchange', (e) => { state.well.dryWidthM = L.num(e.target.value, 2); render(); });
   on('in-rsize', 'onchange', (e) => { state.rails.size = e.target.value; render(); });
@@ -374,7 +386,12 @@ function printSheet() {
 }
 
 function applyShot() {
-  const q = new URLSearchParams(location.search).get('shot');
+  const params = new URLSearchParams(location.search);
+  if (params.get('fresh') === '1') {
+    try { localStorage.removeItem(STORE); } catch (e) { /* ignore */ }
+    state = D.defaultState();
+  }
+  const q = params.get('shot');
   if (q === '3d') tab = 'views';
   else if (q === 'rails') tab = 'rails';
   else if (q === 'sim') tab = 'sim';

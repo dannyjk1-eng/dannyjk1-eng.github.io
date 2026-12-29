@@ -1,5 +1,5 @@
 /* ww-draw.js — 2D plan and section SVGs. Labels sit outside the well
- * with leader lines that do not cross.
+ * with leader lines that do not cross. Plan south (+Z) is the dry-well side.
  */
 (function (root) {
   'use strict';
@@ -10,39 +10,42 @@
     });
   }
 
+  function wellHalfZ(well) {
+    return well.shape === 'rect' ? well.widthM / 2 : well.diameterM / 2;
+  }
+  function wellHalfX(well) {
+    return well.shape === 'rect' ? well.lengthM / 2 : well.diameterM / 2;
+  }
+
   function planSvg(result) {
     var s = result.state;
     var well = s.well;
-    var W = 380, H = 340;
-    var cx = 128, cy = 118;
+    var W = 380, H = well.dryWell ? 360 : 300;
     var dry = well.dryWell;
-    var scale;
-    if (well.shape === 'rect') {
-      scale = Math.min(150 / Math.max(well.lengthM, 0.8), 150 / Math.max(well.widthM, 0.8));
-    } else {
-      scale = 150 / Math.max(well.diameterM, 0.8);
-    }
+    var halfZ = wellHalfZ(well);
+    var halfX = wellHalfX(well);
+    var spanZ = halfZ * 2 + (dry ? well.dryWidthM + 0.25 : 0.3);
+    var spanX = halfX * 2;
+    var scale = Math.min(150 / Math.max(spanX, 0.8), (dry ? 230 : 200) / Math.max(spanZ, 0.8));
+    var cx = 128;
+    var cy = 36 + halfZ * scale;
 
     function X(x) { return cx + x * scale; }
     function Y(z) { return cy + z * scale; }
 
     var body = '';
-    var wellBottom;
+    var wellBottom = Y(halfZ);
     if (well.shape === 'circ') {
-      var r = (well.diameterM / 2) * scale;
-      wellBottom = cy + r;
-      body += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#dbeafe" stroke="#0b5cad" stroke-width="2"/>';
+      body += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (halfZ * scale) + '" fill="#dbeafe" stroke="#0b5cad" stroke-width="2"/>';
     } else {
-      var rw = well.lengthM * scale, rh = well.widthM * scale;
-      wellBottom = cy + rh / 2;
-      body += '<rect x="' + (cx - rw / 2) + '" y="' + (cy - rh / 2) + '" width="' + rw + '" height="' + rh + '" fill="#dbeafe" stroke="#0b5cad" stroke-width="2"/>';
+      body += '<rect x="' + X(-halfX) + '" y="' + Y(-halfZ) + '" width="' + (halfX * 2 * scale) + '" height="' + (halfZ * 2 * scale) + '" fill="#dbeafe" stroke="#0b5cad" stroke-width="2"/>';
     }
 
     if (dry) {
-      var dw = (well.shape === 'rect' ? well.lengthM : well.diameterM) * scale;
+      var dw = Math.max(halfX * 2, well.dryLengthM) * scale;
       var dh = well.dryWidthM * scale;
-      body += '<rect x="' + (cx - dw / 2) + '" y="' + (wellBottom + 6) + '" width="' + dw + '" height="' + dh + '" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>';
-      body += '<text x="' + cx + '" y="' + (wellBottom + 6 + dh / 2 + 4) + '" text-anchor="middle" font-size="11" fill="#334155">Dry well</text>';
+      body += '<rect x="' + (cx - dw / 2) + '" y="' + (wellBottom + 4) + '" width="' + dw + '" height="' + dh + '" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>';
+      body += '<text x="' + cx + '" y="' + (wellBottom + 4 + dh / 2 + 4) + '" text-anchor="middle" font-size="11" fill="#334155">Dry well</text>';
     }
 
     result.pumps.forEach(function (p, i) {
@@ -51,8 +54,8 @@
       body += '<circle cx="' + px + '" cy="' + py + '" r="11" fill="#0f766e" stroke="#134e4a" stroke-width="1.5"/>';
       body += '<text x="' + px + '" y="' + (py + 4) + '" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">P' + (i + 1) + '</text>';
       if (s.mount === 'wet') {
-        body += '<circle cx="' + (px - 7) + '" cy="' + (py + 14) + '" r="2.2" fill="#64748b"/>';
-        body += '<circle cx="' + (px + 7) + '" cy="' + (py + 14) + '" r="2.2" fill="#64748b"/>';
+        body += '<circle cx="' + (px - 7) + '" cy="' + (py - 14) + '" r="2.2" fill="#64748b"/>';
+        body += '<circle cx="' + (px + 7) + '" cy="' + (py - 14) + '" r="2.2" fill="#64748b"/>';
       }
     });
 
@@ -62,12 +65,17 @@
         d += (i ? 'L' : 'M') + X(n.x).toFixed(1) + ' ' + Y(n.z).toFixed(1) + ' ';
       });
       body += '<path d="' + d + '" fill="none" stroke="#b45309" stroke-width="2.2"/>';
+      ch.segs.forEach(function (seg) {
+        if (seg.type !== 'puddle' && seg.type !== 'nrv' && seg.type !== 'gate') return;
+        var mx = X((seg.from.x + seg.to.x) / 2);
+        var my = Y((seg.from.z + seg.to.z) / 2);
+        body += '<rect x="' + (mx - 4) + '" y="' + (my - 4) + '" width="8" height="8" fill="' + (seg.type === 'puddle' ? '#475569' : '#b45309') + '"/>';
+      });
     });
 
-    /* Labels stacked on the right. Leaders stay horizontal so they cannot cross. */
     var labels = [];
-    if (well.shape === 'circ') labels.push({ t: 'Ø ' + well.diameterM.toFixed(2) + ' m', y: cy - (well.diameterM / 2) * scale });
-    else labels.push({ t: well.lengthM.toFixed(2) + ' × ' + well.widthM.toFixed(2) + ' m', y: cy - (well.widthM / 2) * scale });
+    if (well.shape === 'circ') labels.push({ t: 'Ø ' + well.diameterM.toFixed(2) + ' m', y: Y(-halfZ) });
+    else labels.push({ t: well.lengthM.toFixed(2) + ' × ' + well.widthM.toFixed(2) + ' m', y: Y(-halfZ) });
     labels.push({ t: s.pumpCount + ' pump' + (s.pumpCount > 1 ? 's' : ''), y: cy });
     labels.push({ t: 'DN' + s.dn, y: cy + 22 });
     labels.forEach(function (lb, i) {
@@ -76,52 +84,72 @@
       body += '<text x="254" y="' + (ly + 4) + '" font-size="11" fill="#0f172a">' + esc(lb.t) + '</text>';
     });
 
+    var title = dry ? 'Plan · south is the dry well' : 'Plan · discharge to outlet';
     return '<svg class="draw" viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Plan view">' +
       '<rect width="' + W + '" height="' + H + '" fill="#f8fafc"/>' +
-      '<text x="12" y="18" font-size="12" font-weight="700" fill="#0b5cad">Plan · discharge toward dry well</text>' +
+      '<text x="12" y="18" font-size="12" font-weight="700" fill="#0b5cad">' + title + '</text>' +
       body + '</svg>';
   }
 
   function sectionSvg(result) {
     var s = result.state;
     var well = s.well;
-    var W = 400, H = 320;
+    var W = 400, H = 330;
     var depth = result.depthM;
-    var left = 36, right = 228, top = 36, bot = 280;
-    var scale = (bot - top) / Math.max(depth, 1);
-    function yOf(levelM) { return bot - levelM * scale; }
+    var left = 28, top = 36, bot = 286;
+    var halfZ = wellHalfZ(well);
+    var zMin = -halfZ;
+    var zMax = halfZ + (well.dryWell ? well.dryWidthM : 0.55);
+    var plotRight = well.dryWell ? 286 : 268;
+    var scaleY = (bot - top) / Math.max(depth, 1);
+    function yOf(levelM) { return bot - levelM * scaleY; }
+    function xOf(z) { return left + (z - zMin) / (zMax - zMin) * (plotRight - left); }
+    var wallX = xOf(halfZ);
 
     var body = '';
-    body += '<rect x="' + left + '" y="' + top + '" width="' + (right - left) + '" height="' + (bot - top) + '" fill="#dbeafe" stroke="#0b5cad" stroke-width="2"/>';
+    body += '<rect x="' + left + '" y="' + top + '" width="' + (wallX - left) + '" height="' + (bot - top) + '" fill="#dbeafe" stroke="#0b5cad" stroke-width="2"/>';
     var water = Math.min(depth, Math.max(0, s.levels.dutyStartM));
-    body += '<rect x="' + (left + 2) + '" y="' + yOf(water) + '" width="' + (right - left - 4) + '" height="' + (bot - yOf(water) - 1) + '" fill="#7dd3fc" opacity="0.7"/>';
+    body += '<rect x="' + (left + 2) + '" y="' + yOf(water) + '" width="' + (wallX - left - 4) + '" height="' + (bot - yOf(water) - 1) + '" fill="#7dd3fc" opacity="0.7"/>';
 
     if (well.dryWell) {
-      body += '<rect x="' + right + '" y="' + (top + 40) + '" width="46" height="' + (bot - top - 40) + '" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>';
+      body += '<rect x="' + wallX + '" y="' + (top + 40) + '" width="' + (plotRight - wallX) + '" height="' + (bot - top - 40) + '" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>';
+      body += '<text x="' + ((wallX + plotRight) / 2) + '" y="' + (top + 56) + '" text-anchor="middle" font-size="10" fill="#334155">Dry well</text>';
     }
 
+    /* Pumps sit side by side in X, so a Z-section would stack them.
+     * Draw each pump as its own glyph and run its pipe from that glyph
+     * toward the south wall, still using Z so the main reaches the dry well. */
+    var zScale = (plotRight - left) / (zMax - zMin);
     result.pumps.forEach(function (p, i) {
-      var px = left + 28 + i * 36;
+      var px = xOf(p.z) + i * 16;
+      p._sx = px;
       if (s.mount === 'wet') {
         body += '<rect x="' + (px - 8) + '" y="' + (bot - 22) + '" width="16" height="18" fill="#0f766e"/>';
         body += '<rect x="' + (px - 10) + '" y="' + (bot - 10) + '" width="20" height="8" fill="#334155"/>';
         body += '<line x1="' + (px - 6) + '" y1="' + (top + 8) + '" x2="' + (px - 6) + '" y2="' + (bot - 10) + '" stroke="#64748b" stroke-width="1.6"/>';
         body += '<line x1="' + (px + 6) + '" y1="' + (top + 8) + '" x2="' + (px + 6) + '" y2="' + (bot - 10) + '" stroke="#64748b" stroke-width="1.6"/>';
       } else {
-        var dx = well.dryWell ? right + 16 : px;
+        var dx = well.dryWell ? wallX + 18 + i * 16 : px;
         body += '<rect x="' + (dx - 8) + '" y="' + (bot - 28) + '" width="16" height="22" fill="#0f766e"/>';
       }
       body += '<text x="' + px + '" y="' + (bot + 14) + '" text-anchor="middle" font-size="10" fill="#0f172a">P' + (i + 1) + '</text>';
     });
 
     result.chains.forEach(function (ch, ci) {
+      var pump = result.pumps[ci];
+      var px = pump._sx;
+      function xPipe(z) { return px + (z - pump.z) * zScale; }
       var d = '';
       ch.nodes.forEach(function (n, i) {
-        var x = left + 28 + ci * 36 + n.z * 18;
-        var y = yOf(n.y);
-        d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1) + ' ';
+        d += (i ? 'L' : 'M') + xPipe(n.z).toFixed(1) + ' ' + yOf(n.y).toFixed(1) + ' ';
       });
       body += '<path d="' + d + '" fill="none" stroke="#b45309" stroke-width="2"/>';
+      ch.segs.forEach(function (seg) {
+        if (seg.type !== 'nrv' && seg.type !== 'gate' && seg.type !== 'puddle') return;
+        var mx = xPipe((seg.from.z + seg.to.z) / 2);
+        var my = yOf((seg.from.y + seg.to.y) / 2);
+        body += '<rect x="' + (mx - 5) + '" y="' + (my - 5) + '" width="10" height="10" fill="' + (seg.type === 'puddle' ? '#334155' : '#9a3412') + '"/>';
+      });
     });
 
     var marks = [
@@ -135,49 +163,100 @@
     ];
     marks.sort(function (a, b) { return a.y - b.y; });
     var lastY = 24;
-    var labelX = well.dryWell ? 318 : 248;
+    var labelX = 318;
     marks.forEach(function (m) {
       var ly = m.y;
       if (ly - lastY < 16) ly = lastY + 16;
       lastY = ly;
-      body += '<line x1="' + (well.dryWell ? 292 : right) + '" y1="' + m.y + '" x2="' + (labelX - 4) + '" y2="' + ly + '" stroke="#94a3b8"/>';
+      body += '<line x1="' + plotRight + '" y1="' + m.y + '" x2="' + (labelX - 4) + '" y2="' + ly + '" stroke="#94a3b8"/>';
       body += '<text x="' + labelX + '" y="' + (ly + 3) + '" font-size="10" fill="#0f172a">' + esc(m.name) + ' ' + m.v.toFixed(2) + '</text>';
     });
 
     return '<svg class="draw" viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Section view">' +
       '<rect width="' + W + '" height="' + H + '" fill="#f8fafc"/>' +
-      '<text x="12" y="18" font-size="12" font-weight="700" fill="#0b5cad">Section · levels above invert</text>' +
+      '<text x="12" y="18" font-size="12" font-weight="700" fill="#0b5cad">Section · south to the right</text>' +
       body + '</svg>';
   }
 
-  function simChart(sim) {
-    var W = 380, H = 180, pad = 28;
+  function simChart(sim, levels, pumpCount) {
+    var W = 400, H = 256;
+    var padL = 36, padR = 78, padT = 28, padB = 78;
     var series = sim.series;
     if (!series.length) return '';
     var tMax = series[series.length - 1].t || 1;
     var lMax = 0.5;
     series.forEach(function (p) { if (p.level > lMax) lMax = p.level; });
-    lMax *= 1.1;
-    function X(t) { return pad + (t / tMax) * (W - pad - 8); }
-    function Y(l) { return H - pad - (l / lMax) * (H - pad - 10); }
+    if (levels) {
+      lMax = Math.max(lMax, levels.hlaM || 0, levels.assistStartM || 0, levels.dutyStartM || 0);
+    }
+    lMax *= 1.12;
+    var plotW = W - padL - padR;
+    var plotH = H - padT - padB;
+    function X(t) { return padL + (t / tMax) * plotW; }
+    function Y(l) { return padT + plotH - (l / lMax) * plotH; }
+
+    var body = '';
+    var ticks = 4;
+    for (var i = 0; i <= ticks; i++) {
+      var lv = (lMax * i) / ticks;
+      var y = Y(lv);
+      body += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="#e2e8f0"/>';
+      body += '<text x="4" y="' + (y + 3).toFixed(1) + '" font-size="10" fill="#475569">' + lv.toFixed(1) + '</text>';
+    }
+    var tTicks = 4;
+    for (var j = 0; j <= tTicks; j++) {
+      var tt = (tMax * j) / tTicks;
+      var x = X(tt);
+      body += '<text x="' + x.toFixed(1) + '" y="' + (padT + plotH + 14) + '" text-anchor="middle" font-size="10" fill="#475569">' + (tt / 60).toFixed(0) + '</text>';
+    }
+    body += '<text x="4" y="14" font-size="10" fill="#475569">Level m</text>';
+    body += '<text x="' + (W / 2) + '" y="' + (padT + plotH + 28) + '" text-anchor="middle" font-size="10" fill="#475569">Time min</text>';
+
+    if (levels) {
+      var marks = [
+        { name: 'Assist', v: levels.assistStartM, col: '#b45309' },
+        { name: 'Duty', v: levels.dutyStartM, col: '#0b5cad' },
+        { name: 'Stop', v: levels.stopM, col: '#0f766e' }
+      ];
+      var placed = [];
+      marks.forEach(function (m) {
+        var y = Y(m.v);
+        body += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="' + m.col + '" stroke-width="1" stroke-dasharray="4 3"/>';
+        var ly = y + 3;
+        placed.forEach(function (py) { if (Math.abs(ly - py) < 12) ly = py + 12; });
+        placed.push(ly);
+        body += '<text x="' + (W - padR + 4) + '" y="' + ly.toFixed(1) + '" font-size="9" fill="' + m.col + '">' + m.name + ' ' + m.v.toFixed(2) + '</text>';
+      });
+    }
+
     var d = '';
     series.forEach(function (p, i) {
       d += (i ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(p.level).toFixed(1) + ' ';
     });
-    var bars = '';
-    series.forEach(function (p, i) {
-      if (i % 8) return;
-      var on = p.running.filter(Boolean).length;
-      if (!on) return;
-      bars += '<rect x="' + X(p.t).toFixed(1) + '" y="' + (H - pad + 4) + '" width="3" height="' + (on * 4) + '" fill="#0f766e"/>';
-    });
+    body += '<path d="' + d + '" fill="none" stroke="#0f172a" stroke-width="1.8"/>';
+
+    var colours = ['#0f766e', '#0b5cad', '#b45309'];
+    var nP = pumpCount || (series[0].running ? series[0].running.length : 1);
+    var laneTop = padT + plotH + 36;
+    for (var p = 0; p < nP; p++) {
+      var ly = laneTop + p * 12;
+      body += '<text x="4" y="' + (ly + 8) + '" font-size="10" fill="' + colours[p] + '">P' + (p + 1) + '</text>';
+      series.forEach(function (pt, i) {
+        if (!pt.running[p]) return;
+        if (i % 2) return;
+        body += '<rect x="' + X(pt.t).toFixed(1) + '" y="' + ly + '" width="3" height="8" fill="' + colours[p] + '"/>';
+      });
+    }
+
+    var legend = '';
+    for (var q = 0; q < nP; q++) {
+      legend += '<rect x="' + (168 + q * 52) + '" y="6" width="10" height="10" fill="' + colours[q] + '"/>';
+      legend += '<text x="' + (182 + q * 52) + '" y="15" font-size="10" fill="#0f172a">P' + (q + 1) + '</text>';
+    }
+
     return '<svg class="draw" viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Level simulation">' +
       '<rect width="' + W + '" height="' + H + '" fill="#f8fafc"/>' +
-      '<text x="8" y="14" font-size="11" fill="#475569">Level m</text>' +
-      '<path d="' + d + '" fill="none" stroke="#0b5cad" stroke-width="2"/>' +
-      bars +
-      '<text x="' + (W - 70) + '" y="' + (H - 8) + '" font-size="11" fill="#475569">Time</text>' +
-      '</svg>';
+      legend + body + '</svg>';
   }
 
   root.WetWellDraw = { planSvg: planSvg, sectionSvg: sectionSvg, simChart: simChart };
