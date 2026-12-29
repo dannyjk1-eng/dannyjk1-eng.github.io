@@ -110,6 +110,7 @@ export class WetWell3D {
       var floor = new THREE.Mesh(new THREE.CircleGeometry(well.diameterM / 2, 36), this.mat(0x64748b));
       floor.rotation.x = -Math.PI / 2;
       this.root.add(floor);
+      this.addBenching(result);
     } else {
       var box = new THREE.Mesh(new THREE.BoxGeometry(well.lengthM, depth, well.widthM), wall);
       box.position.y = depth / 2;
@@ -117,6 +118,7 @@ export class WetWell3D {
       var fl = new THREE.Mesh(new THREE.BoxGeometry(well.lengthM, 0.06, well.widthM), this.mat(0x64748b));
       fl.position.y = 0.03;
       this.root.add(fl);
+      this.addBenching(result);
     }
 
     var waterH = Math.min(depth - 0.05, Math.max(0.05, s.levels.dutyStartM));
@@ -142,53 +144,98 @@ export class WetWell3D {
     }
 
     var self = this;
-    result.pumps.forEach(function (p, i) {
+    result.pumps.forEach(function (p) {
+      if (s.mount === 'wet') {
+        var ped = new THREE.Group();
+        var base = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.36), self.mat(0x334155, 0.45));
+        base.position.set(0, 0.10, 0);
+        ped.add(base);
+        var riser = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.42, 12), self.mat(0x475569, 0.4));
+        riser.position.set(0, 0.38, 0);
+        ped.add(riser);
+        var flange = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 16), self.mat(0x1e293b, 0.5));
+        flange.position.set(0, 0.60, 0);
+        ped.add(flange);
+        var face = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.04), self.mat(0x64748b, 0.35));
+        face.position.set(0, 0.32, 0.16);
+        ped.add(face);
+        var railH = result.rails.cutM || 3;
+        var r1 = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, railH, 8), self.mat(0x94a3b8, 0.7));
+        r1.position.set(-0.08, 0.16 + railH / 2, 0);
+        ped.add(r1);
+        var r2 = r1.clone();
+        r2.position.x = 0.08;
+        ped.add(r2);
+        ped.position.set(p.x, 0, p.z);
+        self.root.add(ped);
+      }
       var g = new THREE.Group();
       var body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.42, 16), self.mat(0x0f766e, 0.4));
-      body.position.y = 0.38;
+      body.position.set(0, 0.42, 0.28);
       g.add(body);
       var motor = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.22, 16), self.mat(0x134e4a, 0.45));
-      motor.position.y = 0.68;
+      motor.position.set(0, 0.72, 0.28);
       g.add(motor);
       if (s.mount === 'wet') {
-        var duck = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.32), self.mat(0x334155, 0.5));
-        duck.position.set(0, 0.08, 0.12);
-        g.add(duck);
-        var r1 = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, result.rails.cutM, 8), self.mat(0x94a3b8, 0.7));
-        r1.position.set(-0.09, 0.28 + result.rails.cutM / 2, -0.12);
-        g.add(r1);
-        var r2 = r1.clone();
-        r2.position.x = 0.09;
-        g.add(r2);
+        var claw = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.18), self.mat(0xb45309, 0.35));
+        claw.position.set(0, 0.34, 0.12);
+        g.add(claw);
       }
       g.position.set(p.x, 0, p.z);
-      g.userData.baseY = 0;
+      g.userData.baseZ = p.z;
       self.root.add(g);
       self.pumpMeshes.push(g);
     });
 
-    result.chains.forEach(function (ch) {
-      ch.segs.forEach(function (seg) {
+    var inlet = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.7, 10), self.mat(0x0369a1, 0.2));
+    inlet.rotation.z = Math.PI / 2;
+    inlet.position.set(-(well.shape === 'rect' ? well.lengthM : well.diameterM) / 2 + 0.1, Math.min(result.depthM - 0.4, s.levels.dutyStartM - 0.15), -0.2);
+    this.root.add(inlet);
+
+    function addSegs(segs) {
+      (segs || []).forEach(function (seg) {
         var dx = seg.to.x - seg.from.x, dy = seg.to.y - seg.from.y, dz = seg.to.z - seg.from.z;
         var len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.05;
         var rad = Math.max(0.03, (seg.dn || 100) / 2000);
-        var col = seg.type === 'nrv' || seg.type === 'gate' ? 0xb45309 : (seg.type === 'puddle' ? 0x475569 : 0xc2410c);
+        var col = seg.type === 'nrv' || seg.type === 'gate' || seg.type === 'meter' ? 0xb45309 : (seg.type === 'puddle' ? 0x475569 : 0xc2410c);
         var pipe = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, len, 10), self.mat(col, 0.4));
         pipe.position.set((seg.from.x + seg.to.x) / 2, (seg.from.y + seg.to.y) / 2, (seg.from.z + seg.to.z) / 2);
         pipe.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / len, dy / len, dz / len));
         self.root.add(pipe);
       });
-    });
+    }
+    result.chains.forEach(function (ch) { addSegs(ch.segs); });
+    if (result.header) addSegs(result.header.segs);
 
     this.applyLower(this.lowerT);
     this.resize();
   }
 
+  addBenching(result) {
+    var b = result.bench;
+    if (!b || !b.on) return;
+    var well = result.state.well;
+    var mat = this.mat(0xa8a29e, 0.05);
+    if (well.shape === 'circ') {
+      var outer = well.diameterM / 2 - 0.02;
+      var cone = new THREE.Mesh(new THREE.CylinderGeometry(b.padR + 0.15, outer, b.heightM, 28, 1, true), mat);
+      cone.position.y = b.heightM / 2;
+      this.root.add(cone);
+    } else {
+      var slope = new THREE.Mesh(new THREE.BoxGeometry(well.lengthM - 0.1, 0.06, well.widthM - 0.1), mat);
+      slope.position.y = b.heightM * 0.35;
+      slope.rotation.x = -0.15;
+      this.root.add(slope);
+    }
+  }
+
   applyLower(t) {
     this.lowerT = t;
     var lift = (1 - t) * 2.4;
+    var seat = t > 0.82 ? (t - 0.82) / 0.18 : 0;
     this.pumpMeshes.forEach(function (g) {
-      g.position.y = lift;
+      g.position.y = lift * (1 - seat);
+      g.position.z = (g.userData.baseZ || 0) - seat * 0.06;
     });
   }
 

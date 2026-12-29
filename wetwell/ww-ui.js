@@ -95,8 +95,13 @@ function viewLayout() {
     '</div>' +
     '<label class="note-line"><input type="checkbox" id="in-dry"' + (w.dryWell ? ' checked' : '') + '> Adjacent dry well / valve chamber, joined by wall puddle flanges</label>' +
     (w.dryWell ? '<div class="field-grid" style="margin-top:8px">' + field('Dry well length (m)', numIn('in-dl', w.dryLengthM)) + field('Dry well width (m)', numIn('in-dw', w.dryWidthM)) + '</div>' : '') +
+    '<label class="note-line"><input type="checkbox" id="in-bench"' + (w.benching !== false ? ' checked' : '') + '> Benching: flat pad under each pump inlet, steep sides</label>' +
+    '<div class="field-grid" style="margin-top:8px">' + field('Bench finish', '<select id="in-finish"><option value="concrete"' + (w.benchFinish !== 'smooth' ? ' selected' : '') + '>Concrete ≥60°</option><option value="smooth"' + (w.benchFinish === 'smooth' ? ' selected' : '') + '>Smooth / coated ≥45°</option></select>') + '</div>' +
     '<div class="kpi" style="margin-top:10px"><div><div class="k">Depth</div><div class="v">' + fmt(result.depthM, 2) + ' m</div></div>' +
-    '<div><div class="k">Plan area</div><div class="v">' + fmt(result.areaM2, 2) + ' m²</div></div></div>' +
+    '<div><div class="k">Plan area</div><div class="v">' + fmt(result.areaM2, 2) + ' m²</div></div>' +
+    '<div><div class="k">Storage to cover</div><div class="v">' + fmt(result.volumeM3, 2) + ' m³</div></div>' +
+    '<div><div class="k">Bench angle</div><div class="v">' + (result.bench && result.bench.on ? result.bench.angleDeg + '°' : 'off') + '</div></div></div>' +
+    '<p class="note-line">Storage uses benching volume, not a plain cylinder. Pad size under the inlet is schematic. ⚠ Inflow is drawn submerged.</p>' +
     (result.overlaps.length ? '<div class="warn-box" style="margin-top:8px">' + result.overlaps.map(esc).join('<br>') + '</div>' : '') +
     '<p class="note-line">Depth is cover RL minus invert RL. Schematic layout only.</p></section>' +
     '<section class="panel"><h2 class="section-title">Plan</h2><div class="svg-box">' + Draw.planSvg(result) + '</div></section>';
@@ -109,7 +114,7 @@ function viewRails() {
   const r = state.rails;
   const b = result.rails;
   return '<section class="panel"><h2 class="section-title">Snap-on guide rail system</h2>' +
-    '<p class="note-line">Twin rails guide the pump down onto the duckfoot discharge connection. Lower rail supports are part of the pedestal. Wording is our own, modelled on published Flygt and Sulzer ABS kit descriptions.</p>' +
+    '<p class="note-line">Pedestal bolted to the floor. Twin rails slot into the top of the pedestal. The outlet turns up in line with the rails to a flange the riser bolts onto. The claw bolts to the pump flange, rides the rails, and the pump weight pulls the faces together. Wording is our own.</p>' +
     '<div class="field-grid">' +
     field('Rail size', '<select id="in-rsize">' + D.RAIL_SIZES.map((s) => '<option value="' + s.id + '"' + (s.id === r.size ? ' selected' : '') + '>' + s.name + ' nominal</option>').join('') + '</select>') +
     field('Material', '<select id="in-rmat">' + D.RAIL_MATS.map((m) => '<option value="' + m.id + '"' + (m.id === r.material ? ' selected' : '') + '>' + m.name + '</option>').join('') + '</select>') +
@@ -132,7 +137,8 @@ function viewRails() {
 }
 
 function viewPipe() {
-  const chain = state.pipework[pipePump] || [];
+  const headerMode = pipePump === 'header';
+  const chain = headerMode ? (state.header || []) : (state.pipework[pipePump] || []);
   const rows = chain.map((p, i) => {
     const meta = L.partMeta(p.type);
     return '<div class="part-row" data-i="' + i + '">' +
@@ -142,8 +148,10 @@ function viewPipe() {
       '<button type="button" class="btn btn-sm" data-del="' + i + '">✕</button></div>';
   }).join('');
   return '<section class="panel"><h2 class="section-title">Pipework builder</h2>' +
-    '<p class="note-line">Snap parts onto each pump outlet flange. Connected parts inherit DN' + state.dn + '. All parts are flanged both ends. Flange adaptors are a future addition.</p>' +
-    '<div class="seg-toggle">' + Array.from({ length: state.pumpCount }, (_, i) => '<button type="button" class="seg-btn' + (pipePump === i ? ' active' : '') + '" data-pump="' + i + '">Pump ' + (i + 1) + '</button>').join('') + '</div>' +
+    '<p class="note-line">Each pedestal flange takes a straight vertical riser, then a straight run through the wall. Connected parts inherit DN' + state.dn + '. Flange adaptors are a future addition.</p>' +
+    '<div class="seg-toggle">' + Array.from({ length: state.pumpCount }, (_, i) => '<button type="button" class="seg-btn' + (pipePump === i ? ' active' : '') + '" data-pump="' + i + '">Pump ' + (i + 1) + '</button>').join('') +
+    '<button type="button" class="seg-btn' + (headerMode ? ' active' : '') + '" data-pump="header">Header</button></div>' +
+    '<label class="note-line"><input type="checkbox" id="in-return"' + (state.returnOpen ? ' checked' : '') + '> Tank return open — include the return branch in the duty-point curve</label>' +
     '<div class="btn-row">' + D.PARTS.map((p) => '<button type="button" class="btn btn-sm" data-add="' + p.id + '">+ ' + p.name + '</button>').join('') + '</div>' +
     '<div style="margin-top:10px">' + rows + '</div>' +
     '<div class="kpi" style="margin-top:8px"><div><div class="k">Chain length</div><div class="v">' + fmt(L.chainLengthM(chain), 2) + ' m</div></div>' +
@@ -218,7 +226,8 @@ function viewSim() {
       '<div><div class="k">Velocity ⚠</div><div class="v">' + fmt(duty.v, 2) + ' m/s</div></div></div>' +
       velocityCard(duty)
       : '<div class="warn-box" style="margin-top:8px">' + esc(duty.reason || 'No duty point') + '</div>') +
-    '<p class="note-line">System curve uses built pipework length, DN as bore ⚠, fitting K and static lift from water level to discharge RL. Generic curves are examples, not OEM data. ⚠</p></section>' +
+    '<p class="note-line">System curve uses built pipework length, DN as bore ⚠, fitting K and static lift from water level to discharge RL. Tank return is excluded unless opened. Generic curves are examples, not OEM data. ⚠</p>' +
+    '<p class="note-line">Level simulation uses benching storage: less volume than a plain cylinder while the benches are wet. ⚠</p></section>' +
     '<section class="panel"><h2 class="section-title">Level and pumps</h2><div class="svg-box">' + Draw.simChart(simOut, state.levels, state.pumpCount) + '</div>' +
     '<div class="kpi" style="margin-top:8px">' + simOut.runTimeS.map((t, i) => '<div><div class="k">Pump ' + (i + 1) + ' run</div><div class="v">' + fmt(t / 60, 1) + ' min · ' + simOut.starts[i] + ' starts</div></div>').join('') +
     '<div><div class="k">Max starts / hour</div><div class="v">' + simOut.maxStartsHour + '</div></div></div>' +
@@ -278,7 +287,7 @@ function bind() {
     render();
   });
   on('in-dl', 'onchange', (e) => { state.well.dryLengthM = L.num(e.target.value, 2.6); render(); });
-  on('in-dw', 'onchange', (e) => { state.well.dryWidthM = L.num(e.target.value, 2); render(); });
+  on('in-dw', 'onchange', (e) => { state.well.dryWidthM = L.num(e.target.value, 3.6); render(); });
   on('in-rsize', 'onchange', (e) => { state.rails.size = e.target.value; render(); });
   on('in-rmat', 'onchange', (e) => { state.rails.material = e.target.value; render(); });
   on('in-drop', 'onchange', (e) => { state.rails.upperDropM = L.num(e.target.value, 0.25); render(); });
@@ -287,14 +296,18 @@ function bind() {
   on('btn-lower', 'onclick', () => { setTab('views'); setTimeout(() => viewer && viewer.playLower(), 50); });
   on('btn-lower-3d', 'onclick', () => viewer && viewer.playLower());
   on('btn-reset-view', 'onclick', () => viewer && viewer.resetView());
-  document.querySelectorAll('[data-pump]').forEach((b) => { b.onclick = () => { pipePump = parseInt(b.getAttribute('data-pump'), 10); render(); }; });
+  document.querySelectorAll('[data-pump]').forEach((b) => { b.onclick = () => { const v = b.getAttribute('data-pump'); pipePump = v === 'header' ? 'header' : parseInt(v, 10); render(); }; });
+  on('in-return', 'onchange', (e) => { state.returnOpen = e.target.checked; simOut = null; render(); });
+  on('in-bench', 'onchange', (e) => { state.well.benching = e.target.checked; simOut = null; render(); });
+  on('in-finish', 'onchange', (e) => { state.well.benchFinish = e.target.value; simOut = null; render(); });
   document.querySelectorAll('[data-add]').forEach((b) => {
     b.onclick = () => {
       const type = b.getAttribute('data-add');
       const part = { type: type, dn: state.dn, dir: '+z' };
       if (type === 'pipe') part.lengthM = 0.5;
       if (type === 'elbow90') part.dir = '+y';
-      state.pipework[pipePump].push(part);
+      const target = pipePump === 'header' ? state.header : state.pipework[pipePump];
+      target.push(part);
       render();
     };
   });
@@ -303,16 +316,21 @@ function bind() {
     row.querySelectorAll('[data-k]').forEach((inp) => {
       inp.onchange = () => {
         const k = inp.getAttribute('data-k');
-        if (k === 'lengthM') state.pipework[pipePump][i].lengthM = L.num(inp.value, 0.5);
-        else state.pipework[pipePump][i][k] = inp.value;
-        if (k === 'type' && inp.value === 'pipe' && !state.pipework[pipePump][i].lengthM) state.pipework[pipePump][i].lengthM = 0.5;
-        state.pipework[pipePump][i].dn = state.dn;
+        const target = pipePump === 'header' ? state.header : state.pipework[pipePump];
+        if (k === 'lengthM') target[i].lengthM = L.num(inp.value, 0.5);
+        else target[i][k] = inp.value;
+        if (k === 'type' && inp.value === 'pipe' && !target[i].lengthM) target[i].lengthM = 0.5;
+        target[i].dn = state.dn;
         render();
       };
     });
   });
   document.querySelectorAll('[data-del]').forEach((b) => {
-    b.onclick = () => { state.pipework[pipePump].splice(parseInt(b.getAttribute('data-del'), 10), 1); render(); };
+    b.onclick = () => {
+      const target = pipePump === 'header' ? state.header : state.pipework[pipePump];
+      target.splice(parseInt(b.getAttribute('data-del'), 10), 1);
+      render();
+    };
   });
   on('in-sens', 'onchange', (e) => { state.levels.sensor = e.target.value; render(); });
   on('in-rot', 'onchange', (e) => { state.control.rotate = e.target.value; render(); });

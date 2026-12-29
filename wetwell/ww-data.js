@@ -20,7 +20,13 @@
     { id: 'HSE-CS', t: 'HSE — Introduction to working in confined spaces. A confined space is enclosed or largely enclosed with a reasonably foreseeable risk of fire, explosion, loss of consciousness, asphyxiation or drowning. Avoid entry where possible; otherwise assess, ventilate, isolate incoming liquids or gases, and plan rescue.', u: 'https://www.hse.gov.uk/confinedspace/introduction.htm' },
     { id: 'HSE-L101', t: 'HSE L101 — Safe work in confined spaces (Confined Spaces Regulations 1997 ACOP). Wells and similar pits can be confined spaces. A safe system of work covers isolation from liquids and from mechanical and electrical equipment, atmosphere testing, ventilation, access and rescue.', u: 'https://www.hse.gov.uk/pubns/priced/l101.pdf' },
     { id: 'WUK-CS', t: 'Water UK — Occasional guidance note on confined spaces (2019). Pump wells are listed among water-industry spaces that can be confined spaces. Complex wet-well entries may fall in NC3 or NC4 and need a detailed risk assessment and safe system of work.', u: 'https://water.org.uk/sites/default/files/wp/2018/11/confined-spaces-2019.pdf' },
-    { id: 'HSE-SEW', t: 'HSE INDG198 — Working with sewage: the health hazards. Sewage can cause gastroenteritis, Weil’s disease, hepatitis and other illness. Reduce exposure, wear suitable PPE, wash hands, and keep welfare facilities separate from eating areas.', u: 'https://www.hse.gov.uk/pubns/indg198.pdf' }
+    { id: 'HSE-SEW', t: 'HSE INDG198 — Working with sewage: the health hazards. Sewage can cause gastroenteritis, Weil’s disease, hepatitis and other illness. Reduce exposure, wear suitable PPE, wash hands, and keep welfare facilities separate from eating areas.', u: 'https://www.hse.gov.uk/pubns/indg198.pdf' },
+    { id: 'AES-KIT', t: 'Automated Environmental Systems — DN guide-rail kit. Auto-coupling pedestal with vertical discharge flange; pump claw with gasket; upper guide support. Twin 2 inch guide rails. Kit does not include flange fixings, gaskets or the rail tubes.', u: 'https://www.automatedenvironmentalsystems.co.uk/product/submersible-pump-guide-rail-kit-dn65-dn80-dn100/' },
+    { id: 'PUK-CLAW', t: 'Pumps UK — ABS AS/MF DN65 guide-rail claw and pedestal set. Kit lists pedestal base, guide-rail top mounting peg, slider bracket (guide-rail claw), pedestal seal and fittings.', u: 'https://www.pumpsukltd.com/abs-as-mf-dn65-guide-rail-claw-pedestal-set.html' },
+    { id: 'UF-CLAW', t: 'General Pump Company — Ultraflow guide-rail adaptor claws. Claws bolt to the pump and run on a Flygt/Xylem or Tsurumi guide-rail system. Claw size depends on the rail system and the pump outlet PCD. ⚠', u: 'https://generalpumps.com.au/product/ultraflow-guide-rail-adaptor-claws/' },
+    { id: 'FLYGT-SUMP', t: 'Flygt / Xylem white paper, Pump sump design (Sep 2012). Flat bottom kept to a minimum and located directly under the pump suction. Other surfaces vertical or steeply inclined: at least 45° for smooth surfaces (plastics or coated concrete) or at least 60° for concrete, angles to horizontal. Inflow submerged or otherwise prevented from cascading.', u: 'https://docs.wixstatic.com/ugd/005c54_dc164694b82844aeb9b2b79be19c8263.pdf' },
+    { id: 'XYL-PSD', t: 'Xylem — Flygt pump station design manual (2024). TOP sump concept: the only flat area is directly below the pump suction; sloping floors and benching reduce sedimentation. Some standard drawings show 45° benching.', u: 'https://www.xylem.com/siteassets/brand/flygt/flygt-engineering--expertise/manual_pumpstationdesign_20241018_master_en_lowres.pdf' },
+    { id: 'KROHNE', t: 'Krohne — Principles of Electromagnetic Flow Measurement. Full-bore electromagnetic meter: unobstructed tube cross-section prevents any additional loss of pressure. Inlet and outlet runs are shorter than for many other meters, but the required straight run is manufacturer-specific. ⚠', u: 'https://cdn.krohne.com/dlc/BR_EMF_en_2011.pdf' }
   ];
 
   /* Guide-bar nominal sizes from the Flygt guide-system datasheet [FLYGT-GS].
@@ -48,7 +54,12 @@
     { id: 'tee', name: 'Tee (branch)', k: 1.0, flanged: true, src: 'ETK', note: 'Flanged dividing branched flow.' },
     { id: 'nrv', name: 'Non-return valve', k: 2, flanged: true, src: 'ETK', note: 'Swing check, forward flow. EPANET lists 2.5. ⚠' },
     { id: 'gate', name: 'Isolation (gate) valve', k: 0.15, flanged: true, src: 'ETK', note: 'Fully open. EPANET lists 0.2. ⚠' },
-    { id: 'puddle', name: 'Wall puddle flange', k: 0, flanged: true, note: 'Treated as a wall sleeve with a flange each side. No separate published K used. ⚠' }
+    { id: 'puddle', name: 'Wall puddle flange', k: 0, flanged: true, note: 'Treated as a wall sleeve with a flange each side. No separate published K used. ⚠' },
+    { id: 'meter', name: 'Flow meter', k: 0, flanged: true, src: 'KROHNE', note: 'Full-bore electromagnetic meter: no additional pressure loss beyond the meter tube. Straight-run requirement is manufacturer-specific. ⚠ Engineering ToolBox lists a generic water meter K of 7; that is not used for a full-bore magmeter.' },
+    { id: 'bauer', name: 'Bauer drawoff', k: 0, flanged: true, note: 'Tee, isolation valve, male coupling and cap. Normally capped. Branch K is not added to the duty curve. Bauer coupling K was not found on the sources used. ⚠' },
+    { id: 'returntee', name: 'Tank return tee', k: 0.2, flanged: true, src: 'ETK', note: 'Closed, line flow uses flanged tee dividing line flow K = 0.2. Open branch uses branched-flow K = 1.0.' },
+    { id: 'bauerfit', name: 'Bauer male coupling', k: 0, flanged: false, note: 'No published K found. ⚠' },
+    { id: 'bauercap', name: 'Bauer cap', k: 0, flanged: false, note: 'Closes the drawoff. ⚠' }
   ];
 
   var DN_CHOICES = [50, 65, 80, 100, 125, 150, 200, 250, 300];
@@ -63,7 +74,10 @@
     'Starts-per-hour limit is user-set. Check the motor and pump maker. ⚠',
     'Generic pump curves are examples, not OEM data. Import a Pump Sizing JSON for a job curve.',
     'Dry-well suction pipework is schematic. NPSH, priming and casing drain are not calculated here.',
-    'Future water-treatment modules (screens, grit, dosing) can plug into WetWellLogic.computeStation; they are not in this release.'
+    'Future water-treatment modules (screens, grit, dosing) can plug into WetWellLogic.computeStation; they are not in this release.',
+    'Benching pad size under each pump inlet is schematic. The Flygt note that the suction should sit within 0.5 inlet diameters needs the maker inlet diameter. ⚠',
+    'Bauer coupling and cap have no published K on the sources used. ⚠',
+    'Electromagnetic meter straight-run lengths are manufacturer-specific. ⚠'
   ];
 
   function wallHalfM(well) {
@@ -71,35 +85,44 @@
     return well.shape === 'rect' ? Math.max(0.6, well.widthM / 2) : Math.max(0.6, well.diameterM / 2);
   }
 
-  /* Dry well on: leave the wet well horizontally through the wall puddle,
-   * below cover, then NRV and isolation in the valve chamber.
-   * Dry well off: rise inside the well, still below the cover, then out. */
+  /* Pedestal flange faces up, in line with the guide rails.
+   * Outlet pipework: straight vertical riser, then a straight run through
+   * the wall puddle into the dry well. Valves and meter sit in the chamber. */
   function defaultPipework(dn, depthM, dryWell, well) {
     var half = wallHalfM(well);
-    var pumpZ = -(well && well.shape === 'rect' ? well.widthM : (well && well.diameterM) || 2.4) * 0.12 + 0.22;
+    var pumpZ = -(well && well.shape === 'rect' ? well.widthM : (well && well.diameterM) || 2.4) * 0.12;
+    var riser = 1.55; /* schematic flange-to-bend height, below cover ⚠ */
     var toWall = Math.max(0.45, half - pumpZ);
-    if (dryWell) {
-      var intoDry = Math.max(0.55, ((well && well.dryWidthM) || 2.0) * 0.38);
-      return [
-        { type: 'pipe', dn: dn, lengthM: toWall, dir: '+z' },
-        { type: 'puddle', dn: dn, dir: '+z' },
-        { type: 'pipe', dn: dn, lengthM: intoDry, dir: '+z' },
-        { type: 'nrv', dn: dn, dir: '+z' },
-        { type: 'gate', dn: dn, dir: '+z' },
-        { type: 'pipe', dn: dn, lengthM: 0.40, dir: '+z' }
-      ];
-    }
-    var rise = Math.max(0.8, depthM - 1.35);
-    return [
-      { type: 'pipe', dn: dn, lengthM: 0.40, dir: '+z' },
-      { type: 'elbow90', dn: dn, dir: '+y' },
-      { type: 'pipe', dn: dn, lengthM: rise, dir: '+y' },
+    var chain = [
+      { type: 'pipe', dn: dn, lengthM: riser, dir: '+y' },
       { type: 'elbow90', dn: dn, dir: '+z' },
-      { type: 'pipe', dn: dn, lengthM: Math.max(0.45, half - pumpZ - 0.40), dir: '+z' },
-      { type: 'nrv', dn: dn, dir: '+z' },
-      { type: 'gate', dn: dn, dir: '+z' },
-      { type: 'pipe', dn: dn, lengthM: 0.40, dir: '+z' }
+      { type: 'pipe', dn: dn, lengthM: toWall, dir: '+z' }
     ];
+    if (dryWell) {
+      chain.push({ type: 'puddle', dn: dn, dir: '+z' });
+      chain.push({ type: 'pipe', dn: dn, lengthM: 0.22, dir: '+z' });
+      chain.push({ type: 'meter', dn: dn, dir: '+z' });
+      chain.push({ type: 'nrv', dn: dn, dir: '+z' });
+      chain.push({ type: 'gate', dn: dn, dir: '+z' });
+    } else {
+      chain.push({ type: 'meter', dn: dn, dir: '+z' });
+      chain.push({ type: 'nrv', dn: dn, dir: '+z' });
+      chain.push({ type: 'gate', dn: dn, dir: '+z' });
+      chain.push({ type: 'pipe', dn: dn, lengthM: 0.40, dir: '+z' });
+    }
+    return chain;
+  }
+
+  function defaultHeader(dn, pumpCount) {
+    var chain = [];
+    if (pumpCount > 1) chain.push({ type: 'tee', dn: dn, dir: '+z' });
+    chain.push({ type: 'pipe', dn: dn, lengthM: 0.18, dir: '+z' });
+    chain.push({ type: 'bauer', dn: dn, dir: '+z' });
+    chain.push({ type: 'pipe', dn: dn, lengthM: 0.16, dir: '+z' });
+    chain.push({ type: 'returntee', dn: dn, dir: '+z' });
+    chain.push({ type: 'gate', dn: dn, dir: '+z' });
+    chain.push({ type: 'pipe', dn: dn, lengthM: 0.18, dir: '+z' });
+    return chain;
   }
 
   function defaultState() {
@@ -116,7 +139,9 @@
         coverRl: 14.5,
         dryWell: true,
         dryLengthM: 2.6,
-        dryWidthM: 2.0
+        dryWidthM: 3.6,
+        benchFinish: 'concrete',
+        benching: true
       },
       mount: 'wet',
       pumpCount: 2,
@@ -130,10 +155,12 @@
         useIntermediate: true
       },
       pipework: [
-        defaultPipework(dn, depth, true, { shape: 'circ', diameterM: 2.4, widthM: 2.2, dryWidthM: 2.0 }),
-        defaultPipework(dn, depth, true, { shape: 'circ', diameterM: 2.4, widthM: 2.2, dryWidthM: 2.0 }),
-        defaultPipework(dn, depth, true, { shape: 'circ', diameterM: 2.4, widthM: 2.2, dryWidthM: 2.0 })
+        defaultPipework(dn, depth, true, { shape: 'circ', diameterM: 2.4, widthM: 2.2, dryWidthM: 3.6 }),
+        defaultPipework(dn, depth, true, { shape: 'circ', diameterM: 2.4, widthM: 2.2, dryWidthM: 3.6 }),
+        defaultPipework(dn, depth, true, { shape: 'circ', diameterM: 2.4, widthM: 2.2, dryWidthM: 3.6 })
       ],
+      header: defaultHeader(dn, 2),
+      returnOpen: false,
       levels: {
         sensor: 'ultrasonic',
         floats: true,
@@ -172,6 +199,7 @@
     SCHEMA: 'wetwell-station-v1',
     PLC_SCHEMA: 'wetwell-plc-handoff-v1',
     defaultPipework: defaultPipework,
+    defaultHeader: defaultHeader,
     defaultState: defaultState,
     wallHalfM: wallHalfM,
     V_MIN_RM: 0.75,

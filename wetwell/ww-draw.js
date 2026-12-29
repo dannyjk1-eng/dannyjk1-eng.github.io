@@ -20,7 +20,7 @@
   function planSvg(result) {
     var s = result.state;
     var well = s.well;
-    var W = 380, H = well.dryWell ? 360 : 300;
+    var W = 380, H = well.dryWell ? 390 : 300;
     var dry = well.dryWell;
     var halfZ = wellHalfZ(well);
     var halfX = wellHalfX(well);
@@ -41,12 +41,22 @@
       body += '<rect x="' + X(-halfX) + '" y="' + Y(-halfZ) + '" width="' + (halfX * 2 * scale) + '" height="' + (halfZ * 2 * scale) + '" fill="#dbeafe" stroke="#0b5cad" stroke-width="2"/>';
     }
 
+    if (result.bench && result.bench.on) {
+      var pad = result.bench.padR * scale;
+      result.pumps.forEach(function (p) {
+        body += '<circle cx="' + X(p.x) + '" cy="' + Y(p.z) + '" r="' + Math.max(8, pad) + '" fill="none" stroke="#78716c" stroke-width="1.2" stroke-dasharray="3 2"/>';
+      });
+    }
+
     if (dry) {
       var dw = Math.max(halfX * 2, well.dryLengthM) * scale;
       var dh = well.dryWidthM * scale;
       body += '<rect x="' + (cx - dw / 2) + '" y="' + (wellBottom + 4) + '" width="' + dw + '" height="' + dh + '" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>';
       body += '<text x="' + cx + '" y="' + (wellBottom + 4 + dh / 2 + 4) + '" text-anchor="middle" font-size="11" fill="#334155">Dry well</text>';
     }
+
+    /* Submerged inflow on the north wall. */
+    body += '<rect x="' + (cx - 8) + '" y="' + (Y(-halfZ) - 2) + '" width="16" height="8" fill="#0369a1"/>';
 
     result.pumps.forEach(function (p, i) {
       var px = X(p.x);
@@ -59,25 +69,29 @@
       }
     });
 
-    result.chains.forEach(function (ch) {
+    function drawPlanChain(ch) {
+      if (!ch) return;
       var d = '';
       ch.nodes.forEach(function (n, i) {
         d += (i ? 'L' : 'M') + X(n.x).toFixed(1) + ' ' + Y(n.z).toFixed(1) + ' ';
       });
       body += '<path d="' + d + '" fill="none" stroke="#b45309" stroke-width="2.2"/>';
       ch.segs.forEach(function (seg) {
-        if (seg.type !== 'puddle' && seg.type !== 'nrv' && seg.type !== 'gate') return;
+        if (seg.type !== 'puddle' && seg.type !== 'nrv' && seg.type !== 'gate' && seg.type !== 'meter' && seg.type !== 'bauer' && seg.type !== 'returntee') return;
         var mx = X((seg.from.x + seg.to.x) / 2);
         var my = Y((seg.from.z + seg.to.z) / 2);
         body += '<rect x="' + (mx - 4) + '" y="' + (my - 4) + '" width="8" height="8" fill="' + (seg.type === 'puddle' ? '#475569' : '#b45309') + '"/>';
       });
-    });
+    }
+    result.chains.forEach(drawPlanChain);
+    drawPlanChain(result.header);
 
     var labels = [];
     if (well.shape === 'circ') labels.push({ t: 'Ø ' + well.diameterM.toFixed(2) + ' m', y: Y(-halfZ) });
     else labels.push({ t: well.lengthM.toFixed(2) + ' × ' + well.widthM.toFixed(2) + ' m', y: Y(-halfZ) });
     labels.push({ t: s.pumpCount + ' pump' + (s.pumpCount > 1 ? 's' : ''), y: cy });
     labels.push({ t: 'DN' + s.dn, y: cy + 22 });
+    if (result.bench && result.bench.on) labels.push({ t: 'Bench ' + result.bench.angleDeg + '°', y: cy + 40 });
     labels.forEach(function (lb, i) {
       var ly = 44 + i * 22;
       body += '<polyline points="214,' + lb.y + ' 240,' + lb.y + ' 240,' + ly + ' 248,' + ly + '" fill="none" stroke="#94a3b8" stroke-width="1"/>';
@@ -116,6 +130,14 @@
       body += '<text x="' + ((wallX + plotRight) / 2) + '" y="' + (top + 56) + '" text-anchor="middle" font-size="10" fill="#334155">Dry well</text>';
     }
 
+    if (result.bench && result.bench.on) {
+      var bh = yOf(result.bench.heightM);
+      body += '<polygon points="' + left + ',' + bot + ' ' + (left + 28) + ',' + bot + ' ' + left + ',' + bh + '" fill="#a8a29e"/>';
+      body += '<polygon points="' + wallX + ',' + bot + ' ' + (wallX - 28) + ',' + bot + ' ' + wallX + ',' + bh + '" fill="#a8a29e"/>';
+      body += '<text x="' + (left + 32) + '" y="' + (bot - 8) + '" font-size="9" fill="#44403c">' + result.bench.angleDeg + '°</text>';
+    }
+    body += '<rect x="' + (left - 2) + '" y="' + (yOf(Math.min(depth - 0.3, s.levels.dutyStartM - 0.1)) - 4) + '" width="10" height="8" fill="#0369a1"/>';
+
     /* Pumps sit side by side in X, so a Z-section would stack them.
      * Draw each pump as its own glyph and run its pipe from that glyph
      * toward the south wall, still using Z so the main reaches the dry well. */
@@ -126,6 +148,7 @@
       if (s.mount === 'wet') {
         body += '<rect x="' + (px - 8) + '" y="' + (bot - 22) + '" width="16" height="18" fill="#0f766e"/>';
         body += '<rect x="' + (px - 10) + '" y="' + (bot - 10) + '" width="20" height="8" fill="#334155"/>';
+        body += '<rect x="' + (px - 5) + '" y="' + (yOf(0.62) - 4) + '" width="10" height="6" fill="#1e293b"/>';
         body += '<line x1="' + (px - 6) + '" y1="' + (top + 8) + '" x2="' + (px - 6) + '" y2="' + (bot - 10) + '" stroke="#64748b" stroke-width="1.6"/>';
         body += '<line x1="' + (px + 6) + '" y1="' + (top + 8) + '" x2="' + (px + 6) + '" y2="' + (bot - 10) + '" stroke="#64748b" stroke-width="1.6"/>';
       } else {
@@ -135,8 +158,8 @@
       body += '<text x="' + px + '" y="' + (bot + 14) + '" text-anchor="middle" font-size="10" fill="#0f172a">P' + (i + 1) + '</text>';
     });
 
-    result.chains.forEach(function (ch, ci) {
-      var pump = result.pumps[ci];
+    function drawSectionChain(ch, pump) {
+      if (!ch || !pump) return;
       var px = pump._sx;
       function xPipe(z) { return px + (z - pump.z) * zScale; }
       var d = '';
@@ -145,12 +168,14 @@
       });
       body += '<path d="' + d + '" fill="none" stroke="#b45309" stroke-width="2"/>';
       ch.segs.forEach(function (seg) {
-        if (seg.type !== 'nrv' && seg.type !== 'gate' && seg.type !== 'puddle') return;
+        if (seg.type !== 'nrv' && seg.type !== 'gate' && seg.type !== 'puddle' && seg.type !== 'meter') return;
         var mx = xPipe((seg.from.z + seg.to.z) / 2);
         var my = yOf((seg.from.y + seg.to.y) / 2);
         body += '<rect x="' + (mx - 5) + '" y="' + (my - 5) + '" width="10" height="10" fill="' + (seg.type === 'puddle' ? '#334155' : '#9a3412') + '"/>';
       });
-    });
+    }
+    result.chains.forEach(function (ch, ci) { drawSectionChain(ch, result.pumps[ci]); });
+    if (result.header && result.pumps[0]) drawSectionChain(result.header, result.pumps[0]);
 
     var marks = [
       { name: 'Cover', v: depth, y: top },

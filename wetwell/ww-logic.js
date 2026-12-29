@@ -36,6 +36,52 @@
     return a * levelM;
   }
 
+  /* Benching: flat pad under each pump inlet; other floor surfaces slope up
+   * to the wall. Angle is 60° concrete or 45° smooth/coated [FLYGT-SUMP].
+   * Pad radius is schematic — maker inlet diameter was not published here. ⚠ */
+  function benchAngleDeg(well) {
+    return well && well.benchFinish === 'smooth' ? 45 : 60;
+  }
+  function benchGeom(state) {
+    var well = state.well;
+    var half = D.wallHalfM(well);
+    var padR = 0.38; /* schematic pad under the inlet ⚠ */
+    var angle = benchAngleDeg(well) * Math.PI / 180;
+    var run = Math.max(0.15, half - padR);
+    var height = Math.min(wellDepthM(well) * 0.55, run * Math.tan(angle));
+    var area = planAreaM2(well);
+    var padArea = Math.min(area * 0.45, state.pumpCount * Math.PI * padR * padR);
+    /* Solid benching volume approximated as a triangular ring. ⚠ */
+    var ringArea = Math.max(0, area - padArea);
+    var solidM3 = 0.5 * ringArea * height;
+    return {
+      on: well.benching !== false,
+      angleDeg: benchAngleDeg(well),
+      finish: well.benchFinish === 'smooth' ? 'smooth' : 'concrete',
+      padR: padR,
+      heightM: height,
+      padAreaM2: padArea,
+      solidM3: solidM3,
+      inletNote: 'Suction clearance under 0.5 inlet diameters needs the maker inlet size. ⚠'
+    };
+  }
+  function surfaceAreaM2(state, levelM) {
+    var full = planAreaM2(state.well);
+    var b = benchGeom(state);
+    if (!b.on || !(levelM >= 0)) return full;
+    if (levelM >= b.heightM) return full;
+    var f = b.heightM > 0 ? levelM / b.heightM : 1;
+    return b.padAreaM2 + f * (full - b.padAreaM2);
+  }
+  function storageVolumeM3(state, levelM) {
+    var full = wellVolumeM3(state.well, levelM);
+    var b = benchGeom(state);
+    if (!b.on || !(levelM > 0)) return full;
+    if (levelM >= b.heightM) return Math.max(0, full - b.solidM3);
+    var f = levelM / b.heightM;
+    return Math.max(0, full - b.solidM3 * f * f);
+  }
+
   function pumpPositions(state) {
     var n = clamp(Math.round(num(state.pumpCount, 1)), 1, 3);
     var well = state.well;
@@ -133,6 +179,9 @@
     if (type === 'nrv') return Math.max(0.25, d * 2.4);
     if (type === 'gate') return Math.max(0.22, d * 2.2);
     if (type === 'puddle') return 0.30;
+    if (type === 'meter') return Math.max(0.28, d * 2.2);
+    if (type === 'bauer' || type === 'returntee') return Math.max(0.24, d * 2.0);
+    if (type === 'bauerfit' || type === 'bauercap') return 0.12;
     return 0.15;
   }
 
@@ -171,9 +220,13 @@
     return L;
   }
 
-  function chainSumK(chain) {
+  function chainSumK(chain, returnOpen) {
     var k = 0.5; /* square entry at pump / duckfoot — EPANET ⚠ */
-    (chain || []).forEach(function (p) { k += partMeta(p.type).k || 0; });
+    (chain || []).forEach(function (p) {
+      if (p.type === 'returntee') k += returnOpen ? 1.0 : 0.2;
+      else if (p.type === 'bauer') k += 0; /* capped drawoff, not on the duty path */
+      else k += partMeta(p.type).k || 0;
+    });
     k += 1.0; /* exit */
     return k;
   }
@@ -188,6 +241,11 @@
       }
       state.pipework[i].forEach(function (p) { p.dn = state.dn; });
     }
+    if (!state.header || !state.header.length) state.header = D.defaultHeader(state.dn, n);
+    state.header.forEach(function (p) { p.dn = state.dn; });
+    if (state.returnOpen == null) state.returnOpen = false;
+    if (!state.well.benchFinish) state.well.benchFinish = 'concrete';
+    if (state.well.benching == null) state.well.benching = true;
     state.pumpCount = n;
     return state;
   }
@@ -263,9 +321,9 @@
     if (rails.used) {
       var mat = state.rails.material === '316' ? '316 stainless' : 'galvanised';
       var sz = (D.RAIL_SIZES.filter(function (s) { return s.id === state.rails.size; })[0] || {}).name || state.rails.size;
-      add('pedestal', 'Duckfoot pedestal / discharge connection with lower rail supports', rails.pedestals, 'nr', 'Bolted to the floor. Maker-specific. ⚠');
-      add('seal', 'Pedestal seal', rails.seals, 'nr', 'Listed in the Sulzer ABS pedestal kit. ⚠ Confirm the kit for the pump.');
-      add('claw', 'Pump guide claw / sliding bracket', rails.claws, 'nr', 'Usually supplied with the pump or the pedestal kit. ⚠');
+      add('pedestal', 'Duckfoot pedestal / discharge connection, rails slot into the top, flanged outlet facing up', rails.pedestals, 'nr', 'Bolted to the floor. Outlet in line with the guide rails. Maker-specific. ⚠');
+      add('seal', 'Pedestal seal', rails.seals, 'nr', 'Listed in the Sulzer ABS pedestal kit. Pump weight pulls the claw onto the face. ⚠ Confirm the kit for the pump.');
+      add('claw', 'Pump guide claw / sliding bracket', rails.claws, 'nr', 'Bolts to the pump outlet flange and hooks the pedestal face. ⚠');
       add('upper', 'Upper guide-rail bracket', rails.upper, 'nr', '');
       add('inter', 'Intermediate guide-rail bracket (clamped to rising main)', rails.intermediate, 'nr', 'Spacing user-set. No published max found. ⚠');
       add('ext', 'Guide-rail extension piece / bracket', rails.extensions, 'nr', 'Needed when cut length exceeds 6 m stock. ⚠');
@@ -280,7 +338,7 @@
     var joints = 0;
     for (var p = 0; p < state.pumpCount; p++) {
       var chain = state.pipework[p] || [];
-      joints += 1; /* pump / pedestal outlet */
+      joints += 1; /* pedestal outlet flange */
       chain.forEach(function (part) {
         if (part.type === 'pipe') {
           var k = 'DN' + part.dn;
@@ -290,6 +348,27 @@
         }
         joints += 1;
       });
+    }
+    (state.header || []).forEach(function (part) {
+      if (part.type === 'pipe') {
+        pipeLen['DN' + part.dn] = (pipeLen['DN' + part.dn] || 0) + num(part.lengthM, 0);
+      } else {
+        counts[part.type] = (counts[part.type] || 0) + 1;
+      }
+      joints += 1;
+    });
+    if (counts.bauer) {
+      counts.tee = (counts.tee || 0) + counts.bauer;
+      counts.gate = (counts.gate || 0) + counts.bauer;
+      counts.bauerfit = (counts.bauerfit || 0) + counts.bauer;
+      counts.bauercap = (counts.bauercap || 0) + counts.bauer;
+      joints += counts.bauer * 2;
+    }
+    if (counts.returntee) {
+      counts.gate = (counts.gate || 0) + counts.returntee;
+      counts.puddle = (counts.puddle || 0) + counts.returntee;
+      pipeLen['DN' + state.dn] = (pipeLen['DN' + state.dn] || 0) + counts.returntee * 1.2;
+      joints += counts.returntee * 3;
     }
     Object.keys(pipeLen).sort().forEach(function (k) {
       add('pipe-' + k, 'Straight pipe ' + k + ', flanged', pipeLen[k], 'm', 'Cut lengths as built. Flange adaptors not included. ⚠');
@@ -310,14 +389,19 @@
     }
     add('sensor', (state.levels.sensor === 'radar' ? 'Radar' : 'Ultrasonic') + ' level sensor', 1, 'nr', '');
     if (state.levels.floats) add('floats', 'Backup float switches (low, high as used)', 1, 'set', 'Count of floats is job-dependent. ⚠');
+    if (state.well.benching !== false) {
+      var bg = benchGeom(state);
+      add('bench', 'Benching, ' + bg.angleDeg + '° to horizontal, ' + (bg.finish === 'smooth' ? 'smooth / coated' : 'concrete'), 1, 'lot', 'Flat pad under each pump inlet only. Pedestal pocket infilled. Schematic volume. ⚠');
+    }
     return { items: items, joints: joints, flange: flange, rails: rails };
   }
 
   function systemFromPipework(state, pumpIndex) {
     ensurePipework(state);
-    var chain = state.pipework[pumpIndex || 0] || [];
+    var chain = (state.pipework[pumpIndex || 0] || []).concat(state.header || []);
     var lengthM = chainLengthM(chain);
-    var sumK = chainSumK(chain);
+    if (state.returnOpen) lengthM += 1.2; /* return branch schematic length ⚠ */
+    var sumK = chainSumK(chain, !!state.returnOpen);
     var idMm = state.dn; /* ⚠ bore taken as DN */
     return {
       lengthM: lengthM,
@@ -396,7 +480,6 @@
 
   function simulate(state) {
     ensurePipework(state);
-    var area = planAreaM2(state.well);
     var depth = wellDepthM(state.well);
     var lv = state.levels;
     var dt = clamp(num(state.sim.dtS, 2), 0.5, 10);
@@ -480,7 +563,8 @@
       if (sph > maxStartsHour) maxStartsHour = sph;
 
       var dV = (qIn - qOut) * dt;
-      if (area > 0) level = clamp(level + dV / area, 0, depth);
+      var areaNow = surfaceAreaM2(state, level);
+      if (areaNow > 0) level = clamp(level + dV / areaNow, 0, depth);
       t += dt;
     }
 
@@ -492,7 +576,8 @@
       maxStartsHour: maxStartsHour,
       startLimit: limit,
       startWarn: maxStartsHour > limit,
-      areaM2: area,
+      areaM2: planAreaM2(state.well),
+      storageNote: 'Simulation uses benching storage: flat pad under the inlets, sloping benching elsewhere. Above the bench crest the plan area is the full well. ⚠',
       durationS: durationS,
       dtS: dt
     };
@@ -554,6 +639,8 @@
       if (obj.levels) Object.keys(s.levels).forEach(function (k) { if (obj.levels[k] != null) s.levels[k] = obj.levels[k]; });
       if (obj.control) Object.keys(s.control).forEach(function (k) { if (obj.control[k] != null) s.control[k] = obj.control[k]; });
       if (obj.sim) Object.keys(s.sim).forEach(function (k) { if (obj.sim[k] != null) s.sim[k] = obj.sim[k]; });
+      if (obj.header) s.header = obj.header;
+      if (obj.returnOpen != null) s.returnOpen = !!obj.returnOpen;
     } catch (e) {
       return { ok: false, error: 'Could not read that station file.' };
     }
@@ -572,8 +659,8 @@
     for (var i = 0; i < s.pumpCount; i++) {
       var origin = {
         x: pumps[i].x,
-        y: s.mount === 'wet' ? 0.28 : 0.45,
-        z: pumps[i].z + (s.mount === 'wet' ? 0.22 : 0.35)
+        y: s.mount === 'wet' ? 0.62 : 0.45,
+        z: pumps[i].z
       };
       if (s.mount === 'dry' && s.well.dryWell) {
         origin.z = (s.well.shape === 'rect' ? num(s.well.widthM, 2.2) / 2 : num(s.well.diameterM, 2.4) / 2) + 0.4;
@@ -581,13 +668,23 @@
       chains.push(walkChain(s.pipework[i], origin));
     }
     var midLevel = (s.levels.stopM + s.levels.dutyStartM) / 2;
+    var headerOrigin = { x: 0, y: 0.62 + 1.55 + 0.25, z: D.wallHalfM(s.well) + (s.well.dryWell ? 0.9 : 0.4) };
+    if (chains.length) {
+      var last = chains[0].end;
+      headerOrigin = { x: 0, y: last.y, z: last.z };
+    }
+    var header = walkChain(s.header || [], headerOrigin);
+    var bench = benchGeom(s);
     return {
       state: s,
       depthM: depth,
       areaM2: area,
-      volumeM3: wellVolumeM3(s.well, depth),
+      volumeM3: storageVolumeM3(s, depth),
+      cylinderM3: wellVolumeM3(s.well, depth),
+      bench: bench,
       pumps: pumps,
       chains: chains,
+      header: header,
       rails: railsBom(s),
       bom: collectBom(s),
       duty: dutyAtLevel(s, midLevel, 0),
@@ -607,6 +704,7 @@
   root.WetWellLogic = {
     num: num, clamp: clamp, clone: clone,
     wellDepthM: wellDepthM, planAreaM2: planAreaM2, wellVolumeM3: wellVolumeM3,
+    benchGeom: benchGeom, surfaceAreaM2: surfaceAreaM2, storageVolumeM3: storageVolumeM3,
     pumpPositions: pumpPositions, flangeRow: flangeRow, partMeta: partMeta,
     walkChain: walkChain, chainLengthM: chainLengthM, chainSumK: chainSumK,
     ensurePipework: ensurePipework, railCutLengthM: railCutLengthM, packStock: packStock,

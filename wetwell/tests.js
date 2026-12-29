@@ -93,11 +93,27 @@ var sim = L.simulate(state);
 check('sim series', sim.series.length > 10, sim.series.length);
 check('sim starts counted', sim.starts.reduce(function (a, b) { return a + b; }, 0) >= 1, sim.starts);
 check('area used in sim', near(sim.areaM2, L.planAreaM2(state.well), 1e-9));
+check('benching storage below cylinder', L.storageVolumeM3(state, 4.5) < L.wellVolumeM3(state.well, 4.5));
+check('concrete bench 60 deg', L.benchGeom(state).angleDeg === 60);
+state.well.benchFinish = 'smooth';
+check('smooth bench 45 deg', L.benchGeom(state).angleDeg === 45);
+state.well.benchFinish = 'concrete';
 
 var bom = L.collectBom(state);
 check('BOM has items', bom.items.length > 5, bom.items.length);
 check('BOM has bolts', bom.items.some(function (it) { return it.key === 'bolts'; }));
 check('BOM has pedestal seal', bom.items.some(function (it) { return it.key === 'seal'; }));
+check('BOM has flow meter', bom.items.some(function (it) { return it.key === 'meter'; }));
+check('BOM has Bauer male', bom.items.some(function (it) { return it.key === 'bauerfit'; }));
+check('BOM has Bauer cap', bom.items.some(function (it) { return it.key === 'bauercap'; }));
+check('BOM has tank return tee', bom.items.some(function (it) { return it.key === 'returntee'; }));
+check('BOM has benching', bom.items.some(function (it) { return it.key === 'bench'; }));
+check('meter K is zero', L.partMeta('meter').k === 0);
+var kClosed = L.systemFromPipework(state, 0).sumK;
+state.returnOpen = true;
+var kOpen = L.systemFromPipework(state, 0).sumK;
+check('open return adds K', kOpen > kClosed, kClosed + ' -> ' + kOpen);
+state.returnOpen = false;
 
 var hand = L.plcHandoff(state);
 check('PLC schema', hand.schema === 'wetwell-plc-handoff-v1');
@@ -109,11 +125,12 @@ check('reject wrong schema', !bad.ok);
 var round = L.parseStation(JSON.parse(JSON.stringify(state)));
 check('station JSON round trip', round.ok && round.state.dn === 150);
 
-var walked = L.walkChain(state.pipework[0], { x: 0, y: 0.28, z: 0 });
-check('dry-well default stays below cover', walked.end.y < 1.0 && walked.end.z > 1.2, JSON.stringify(walked.end));
-check('dry-well default has puddle', state.pipework[0].some(function (p) { return p.type === 'puddle'; }));
+var walked = L.walkChain(state.pipework[0], { x: 0, y: 0.62, z: 0 });
+check('default riser is vertical then +z', walked.nodes[1].y > 1.5 && walked.end.z > 1.2, JSON.stringify(walked.end));
+check('default has meter then nrv then gate', state.pipework[0].some(function (p) { return p.type === 'meter'; }) && state.pipework[0].some(function (p) { return p.type === 'nrv'; }));
+check('header has Bauer and return', state.header.some(function (p) { return p.type === 'bauer'; }) && state.header.some(function (p) { return p.type === 'returntee'; }));
 var noDry = D.defaultPipework(150, 4.5, false, state.well);
-var walkedUp = L.walkChain(noDry, { x: 0, y: 0.28, z: 0 });
+var walkedUp = L.walkChain(noDry, { x: 0, y: 0.62, z: 0 });
 check('no dry well rises then goes +z', walkedUp.end.y > 1 && walkedUp.end.y < 4.4 && walkedUp.end.z > 0.8, JSON.stringify(walkedUp.end));
 
 var st = L.computeStation(state);
