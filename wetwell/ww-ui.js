@@ -114,7 +114,7 @@ function viewRails() {
   const r = state.rails;
   const b = result.rails;
   return '<section class="panel"><h2 class="section-title">Snap-on guide rail system</h2>' +
-    '<p class="note-line">Rails run straight down from the upper bracket under the hatch to the pedestal. The claw slots over the rails and stays engaged for the full lift. The pump, claw and pedestal sit on that vertical line under the hatch. Wording is our own.</p>' +
+    '<p class="note-line">Geometry follows Flygt and Sulzer wet-well drawings. The discharge connection or pedestal is floor-bolted: vertical inlet face toward the pump, 90° bend, flanged outlet facing up. Twin guide bars seat in the lower support on that casting. The sliding bracket, or claw, bolts to the pump discharge, rides the rails, and hooks onto the inlet face. The upper holder caps both rails and ties them to the riser. Smaller Sulzer ABS AS pumps can use a single 1¼″ rail; this DN150 model uses the twin-rail arrangement. ⚠</p>' +
     '<div class="field-grid">' +
     field('Rail size', '<select id="in-rsize">' + D.RAIL_SIZES.map((s) => '<option value="' + s.id + '"' + (s.id === r.size ? ' selected' : '') + '>' + s.name + ' nominal</option>').join('') + '</select>') +
     field('Material', '<select id="in-rmat">' + D.RAIL_MATS.map((m) => '<option value="' + m.id + '"' + (m.id === r.material ? ' selected' : '') + '>' + m.name + '</option>').join('') + '</select>') +
@@ -132,7 +132,7 @@ function viewRails() {
     '<div><div class="k">Intermediate brackets</div><div class="v">' + b.intermediate + '</div></div>' +
     '</div>' +
     '<div class="btn-row"><button type="button" class="btn btn-teal" id="btn-lower">Animate pump lowering</button></div>' +
-    '<p class="note-line">BOM includes pedestal seal, guide claw and upper bracket. Rail OD is not published on the Flygt datasheet — sizes are nominal. ⚠</p></section>' +
+    '<p class="note-line">BOM includes the face seal, sliding bracket and upper guide holder. Flygt bar sizes are nominal; rail OD is not published on the Issue 7 sheet. Sulzer XFP twin-rail sheets call up 2″ EN 10255-M guide tube. ⚠</p></section>' +
     '<section class="panel"><h2 class="section-title">Section</h2><div class="svg-box">' + Draw.sectionSvg(result) + '</div></section>';
 }
 
@@ -170,7 +170,9 @@ function viewViews() {
     '<p class="note-line">One-finger orbit, pinch zoom, two-finger pan. Reset restores the isometric.</p>' +
     '<div class="view3d" id="view3d"></div>' +
     '<div class="btn-row"><button type="button" class="btn btn-sm" id="btn-reset-view">Reset view</button>' +
-    '<button type="button" class="btn btn-sm" id="btn-lower-3d">Lower pump</button></div></section>' +
+    '<button type="button" class="btn btn-sm" id="btn-explode-3d">Exploded view</button>' +
+    '<button type="button" class="btn btn-sm" id="btn-lower-3d">Lower pump</button></div>' +
+    '<p class="note-line">Exploded view separates pump, claw and pedestal along the discharge. Lowering bolts the claw to the pump, then drops both down the rails until the hook seats on the pedestal inlet face. Lifting chain is on the pump top.</p></section>' +
     '<section class="panel"><h2 class="section-title">Plan</h2><div class="svg-box">' + Draw.planSvg(result) + '</div></section>' +
     '<section class="panel"><h2 class="section-title">Section</h2><div class="svg-box">' + Draw.sectionSvg(result) + '</div></section>';
 }
@@ -266,6 +268,8 @@ function mount3d() {
     viewer.controls.domElement = viewer.renderer.domElement;
   }
   viewer.build(result);
+  const shot = new URLSearchParams(location.search).get('shot');
+  if (shot === 'explode') viewer.setExploded(true);
 }
 
 function bind() {
@@ -295,6 +299,7 @@ function bind() {
   on('in-inter', 'onchange', (e) => { state.rails.useIntermediate = e.target.checked; render(); });
   on('btn-lower', 'onclick', () => { setTab('views'); setTimeout(() => viewer && viewer.playLower(), 50); });
   on('btn-lower-3d', 'onclick', () => viewer && viewer.playLower());
+  on('btn-explode-3d', 'onclick', () => viewer && viewer.setExploded(!viewer.exploded));
   on('btn-reset-view', 'onclick', () => viewer && viewer.resetView());
   document.querySelectorAll('[data-pump]').forEach((b) => { b.onclick = () => { const v = b.getAttribute('data-pump'); pipePump = v === 'header' ? 'header' : parseInt(v, 10); render(); }; });
   on('in-return', 'onchange', (e) => { state.returnOpen = e.target.checked; simOut = null; render(); });
@@ -410,11 +415,12 @@ function applyShot() {
     state = D.defaultState();
   }
   const q = params.get('shot');
-  if (q === '3d') tab = 'views';
+  if (q === '3d' || q === 'explode') tab = 'views';
   else if (q === 'rails') tab = 'rails';
   else if (q === 'sim') tab = 'sim';
   else if (q === 'bom') tab = 'bom';
   else if (q === 'pipe') tab = 'pipe';
+  else if (q === 'notes') tab = 'notes';
 }
 
 document.querySelectorAll('.tab-btn').forEach((b) => { b.onclick = () => setTab(b.getAttribute('data-tab')); });

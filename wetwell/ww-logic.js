@@ -338,11 +338,13 @@
     if (rails.used) {
       var mat = state.rails.material === '316' ? '316 stainless' : 'galvanised';
       var sz = (D.RAIL_SIZES.filter(function (s) { return s.id === state.rails.size; })[0] || {}).name || state.rails.size;
-      add('pedestal', 'Duckfoot pedestal / discharge connection, rails slot into the top, flanged outlet facing up', rails.pedestals, 'nr', 'Bolted to the floor. Outlet in line with the guide rails. Maker-specific. ⚠');
-      add('seal', 'Pedestal seal', rails.seals, 'nr', 'Listed in the Sulzer ABS pedestal kit. Pump weight pulls the claw onto the face. ⚠ Confirm the kit for the pump.');
-      add('claw', 'Pump guide claw / sliding bracket', rails.claws, 'nr', 'Bolts to the pump outlet flange and hooks the pedestal face. ⚠');
-      add('upper', 'Upper guide-rail bracket', rails.upper, 'nr', '');
-      add('inter', 'Intermediate guide-rail bracket (clamped to rising main)', rails.intermediate, 'nr', 'Spacing user-set. No published max found. ⚠');
+      var pedNote = 'Flygt discharge connection: cast iron, vertical inlet face, flanged outlet up, integrated lower guide-bar support. Sulzer HD pedestal DN100–800: same wet-well order, guide piece on the casting. Mass and envelope are model-specific. ⚠';
+      if (state.dn === 150) pedNote += ' Sulzer drawing 310101564 is an XFP 155G-CB2 DN150 twin-rail example, not a generic pedestal size.';
+      add('pedestal', 'Discharge connection / pedestal: vertical inlet face, 90° bend, top outlet flange', rails.pedestals, 'nr', pedNote);
+      add('seal', 'Pedestal face seal', rails.seals, 'nr', 'Sulzer XFP: O-ring or seal, coupling by seal and pump weight. Flygt: metal-to-metal flange contact. Confirm the maker for this pump. ⚠');
+      add('claw', 'Sliding bracket / claw', rails.claws, 'nr', 'Bolts to the pump discharge flange. Guide piece rides the twin rails. Hook seats on the top of the pedestal inlet face. Flygt calls this the sliding bracket; Sulzer calls it the pedestal bracket. ⚠');
+      add('upper', 'Upper guide-bar holder, capping both rails and tying them to the riser', rails.upper, 'nr', 'Flygt guide system Issue 7: upper guide holder. Intermediate holders clamp to the discharge pipe. ⚠');
+      add('inter', 'Intermediate guide-bar holder (clamped to rising main)', rails.intermediate, 'nr', 'Flygt lists holders by discharge DN, including DN150. Spacing is user-set. No published maximum spacing was found. ⚠');
       add('ext', 'Guide-rail extension piece / bracket', rails.extensions, 'nr', 'Needed when cut length exceeds 6 m stock. ⚠');
       add('bar3', sz + ' guide rail, ' + mat + ', 3 m stock bar', rails.bars3, 'nr', 'Cut to ' + rails.cutM.toFixed(2) + ' m. Twin rails per pump.');
       add('bar6', sz + ' guide rail, ' + mat + ', 6 m stock bar', rails.bars6, 'nr', 'Cut to ' + rails.cutM.toFixed(2) + ' m. Twin rails per pump.');
@@ -676,8 +678,8 @@
     for (var i = 0; i < s.pumpCount; i++) {
       var origin = {
         x: pumps[i].x,
-        y: s.mount === 'wet' ? 0.62 : 0.45,
-        z: pumps[i].z
+        y: s.mount === 'wet' ? 0.58 : 0.45,
+        z: pumps[i].z + (s.mount === 'wet' ? 0.16 : 0)
       };
       if (s.mount === 'dry' && s.well.dryWell) {
         origin.z = (s.well.shape === 'rect' ? num(s.well.widthM, 2.2) / 2 : num(s.well.diameterM, 2.4) / 2) + 0.4;

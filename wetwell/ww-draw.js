@@ -64,11 +64,16 @@
     result.pumps.forEach(function (p, i) {
       var px = X(p.x);
       var py = Y(p.z);
-      body += '<circle cx="' + px + '" cy="' + py + '" r="11" fill="#0f766e" stroke="#134e4a" stroke-width="1.5"/>';
-      body += '<text x="' + px + '" y="' + (py + 4) + '" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">P' + (i + 1) + '</text>';
       if (s.mount === 'wet') {
-        body += '<circle cx="' + (px - 7) + '" cy="' + py + '" r="2.4" fill="none" stroke="#64748b" stroke-width="1.2"/>';
-        body += '<circle cx="' + (px + 7) + '" cy="' + py + '" r="2.4" fill="none" stroke="#64748b" stroke-width="1.2"/>';
+        body += '<rect x="' + (px - 8) + '" y="' + (Y(p.z + 0.16) - 7) + '" width="16" height="13" fill="#64748b" stroke="#334155" stroke-width="1"/>';
+        body += '<circle cx="' + (px - 5) + '" cy="' + Y(p.z + 0.05) + '" r="2.3" fill="none" stroke="#57534e" stroke-width="1.2"/>';
+        body += '<circle cx="' + (px + 5) + '" cy="' + Y(p.z + 0.05) + '" r="2.3" fill="none" stroke="#57534e" stroke-width="1.2"/>';
+        body += '<rect x="' + (px - 6) + '" y="' + (Y(p.z - 0.12) - 4) + '" width="12" height="8" fill="#2dd4bf" stroke="#0f766e" stroke-width="1"/>';
+        body += '<circle cx="' + px + '" cy="' + Y(p.z - 0.32) + '" r="10" fill="#0f766e" stroke="#134e4a" stroke-width="1.5"/>';
+        body += '<text x="' + px + '" y="' + (Y(p.z - 0.32) + 4) + '" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">P' + (i + 1) + '</text>';
+      } else {
+        body += '<circle cx="' + px + '" cy="' + py + '" r="11" fill="#0f766e" stroke="#134e4a" stroke-width="1.5"/>';
+        body += '<text x="' + px + '" y="' + (py + 4) + '" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">P' + (i + 1) + '</text>';
       }
     });
 
@@ -146,17 +151,26 @@
      * toward the south wall, still using Z so the main reaches the dry well. */
     var zScale = (plotRight - left) / (zMax - zMin);
     result.pumps.forEach(function (p, i) {
-      var px = xOf(p.z) + i * 24;
+      var px = xOf(p.z) + i * 38;
       p._sx = px;
       if (s.mount === 'wet') {
-        body += '<rect x="' + (px - 8) + '" y="' + (bot - 22) + '" width="16" height="18" fill="#0f766e"/>';
-        body += '<rect x="' + (px - 10) + '" y="' + (bot - 10) + '" width="20" height="8" fill="#334155"/>';
-        body += '<rect x="' + (px - 5) + '" y="' + (yOf(0.62) - 4) + '" width="10" height="6" fill="#1e293b"/>';
         var railTop = yOf(depth - (s.rails.upperDropM || 0.25));
-        body += '<line x1="' + (px - 6) + '" y1="' + railTop + '" x2="' + (px - 6) + '" y2="' + (bot - 10) + '" stroke="#64748b" stroke-width="1.6"/>';
-        body += '<line x1="' + (px + 6) + '" y1="' + railTop + '" x2="' + (px + 6) + '" y2="' + (bot - 10) + '" stroke="#64748b" stroke-width="1.6"/>';
-        body += '<rect x="' + (px - 8) + '" y="' + (railTop - 3) + '" width="16" height="4" fill="#475569"/>';
-        body += '<rect x="' + (px - 9) + '" y="' + (yOf(0.55) - 5) + '" width="18" height="8" fill="none" stroke="#9a3412" stroke-width="1.4"/>';
+        var pumpX = px - 24;
+        var clawX = px - 8;
+        var railX = px + 3;
+        var pedX = px + 12;
+        var riserX = px + 22;
+        body += '<rect x="' + (pumpX - 10) + '" y="' + (bot - 32) + '" width="20" height="18" rx="3" fill="#0f766e"/>';
+        body += '<rect x="' + (pumpX - 5) + '" y="' + (bot - 46) + '" width="10" height="14" fill="#134e4a"/>';
+        body += '<line x1="' + pumpX + '" y1="' + (bot - 46) + '" x2="' + pumpX + '" y2="' + (bot - 58) + '" stroke="#a8a29e" stroke-width="1.6"/>';
+        body += '<rect x="' + (clawX - 6) + '" y="' + (bot - 30) + '" width="12" height="14" fill="#0d9488" stroke="#115e59" stroke-width="1"/>';
+        body += '<rect x="' + (clawX - 5) + '" y="' + (bot - 36) + '" width="11" height="6" fill="#115e59"/>';
+        body += '<rect x="' + (pedX - 9) + '" y="' + (bot - 26) + '" width="20" height="18" fill="#64748b"/>';
+        body += '<rect x="' + (pedX - 3) + '" y="' + (yOf(0.50)) + '" width="12" height="7" fill="#334155"/>';
+        body += '<rect x="' + (riserX - 4) + '" y="' + (yOf(0.52)) + '" width="8" height="' + (bot - 8 - yOf(0.52)) + '" fill="#b45309"/>';
+        body += '<line x1="' + railX + '" y1="' + railTop + '" x2="' + railX + '" y2="' + (bot - 14) + '" stroke="#57534e" stroke-width="2"/>';
+        body += '<rect x="' + (railX - 8) + '" y="' + (railTop - 3) + '" width="' + (riserX - railX + 14) + '" height="5" fill="#78716c"/>';
+        px = pumpX;
       } else {
         var dx = well.dryWell ? wallX + 18 + i * 16 : px;
         body += '<rect x="' + (dx - 8) + '" y="' + (bot - 28) + '" width="16" height="22" fill="#0f766e"/>';
