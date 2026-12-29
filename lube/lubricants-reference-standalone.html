@@ -94,6 +94,19 @@
   .lr-app .c-no { background: #f7d4d0; color: #8e1e16; font-weight: 700; }
   .lr-app .c-test { background: #f7ebc8; color: #7a5a00; font-weight: 700; }
   .lr-app .empty { color: var(--muted); font-style: italic; }
+  .lr-app .suggest { display: grid; gap: 6px; margin: 0 0 10px; }
+  .lr-app .suggest button {
+    width: 100%; text-align: left; padding: 9px 10px; border: 1px solid #b9c3cf; border-radius: 7px;
+    background: #fff; color: var(--ink); font-size: .95rem; cursor: pointer;
+  }
+  .lr-app .kv { display: grid; grid-template-columns: 7.2rem 1fr; gap: 4px 10px; margin: 8px 0; }
+  .lr-app .kv dt { color: var(--muted); font-size: .82rem; font-weight: 700; }
+  .lr-app .kv dd { margin: 0; overflow-wrap: anywhere; }
+  .lr-app .src-list { margin: 6px 0 0; padding-left: 18px; }
+  .lr-app .src-list li { margin: 0 0 8px; overflow-wrap: anywhere; }
+  @media (max-width: 420px) {
+    .lr-app .kv { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body class="lr-app">
@@ -120,6 +133,8 @@
     <button type="button" data-mode="calc">🧮 Calculator</button>
     <button type="button" data-mode="fittings">🔩 Fittings</button>
     <button type="button" data-mode="catalogue">📖 Catalogue</button>
+    <button type="button" data-mode="equiv">🛢️ Equivalent oil</button>
+    <button type="button" data-mode="sources">📚 Sources</button>
     <button type="button" data-mode="wras">🚰 WRAS list</button>
   </div>
 </nav>
@@ -156,6 +171,8 @@
  *   LUBE_DATA.machines      plant types and the specs / products that suit them
  *   LUBE_DATA.products      UK-available oils and greases, each cited
  *   LUBE_DATA.wras          WRAS section 5160 listings (read 8 Dec 2026)
+ *   LUBE_DATA.oilIndex      searchable oil names, including sourced legacy names
+ *   LUBE_DATA.oilGaps       known gaps for the Equivalent oil section
  *   LUBE_DATA.fittings      grease nipples: threads, hex, tap / die, coupler
  *   LUBE_DATA.calc          SKF quantity and interval constants
  *
@@ -428,6 +445,169 @@ const LUBE_DATA = (() => {
       "title": "Tygris PROTEAN Airline Oil technical data sheet (TF7905, Version 2): food-grade airline oil for pneumatic airline systems; synthetic oil; ISO grade 22; operating −20 to 150 °C; NSF Registration No 162787.",
       "url": "https://tygrisindustrial.com/content/TECHDATA/Current/TF7905.pdf",
       "read": "8 Dec 2026"
+    },
+    "mobilgear600xpSeries": {
+      "title": "Mobilgear 600 XP Series product page and PDS (Mobil, read 29 Dec 2026): mineral-based extra-high-performance enclosed-gear oils, ISO VG 68–680; 220 grade typ. 220 / 19.0 mm²/s, VI 97, pour −24 °C, flash 240 °C; DIN 51517-3:2018-09; ISO L-CKD (ISO 12925-1:2024) on VG 68–460; VG 680 is L-CKC.",
+      "url": "https://www.mobil.com/en/lubricants/for-businesses/industrial/lubricants/product-series/mobilgear-600-xp-series",
+      "read": "29 Dec 2026"
+    },
+    "mobilgear600LegacyPds": {
+      "title": "Mobilgear 600 Series product data sheet (hosted copy of the maker sheet): grades 626, 627, 629, 630, 632, 634 and 636; ISO VG 68, 100, 150, 220, 320, 460 and 680; DIN 51517 Part 3 CLP; ISO 12925-1 Type CKC. Typical 630: 220 / 19.5 mm²/s, VI 98, pour −24 °C.",
+      "url": "http://asm-mexico.com.mx/sitio/administrador/descargables/archivos/i16_20140912104421.pdf",
+      "read": "29 Dec 2026",
+      "note": "Hosted copy of an older Mobil PDS, not a current mobil.com page. Used only for the discontinued 600-series identity (name, ISO VG, CLP / CKC, mineral EP gear oil)."
+    },
+    "mobilgear630XrefSwantek": {
+      "title": "SwanTek product listing: MobilGear 600 XP 220 (ex MobilGear 630).",
+      "url": "https://www.swantek.com/html/products/dtf83305.htm",
+      "read": "29 Dec 2026",
+      "note": "Distributor listing, not an ExxonMobil supersession notice. Mapping is flagged ⚠."
+    },
+    "mobilgear630XrefPsc": {
+      "title": "Petroleum Service Company: Mobilgear 600 XP 220 (Formerly: Mobilgear 630).",
+      "url": "https://petroleumservicecompany.com/mobilgear-600-xp-220/",
+      "read": "29 Dec 2026",
+      "note": "Distributor listing, not an ExxonMobil supersession notice. Mapping is flagged ⚠."
+    },
+    "mobilgear600XrefMullen": {
+      "title": "Mullen Oil industrial cross-reference (Mobil column): 626 with 600XP68, 627 with 600XP100, 629 with 600XP150, 630 with 600XP220, 632 with 600XP320, 634 with 600XP460, 636 with 600XP680.",
+      "url": "http://www.mullen oil.com/images/1701-xref-Mobil.pdf".replace(" ", ""),
+      "read": "29 Dec 2026",
+      "note": "Distributor cross-reference chart, not an ExxonMobil supersession notice. Mapping is flagged ⚠."
+    },
+    "omalaS2G220": {
+      "title": "Shell Omala S2 G 220 technical data sheet v 4.2, 16 May 2016. Previous Name: Shell Omala Oils. ISO VG 220, DIN 51517-3 CLP, ISO 12925-1 CKD; typ. 220 / 19.4 mm²/s, VI 100, density 899 kg/m³.",
+      "url": "https://www.shell-livedocs.com/data/published/en-US/d89dff22-e693-4fb4-ae47-1fc6a7e8dc1a.pdf",
+      "read": "29 Dec 2026"
+    },
+    "omalaS2GxFromS2G": {
+      "title": "OlieOnline Shell Omala S2 G page: Omala S2 GX described as Previous Omala S2 G; S2 GX 220 previously Omala 220, S2 G 220 or F 220.",
+      "url": "https://www.olieonline.co.uk/shell-oil/omala/s2-g",
+      "read": "29 Dec 2026",
+      "note": "Distributor page, not a Shell supersession notice. S2 G / Omala F → S2 GX mapping is flagged ⚠. Shell Omala Oils → Omala S2 G is taken from the Shell S2 G data sheet."
+    },
+    "tellusS2M46": {
+      "title": "Shell Tellus S2 M 46 technical data sheet v 3.5, 27 Dec 2016. Previous Name: Shell Tellus Oils. ISO VG 46, ISO HM, DIN 51524 Part 2 HLP; typ. 46 / 6.7 mm²/s, VI 98.",
+      "url": "https://www.shell-livedocs.com/data/published/en-US/7aabe8c2-f28f-4e57-8b5b-309474ae25e1.pdf",
+      "read": "29 Dec 2026"
+    },
+    "tellusS2MxReplace": {
+      "title": "Shell Tellus S2 MX French product sheet (Maagtechnic / Eriks copy, 01.06.2017): Tellus S2 MX, Remplace Tellus S2 M; DIN 51524-2 HLP, ISO 11158 HM; VG 46 typ. 46 / 6.9 mm²/s, VI 105.",
+      "url": "https://eriksdigitalcdn.azureedge.net/hlr-system/shell/documents/shell%20tellus%20s2%20mx_f.pdf",
+      "read": "29 Dec 2026",
+      "note": "Maker-branded sheet hosted by a distributor. Current English Tellus S2 MX 46 TDS (v 4.4, 18 Sep 2026) does not print the previous name."
+    },
+    "carterEp": {
+      "title": "TotalEnergies Carter EP technical data sheet V.01/2023: mineral oil for enclosed gear drives; DIN 51517 Part 3 CLP, ISO 12925-1 CKD/CKSMP; not compatible with PAG. EP 220 typ. 220 / 19 mm²/s, VI 97, density 894 kg/m³, pour < −12 °C.",
+      "url": "https://evosupplygroupcatalog.sfo3.digitaloceanspaces.com/brands/files/Total/227720-PDS.pdf",
+      "read": "29 Dec 2026"
+    },
+    "renolinClp220": {
+      "title": "FUCHS RENOLIN CLP 220 product page (fuchs.com, read 29 Dec 2026): mineral-oil-based CLP gear oil; DIN 51517-3, ISO 12925-1 CKC/CKD/CKSMP; typ. 220 / 18.9 mm²/s, VI 96, density 892 kg/m³, pour −21 °C, flash >240 °C.",
+      "url": "https://www.fuchs.com/de/en/product/product/149099-RENOLIN-CLP-220/",
+      "read": "29 Dec 2026"
+    },
+    "kluberoilGem1N": {
+      "title": "Klüberoil GEM 1 N product information, edition 14.11.2024 (hosted copy of the Klüber PI): mineral-oil gear and multipurpose oils; GEM 1-220 N ISO VG 220, DIN 51502 CLP 220, ISO 12925-1 CKC 220; typ. 220 / 19 mm²/s, VI ≥90, density approx. 890 kg/m³, pour ≤ −10 °C.",
+      "url": "https://euro-industry.com/mdf/pdf/Kl%C3%BCber/GEM%201/klueberoil-gem-1-n-tds-datasheet.pdf",
+      "read": "29 Dec 2026",
+      "note": "Klüber.com product page confirms mineral oil and DIN 51517-3 CLP; the numeric table was read from this hosted PI because the Klüber download requires a login."
+    },
+    "kluberoilGem1NPage": {
+      "title": "Klüberoil GEM 1-220 N product page (klueber.com): high-performance gear and multipurpose oil based on mineral oil; exceeds DIN 51517-3 CLP.",
+      "url": "https://www.klueber.com/us/en/products-service/products/klueberoil-gem-1-220-n/10730/",
+      "read": "29 Dec 2026"
+    },
+    "glygoyleSeries": {
+      "title": "Mobil Glygoyle Series product page (Mobil, read 29 Dec 2026): fully synthetic PAG gear, bearing and compressor oils; Glygoyle 220 typ. 220 / 38.1 mm²/s, VI 225, pour −33 °C, flash 265 °C, density 1.077 g/cm³; DIN 51517-3; ISO L-CKPG; not compatible with mineral oils and most other synthetics. NSF H1 is listed by Mobil for ISO VG 150–1000; this app does not badge H1 unless the White Book extract already holds that registration.",
+      "url": "https://www.mobil.com/en/lubricants/for-businesses/industrial/lubricants/product-series/mobil-glygoyle-series-oils",
+      "read": "29 Dec 2026"
+    },
+    "klubersynthGh6": {
+      "title": "Klübersynth GH 6 product information, edition 01.09.2022 (hosted copy): polyglycol gear oils; GH 6-220 ISO VG 220, DIN 51502 CLP PG 220, ISO 12925-1 CKC 220; typ. 220 / 40 mm²/s, VI ≥220, density ca. 1060 kg/m³, pour ≤ −35 °C.",
+      "url": "https://eurohandler.com/wp-content/uploads/pmedia/ID9b72a6bdb6_DL_01.pdf",
+      "read": "29 Dec 2026"
+    },
+    "klubersynthGh6Page": {
+      "title": "Klübersynth GH 6-220 product page (klueber.com): synthetic gear oil based on polyglycol; exceeds DIN 51517-3 CLP.",
+      "url": "https://www.klueber.com/us/en/products-service/products/kluebersynth-gh-6-220/327888/",
+      "read": "29 Dec 2026"
+    },
+    "renolinUnisynClp220": {
+      "title": "FUCHS RENOLIN UNISYN CLP 220 product page: fully synthetic PAO industrial gear oil; DIN 51517-3 CLP, ISO 12925-1 CKC/CKD/CKE/CKSMP; typ. 220 / 26.7 mm²/s, VI 155, density 854 kg/m³, pour −42 °C, flash 260 °C.",
+      "url": "https://www.fuchs.com/ch/en/product/product/157110-RENOLIN-UNISYN-CLP-220/",
+      "read": "29 Dec 2026"
+    },
+    "mobilDte20": {
+      "title": "Mobil DTE 20 Series product page (Mobil, read 29 Dec 2026): anti-wear hydraulic oils; DTE 25 is ISO VG 46, typ. 44.2 / 6.7 mm²/s, VI 98, pour −27 °C, flash 232 °C; series meets DIN 51524-2:2006-09.",
+      "url": "https://www.mobil.com/en/lubricants/for-businesses/industrial/lubricants/product-series/mobil-dte-20-series",
+      "read": "29 Dec 2026",
+      "note": "The current series page does not name the base-oil type in words. DTE 25 is treated as a mineral-type HM/HLP hydraulic oil only for matching against other HM/HLP products; confirm the current PDS."
+    },
+    "azollaZs": {
+      "title": "TotalEnergies Azolla ZS technical data sheet V.11/2024: anti-wear hydraulic oils; ISO 11158 HM, DIN 51524 P2 HLP. ZS 46 typ. 46 / 7.2 mm²/s, VI 113, density 858 kg/m³, pour −36 °C, flash 248 °C.",
+      "url": "https://www.oliehandel.nl/pub/media/files/product-information/TDS_TOTAL_AZOLLA-ZS-46_161_EN.pdf",
+      "read": "29 Dec 2026"
+    },
+    "renolinB15Vg46": {
+      "title": "FUCHS RENOLIN B 15 VG 46 product page: HLP 46 / ISO HM hydraulic oil; typ. 46 / 6.9 mm²/s, VI 105, density 875 kg/m³, pour −24 °C, flash 210 °C.",
+      "url": "https://www.fuchs.com/de/en/product/product/149041-RENOLIN-B-15-VG-46/",
+      "read": "29 Dec 2026"
+    },
+    "mobilDte700": {
+      "title": "Mobil DTE 700 Series product page (Mobil, read 29 Dec 2026): zinc-free turbine oils; DTE 746 is ISO VG 46, typ. 44.1 / 6.9 mm²/s, VI 113; DIN 51515-1 and -2; ISO 8068 L-TSA on 732 only in the table read — 746 meets ASTM D4304 Type I and III, DIN 51515-1/-2, JIS K-2213 Type 2.",
+      "url": "https://www.mobil.com/en/lubricants/for-businesses/industrial/lubricants/product-series/mobil-dte-700-series",
+      "read": "29 Dec 2026"
+    },
+    "turboT46": {
+      "title": "Shell Turbo Oil T 46 technical data sheet (Shell livedocs): hydrotreated base oils, zinc-free R&O turbine oil; ISO 8068 L-TGA/L-TSA; DIN 51515-1 L-TD; typ. 46.0 / 6.90 cSt, VI 105, density 858 kg/m³, pour max −27 °C, flash min 220 °C.",
+      "url": "https://www.shell-livedocs.com/data/published/en-US/0867bc99-73a1-4aee-86da-71d584ac4375.pdf",
+      "read": "29 Dec 2026"
+    },
+    "perfectoT": {
+      "title": "Castrol Perfecto T Range product data sheet, 4 Jul 2019: mineral turbine oils; Perfecto T 46 typ. 46 / 6.7 mm²/s, VI 102, density 877 kg/m³, pour −12 °C; DIN 51515 Part 1 (L-TD).",
+      "url": "https://dfsi.co.nz/wp-content/uploads/2020/09/Perfecto-T-TDS.pdf",
+      "read": "29 Dec 2026"
+    },
+    "preslia46": {
+      "title": "TotalEnergies Preslia technical data sheet, 17 Jul 2023: turbine oils; Preslia 46 typ. 46 / 6.94 mm²/s, VI 107, density 857 kg/m³, pour −15 °C, flash 230 °C; ISO 8068, DIN 51515 Parts I and II.",
+      "url": "https://www.oliehandel.nl/pub/media/files/product-information/TDS_TOTAL_PRESLIA-46_693_EN.pdf",
+      "read": "29 Dec 2026"
+    },
+    "aircolPd": {
+      "title": "Castrol Aircol PD product data sheet, 20 Jun 2016: mineral compressor oils; Aircol PD 46 typ. 46 / 6.7 mm²/s, VI 100, density 880 kg/m³, pour −21 °C, flash 232 °C; DIN 51506 VDL; ISO 6743-3 DAG for rotary, DAA/DAB for reciprocating. PD 32 and 46 are the rotary grades on that sheet.",
+      "url": "https://www.unilub.eu/cloud/castrol_aircol_pd_tds-en.pdf",
+      "read": "29 Dec 2026"
+    },
+    "dacnisSh": {
+      "title": "TotalEnergies Dacnis SH technical data sheet V.06/2024: PAO synthetic oils mainly for rotary screw air compressors (VG 32/46/68); ISO 6743-3 DAJ, DIN 51506 VDL. SH 46 typ. 46 mm²/s at 40 °C, VI 140, density 838 kg/m³, pour −58 °C, flash 240 °C.",
+      "url": "https://olejspol.cz/media/35/00/bc/1759922870/TDS_TOTAL_DACNIS-SH-32_H0M_EN.pdf?ts=1759922870",
+      "read": "29 Dec 2026"
+    },
+    "renolinUnisynOl46": {
+      "title": "FUCHS RENOLIN UNISYN OL 46 product page: PAO compressor oil, DIN 51506 VDL, also DIN 51524-2/3 HLP/HVLP; typ. 46 / 7.9 mm²/s, VI 141, density 841 kg/m³, pour < −60 °C, flash 260 °C.",
+      "url": "https://www.fuchs.com/de/en/product/product/149367-RENOLIN-UNISYN-OL-46/",
+      "read": "29 Dec 2026"
+    },
+    "kluberSummitPs": {
+      "title": "Klüber Lubrication brochure 'Lubrication solutions for air compressors', edition 07.17: Klüber Summit PS 200 is ISO VG 46, typ. 46 / 6.8 mm²/s, VI ≥90, flash ≥210 °C, pour ≤ −30 °C; PS oils based on hydrogenated mineral oil and synthetic ester, for screw, piston and vane compressors.",
+      "url": "https://www.klueber.com/ecoma/files/Lubrication_solutions_for__air_compressors.pdf",
+      "read": "29 Dec 2026"
+    },
+    "omalaS2Gx150": {
+      "title": "Shell Omala S2 GX 150 technical data sheet (AU) v 1.0, 18 Mar 2026: ISO VG 150, typ. 150 / 15 mm²/s, VI 98, pour −24 °C, density 897 kg/m³; ISO 12925-1 CKD.",
+      "url": "https://www.shell-livedocs.com/data/published/en-AU/4aacb5dc-0c12-4bc6-b77c-640ddb742c7e.pdf",
+      "read": "29 Dec 2026"
+    },
+    "alphaSpRange": {
+      "title": "Castrol Alpha SP Range product data sheet, 5 Jul 2019: mineral EP gear oils; DIN 51517 Part 3 CLP. SP 150 typ. 150 / 14.5 mm²/s; SP 320 typ. 320 / 24.0 mm²/s.",
+      "url": "https://www.castrol.com/content/dam/castrol/master-site/en/global-ia/home/africa/documents/industries/alpha-sp-range-pds.pdf",
+      "read": "29 Dec 2026"
+    },
+    "tellusS2Mx32": {
+      "title": "Shell Tellus S2 MX 32 technical data sheet: ISO HM, DIN 51524 Part 2 HLP; typ. 32 / 5.4 mm²/s, VI 105.",
+      "url": "https://www.shell-livedocs.com/data/published/en-US/97977144-c33d-47ab-bbdb-0084cfbdb60e.pdf",
+      "read": "29 Dec 2026"
     }
   };
 
@@ -2794,6 +2974,663 @@ const LUBE_DATA = (() => {
         "wrasDir"
       ],
       "ukCommon": true
+    },
+    {
+          "id": "mobilgear-600-xp-150",
+          "brand": "Mobil",
+          "name": "Mobilgear 600 XP 150",
+          "kind": "gear-oil",
+          "isoVg": 150,
+          "din": [
+                "CLP 150"
+          ],
+          "isoSpec": [
+                "DIN 51517-3",
+                "ISO 12925-1 CKD"
+          ],
+          "baseOil": "mineral",
+          "vis40": 150,
+          "vis100": 14.7,
+          "vi": 97,
+          "pourC": -24,
+          "flashC": 230,
+          "density15": 890,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "Mineral EP enclosed-gear oil, ISO VG 150, DIN 51517-3. Mobil lists VG 150 among the 600 XP grades that meet ISO L-CKD.",
+          "sources": [
+                "mobilgear600xpSeries"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "mobilgear-600-xp-320",
+          "brand": "Mobil",
+          "name": "Mobilgear 600 XP 320",
+          "kind": "gear-oil",
+          "isoVg": 320,
+          "din": [
+                "CLP 320"
+          ],
+          "isoSpec": [
+                "DIN 51517-3",
+                "ISO 12925-1 CKD"
+          ],
+          "baseOil": "mineral",
+          "vis40": 320,
+          "vis100": 24.1,
+          "vi": 97,
+          "pourC": -24,
+          "flashC": 240,
+          "density15": 900,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "Mineral EP enclosed-gear oil, ISO VG 320, DIN 51517-3.",
+          "sources": [
+                "mobilgear600xpSeries"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "omala-s2-gx-150",
+          "brand": "Shell",
+          "name": "Omala S2 GX 150",
+          "kind": "gear-oil",
+          "isoVg": 150,
+          "din": [
+                "CLP 150"
+          ],
+          "isoSpec": [
+                "ISO 12925-1 CKD"
+          ],
+          "baseOil": "mineral",
+          "vis40": 150,
+          "vis100": 15,
+          "vi": 98,
+          "pourC": -24,
+          "density15": 897,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "Shell mineral EP industrial gear oil, ISO VG 150.",
+          "sources": [
+                "omalaS2Gx150"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "alpha-sp-150",
+          "brand": "Castrol",
+          "name": "Alpha SP 150",
+          "kind": "gear-oil",
+          "isoVg": 150,
+          "din": [
+                "CLP 150"
+          ],
+          "isoSpec": [
+                "DIN 51517 Part 3"
+          ],
+          "baseOil": "mineral",
+          "vis40": 150,
+          "vis100": 14.5,
+          "wras": null,
+          "nsf": null,
+          "use": "Castrol mineral EP industrial gear oil, ISO VG 150, DIN 51517-3 CLP.",
+          "sources": [
+                "alphaSpRange"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "alpha-sp-320",
+          "brand": "Castrol",
+          "name": "Alpha SP 320",
+          "kind": "gear-oil",
+          "isoVg": 320,
+          "din": [
+                "CLP 320"
+          ],
+          "isoSpec": [
+                "DIN 51517 Part 3"
+          ],
+          "baseOil": "mineral",
+          "vis40": 320,
+          "vis100": 24,
+          "wras": null,
+          "nsf": null,
+          "use": "Castrol mineral EP industrial gear oil, ISO VG 320, DIN 51517-3 CLP.",
+          "sources": [
+                "alphaSpRange"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "carter-ep-220",
+          "brand": "TotalEnergies",
+          "name": "Carter EP 220",
+          "kind": "gear-oil",
+          "isoVg": 220,
+          "din": [
+                "CLP 220"
+          ],
+          "isoSpec": [
+                "DIN 51517-3 CLP",
+                "ISO 12925-1 CKD",
+                "ISO 12925-1 CKSMP"
+          ],
+          "baseOil": "mineral",
+          "vis40": 220,
+          "vis100": 19,
+          "vi": 97,
+          "pourC": -12,
+          "pourNote": "TDS: pour point < −12 °C.",
+          "flashC": 220,
+          "flashNote": "Open cup > 220 °C",
+          "density15": 894,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "TotalEnergies mineral EP oil for enclosed gear drives, ISO VG 220. TDS: not compatible with PAG lubricants.",
+          "sources": [
+                "carterEp"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "renolin-clp-220",
+          "brand": "Fuchs",
+          "name": "Renolin CLP 220",
+          "kind": "gear-oil",
+          "isoVg": 220,
+          "din": [
+                "CLP 220"
+          ],
+          "isoSpec": [
+                "DIN 51517-3",
+                "ISO 12925-1 CKC",
+                "ISO 12925-1 CKD",
+                "ISO 12925-1 CKSMP"
+          ],
+          "baseOil": "mineral",
+          "vis40": 220,
+          "vis100": 18.9,
+          "vi": 96,
+          "pourC": -21,
+          "flashC": 240,
+          "flashNote": ">240 °C",
+          "density15": 892,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "FUCHS mineral CLP gear oil, ISO VG 220.",
+          "sources": [
+                "renolinClp220"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "kluberoil-gem-1-220-n",
+          "brand": "Klüber",
+          "name": "Klüberoil GEM 1-220 N",
+          "kind": "gear-oil",
+          "isoVg": 220,
+          "din": [
+                "CLP 220"
+          ],
+          "isoSpec": [
+                "DIN 51517-3",
+                "ISO 12925-1 CKC 220"
+          ],
+          "baseOil": "mineral",
+          "vis40": 220,
+          "vis100": 19,
+          "vi": 90,
+          "viNote": "PI: VI ≥ 90.",
+          "pourC": -10,
+          "pourNote": "PI: pour point ≤ −10 °C.",
+          "flashC": 200,
+          "flashNote": "≥ 200 °C",
+          "density15": 890,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "Klüber mineral gear and multipurpose oil, ISO VG 220. Exceeds DIN 51517-3 CLP; ISO 12925-1 CKC 220.",
+          "sources": [
+                "kluberoilGem1N",
+                "kluberoilGem1NPage"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "glygoyle-220",
+          "brand": "Mobil",
+          "name": "Glygoyle 220",
+          "kind": "gear-oil",
+          "isoVg": 220,
+          "din": [
+                "CLP 220"
+          ],
+          "isoSpec": [
+                "DIN 51517-3",
+                "ISO 12925-1 CKPG"
+          ],
+          "baseOil": "polyalkylene glycol",
+          "vis40": 220,
+          "vis100": 38.1,
+          "vi": 225,
+          "pourC": -33,
+          "flashC": 265,
+          "density15": 1077,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "Mobil PAG gear, bearing and compressor oil, ISO VG 220. Not compatible with mineral oils or PAO. Drain and flush before a change-over. Mobil lists NSF H1 for ISO VG 150–1000; this catalogue does not badge H1 without a White Book number from the existing extract.",
+          "sources": [
+                "glygoyleSeries"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "klubersynth-gh-6-220",
+          "brand": "Klüber",
+          "name": "Klübersynth GH 6-220",
+          "kind": "gear-oil",
+          "isoVg": 220,
+          "din": [
+                "CLP PG 220"
+          ],
+          "isoSpec": [
+                "DIN 51517-3",
+                "ISO 12925-1 CKC 220"
+          ],
+          "baseOil": "polyalkylene glycol",
+          "vis40": 220,
+          "vis100": 40,
+          "vi": 220,
+          "viNote": "PI: VI ≥ 220.",
+          "pourC": -35,
+          "pourNote": "PI: pour point ≤ −35 °C.",
+          "flashC": 250,
+          "flashNote": "≥ 250 °C",
+          "density15": 1060,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "Klüber polyglycol (PAG) gear oil, ISO VG 220, CLP PG 220. PAG is not mixed with mineral or PAO oils.",
+          "sources": [
+                "klubersynthGh6",
+                "klubersynthGh6Page"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "renolin-unisyn-clp-220",
+          "brand": "Fuchs",
+          "name": "Renolin Unisyn CLP 220",
+          "kind": "gear-oil",
+          "isoVg": 220,
+          "din": [
+                "CLP 220"
+          ],
+          "isoSpec": [
+                "DIN 51517-3",
+                "ISO 12925-1 CKD"
+          ],
+          "baseOil": "PAO",
+          "vis40": 220,
+          "vis100": 26.7,
+          "vi": 155,
+          "pourC": -42,
+          "flashC": 260,
+          "density15": 854,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "FUCHS PAO synthetic industrial gear oil, ISO VG 220, DIN 51517-3 CLP.",
+          "sources": [
+                "renolinUnisynClp220"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "tellus-s2-mx-32",
+          "brand": "Shell",
+          "name": "Tellus S2 MX 32",
+          "kind": "hydraulic-oil",
+          "isoVg": 32,
+          "din": [
+                "HLP 32"
+          ],
+          "isoSpec": [
+                "ISO 11158 HM",
+                "DIN 51524 Part 2 HLP"
+          ],
+          "baseOil": "mineral",
+          "vis40": 32,
+          "vis100": 5.4,
+          "vi": 105,
+          "wras": null,
+          "nsf": null,
+          "use": "Shell Group II anti-wear hydraulic oil, ISO VG 32, HM / HLP.",
+          "sources": [
+                "tellusS2Mx32"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "dte-25",
+          "brand": "Mobil",
+          "name": "DTE 25",
+          "kind": "hydraulic-oil",
+          "isoVg": 46,
+          "din": [
+                "HLP 46"
+          ],
+          "isoSpec": [
+                "DIN 51524-2"
+          ],
+          "baseOil": "mineral",
+          "vis40": 44.2,
+          "vis100": 6.7,
+          "vi": 98,
+          "pourC": -27,
+          "flashC": 232,
+          "wras": null,
+          "nsf": null,
+          "unverified": "Base-oil type is not named on the current Mobil DTE 20 Series page (read 29 Dec 2026). Treated as a mineral-type HM/HLP oil for matching only.",
+          "use": "Mobil DTE 20 Series anti-wear hydraulic oil, ISO VG 46. Meets DIN 51524-2.",
+          "sources": [
+                "mobilDte20"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "azolla-zs-46",
+          "brand": "TotalEnergies",
+          "name": "Azolla ZS 46",
+          "kind": "hydraulic-oil",
+          "isoVg": 46,
+          "din": [
+                "HLP 46"
+          ],
+          "isoSpec": [
+                "ISO 11158 HM",
+                "ISO 6743/4 HM",
+                "DIN 51524 P2 HLP"
+          ],
+          "baseOil": "mineral",
+          "vis40": 46,
+          "vis100": 7.2,
+          "vi": 113,
+          "pourC": -36,
+          "flashC": 248,
+          "density15": 858,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "TotalEnergies anti-wear hydraulic oil, ISO VG 46, HM / HLP.",
+          "sources": [
+                "azollaZs"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "renolin-b-15-vg-46",
+          "brand": "Fuchs",
+          "name": "Renolin B 15 VG 46",
+          "kind": "hydraulic-oil",
+          "isoVg": 46,
+          "din": [
+                "HLP 46"
+          ],
+          "isoSpec": [
+                "DIN 51524-2 HLP",
+                "ISO 6743-4 HM"
+          ],
+          "baseOil": "mineral",
+          "vis40": 46,
+          "vis100": 6.9,
+          "vi": 105,
+          "pourC": -24,
+          "flashC": 210,
+          "density15": 875,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "FUCHS HLP 46 hydraulic oil.",
+          "sources": [
+                "renolinB15Vg46"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "dte-746",
+          "brand": "Mobil",
+          "name": "DTE 746",
+          "kind": "turbine-oil",
+          "isoVg": 46,
+          "din": [],
+          "isoSpec": [
+                "DIN 51515-1",
+                "DIN 51515-2",
+                "ASTM D4304 Type I",
+                "ASTM D4304 Type III"
+          ],
+          "baseOil": "mineral",
+          "vis40": 44.1,
+          "vis100": 6.9,
+          "vi": 113,
+          "pourC": -21,
+          "density15": 860,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "Mobil DTE 700 Series zinc-free turbine oil, ISO VG 46, for steam and gas turbines.",
+          "sources": [
+                "mobilDte700"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "turbo-t-46",
+          "brand": "Shell",
+          "name": "Turbo Oil T 46",
+          "kind": "turbine-oil",
+          "isoVg": 46,
+          "din": [],
+          "isoSpec": [
+                "ISO 8068 L-TSA",
+                "ISO 8068 L-TGA",
+                "DIN 51515-1 L-TD"
+          ],
+          "baseOil": "mineral",
+          "vis40": 46,
+          "vis100": 6.9,
+          "vi": 105,
+          "pourC": -27,
+          "pourNote": "TDS: pour point maximum −27 °C.",
+          "flashC": 220,
+          "flashNote": "COC minimum",
+          "density15": 858,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "Shell hydrotreated R&O turbine oil, ISO VG 46, for industrial steam and light-duty gas turbines.",
+          "sources": [
+                "turboT46"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "perfecto-t-46",
+          "brand": "Castrol",
+          "name": "Perfecto T 46",
+          "kind": "turbine-oil",
+          "isoVg": 46,
+          "din": [],
+          "isoSpec": [
+                "DIN 51515 Part 1 L-TD"
+          ],
+          "baseOil": "mineral",
+          "vis40": 46,
+          "vis100": 6.7,
+          "vi": 102,
+          "pourC": -12,
+          "flashC": 220,
+          "flashNote": "Closed cup",
+          "density15": 877,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "Castrol mineral R&O turbine oil, ISO VG 46.",
+          "sources": [
+                "perfectoT"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "preslia-46",
+          "brand": "TotalEnergies",
+          "name": "Preslia 46",
+          "kind": "turbine-oil",
+          "isoVg": 46,
+          "din": [],
+          "isoSpec": [
+                "ISO 8068",
+                "DIN 51515 Parts I and II"
+          ],
+          "baseOil": "mineral",
+          "vis40": 46,
+          "vis100": 6.94,
+          "vi": 107,
+          "pourC": -15,
+          "flashC": 230,
+          "density15": 857,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "TotalEnergies turbine oil, ISO VG 46, for steam, gas and hydraulic turbines.",
+          "sources": [
+                "preslia46"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "aircol-pd-46",
+          "brand": "Castrol",
+          "name": "Aircol PD 46",
+          "kind": "compressor-oil",
+          "isoVg": 46,
+          "din": [
+                "VDL"
+          ],
+          "isoSpec": [
+                "DIN 51506 VDL",
+                "ISO 6743-3 DAG"
+          ],
+          "baseOil": "mineral",
+          "vis40": 46,
+          "vis100": 6.7,
+          "vi": 100,
+          "pourC": -21,
+          "flashC": 232,
+          "density15": 880,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "Castrol mineral compressor oil. The 2016 PDS recommends PD 32 and 46 for oil-flooded rotary compressors (ISO 6743-3 DAG) and classifies the range DIN 51506 VDL.",
+          "sources": [
+                "aircolPd"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "dacnis-sh-46",
+          "brand": "TotalEnergies",
+          "name": "Dacnis SH 46",
+          "kind": "compressor-oil",
+          "isoVg": 46,
+          "din": [
+                "VDL"
+          ],
+          "isoSpec": [
+                "ISO 6743-3 DAJ",
+                "DIN 51506 VDL"
+          ],
+          "baseOil": "PAO",
+          "vis40": 46,
+          "vi": 140,
+          "pourC": -58,
+          "flashC": 240,
+          "density15": 838,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "TotalEnergies PAO compressor oil, ISO VG 46, for rotary screw air compressors. ISO 6743-3 DAJ.",
+          "sources": [
+                "dacnisSh"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "renolin-unisyn-ol-46",
+          "brand": "Fuchs",
+          "name": "Renolin Unisyn OL 46",
+          "kind": "compressor-oil",
+          "isoVg": 46,
+          "din": [
+                "VDL",
+                "HLP 46",
+                "HVLP 46"
+          ],
+          "isoSpec": [
+                "DIN 51506 VDL",
+                "DIN 51524-2 HLP",
+                "DIN 51524-3 HVLP"
+          ],
+          "baseOil": "PAO",
+          "vis40": 46,
+          "vis100": 7.9,
+          "vi": 141,
+          "pourC": -60,
+          "pourNote": "Page: pour point < −60 °C.",
+          "flashC": 260,
+          "density15": 841,
+          "densityUnit": "kg/m3",
+          "wras": null,
+          "nsf": null,
+          "use": "FUCHS PAO oil for screw compressors, also claimed as HLP/HVLP hydraulic fluid. Matching uses the compressor application when the search is a compressor oil.",
+          "sources": [
+                "renolinUnisynOl46"
+          ],
+          "ukCommon": true
+    },
+    {
+          "id": "summit-ps-200",
+          "brand": "Klüber",
+          "name": "Summit PS 200",
+          "kind": "compressor-oil",
+          "isoVg": 46,
+          "din": [],
+          "isoSpec": [],
+          "baseOil": "mineral/ester",
+          "vis40": 46,
+          "vis100": 6.8,
+          "vi": 90,
+          "viNote": "Brochure: VI ≥ 90.",
+          "pourC": -30,
+          "pourNote": "Brochure: pour point ≤ −30 °C.",
+          "flashC": 210,
+          "flashNote": "≥ 210 °C",
+          "wras": null,
+          "nsf": null,
+          "use": "Klüber Summit PS 200 compressor oil, ISO VG 46, hydrogenated mineral oil with synthetic ester, for screw, piston and vane compressors.",
+          "sources": [
+                "kluberSummitPs"
+          ],
+          "ukCommon": true
     }
   ];
 
@@ -4725,13 +5562,82 @@ const LUBE_DATA = (() => {
     }
   ];
 
+
+  const oilIndex = [
+    { id: "idx-mobilgear-626", brand: "Mobil", name: "Mobilgear 626", aliases: ["Mobilgear 600 626", "Mobil Gear 626"], discontinued: true, app: "gear", isoVg: 68, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP 68", "ISO 12925-1 CKC 68"], specFamily: "clp", specRank: 1, baseOil: "mineral", catalogueId: null, replacementId: "idx-mobilgear-600-xp-68", sources: ["mobilgear600LegacyPds", "mobilgear600XrefMullen"], warn: "⚠ Old→new mapping is from a distributor cross-reference, not an ExxonMobil supersession notice found on 29 Dec 2026." },
+    { id: "idx-mobilgear-627", brand: "Mobil", name: "Mobilgear 627", aliases: ["Mobilgear 600 627"], discontinued: true, app: "gear", isoVg: 100, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP 100", "ISO 12925-1 CKC 100"], specFamily: "clp", specRank: 1, baseOil: "mineral", catalogueId: null, replacementId: "idx-mobilgear-600-xp-100", sources: ["mobilgear600LegacyPds", "mobilgear600XrefMullen"], warn: "⚠ Old→new mapping is from a distributor cross-reference, not an ExxonMobil supersession notice found on 29 Dec 2026." },
+    { id: "idx-mobilgear-629", brand: "Mobil", name: "Mobilgear 629", aliases: ["Mobilgear 600 629"], discontinued: true, app: "gear", isoVg: 150, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP 150", "ISO 12925-1 CKC 150"], specFamily: "clp", specRank: 1, baseOil: "mineral", catalogueId: null, replacementId: "idx-mobilgear-600-xp-150", sources: ["mobilgear600LegacyPds", "mobilgear600XrefMullen"], warn: "⚠ Old→new mapping is from a distributor cross-reference, not an ExxonMobil supersession notice found on 29 Dec 2026." },
+    { id: "idx-mobilgear-630", brand: "Mobil", name: "Mobilgear 630", aliases: ["Mobilgear 600 630", "Mobil Gear 630", "Mobilgear630"], discontinued: true, app: "gear", isoVg: 220, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP 220", "ISO 12925-1 CKC 220"], specFamily: "clp", specRank: 1, baseOil: "mineral", catalogueId: null, replacementId: "idx-mobilgear-600-xp-220", sources: ["mobilgear600LegacyPds", "mobilgear630XrefSwantek", "mobilgear630XrefPsc", "mobilgear600XrefMullen"], warn: "⚠ Several distributor listings state that Mobilgear 600 XP 220 replaces Mobilgear 630. An ExxonMobil supersession notice was not found on 29 Dec 2026." },
+    { id: "idx-mobilgear-632", brand: "Mobil", name: "Mobilgear 632", aliases: ["Mobilgear 600 632"], discontinued: true, app: "gear", isoVg: 320, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP 320", "ISO 12925-1 CKC 320"], specFamily: "clp", specRank: 1, baseOil: "mineral", catalogueId: null, replacementId: "idx-mobilgear-600-xp-320", sources: ["mobilgear600LegacyPds", "mobilgear600XrefMullen"], warn: "⚠ Old→new mapping is from a distributor cross-reference, not an ExxonMobil supersession notice found on 29 Dec 2026." },
+    { id: "idx-mobilgear-634", brand: "Mobil", name: "Mobilgear 634", aliases: ["Mobilgear 600 634"], discontinued: true, app: "gear", isoVg: 460, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP 460", "ISO 12925-1 CKC 460"], specFamily: "clp", specRank: 1, baseOil: "mineral", catalogueId: null, replacementId: "idx-mobilgear-600-xp-460", sources: ["mobilgear600LegacyPds", "mobilgear600XrefMullen"], warn: "⚠ Old→new mapping is from a distributor cross-reference, not an ExxonMobil supersession notice found on 29 Dec 2026." },
+    { id: "idx-mobilgear-636", brand: "Mobil", name: "Mobilgear 636", aliases: ["Mobilgear 600 636"], discontinued: true, app: "gear", isoVg: 680, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP 680", "ISO 12925-1 CKC 680"], specFamily: "clp", specRank: 1, baseOil: "mineral", catalogueId: null, replacementId: "idx-mobilgear-600-xp-680", sources: ["mobilgear600LegacyPds", "mobilgear600XrefMullen"], warn: "⚠ Old→new mapping is from a distributor cross-reference, not an ExxonMobil supersession notice found on 29 Dec 2026." },
+    { id: "idx-mobilgear-600-xp-68", brand: "Mobil", name: "Mobilgear 600 XP 68", aliases: ["Mobilgear 600XP 68", "Mobilgear XP 68"], discontinued: false, app: "gear", isoVg: 68, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP", "ISO 12925-1 CKD"], specFamily: "clp", specRank: 2, baseOil: "mineral", catalogueId: null, replacementId: null, sources: ["mobilgear600xpSeries"] },
+    { id: "idx-mobilgear-600-xp-100", brand: "Mobil", name: "Mobilgear 600 XP 100", aliases: ["Mobilgear 600XP 100"], discontinued: false, app: "gear", isoVg: 100, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP", "ISO 12925-1 CKD"], specFamily: "clp", specRank: 2, baseOil: "mineral", catalogueId: null, replacementId: null, sources: ["mobilgear600xpSeries"] },
+    { id: "idx-mobilgear-600-xp-150", brand: "Mobil", name: "Mobilgear 600 XP 150", aliases: ["Mobilgear 600XP 150"], discontinued: false, app: "gear", isoVg: 150, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP", "ISO 12925-1 CKD"], specFamily: "clp", specRank: 2, baseOil: "mineral", catalogueId: "mobilgear-600-xp-150", replacementId: null, sources: ["mobilgear600xpSeries"] },
+    { id: "idx-mobilgear-600-xp-220", brand: "Mobil", name: "Mobilgear 600 XP 220", aliases: ["Mobilgear 600XP 220", "Mobil Gear 600 XP 220"], discontinued: false, app: "gear", isoVg: 220, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP", "ISO 12925-1 CKD"], specFamily: "clp", specRank: 2, baseOil: "mineral", catalogueId: "mobilgear-600-xp-220", replacementId: null, sources: ["mobilgear600xp", "mobilgear600xpSeries"] },
+    { id: "idx-mobilgear-600-xp-320", brand: "Mobil", name: "Mobilgear 600 XP 320", aliases: ["Mobilgear 600XP 320"], discontinued: false, app: "gear", isoVg: 320, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP", "ISO 12925-1 CKD"], specFamily: "clp", specRank: 2, baseOil: "mineral", catalogueId: "mobilgear-600-xp-320", replacementId: null, sources: ["mobilgear600xpSeries"] },
+    { id: "idx-mobilgear-600-xp-460", brand: "Mobil", name: "Mobilgear 600 XP 460", aliases: ["Mobilgear 600XP 460"], discontinued: false, app: "gear", isoVg: 460, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP", "ISO 12925-1 CKD"], specFamily: "clp", specRank: 2, baseOil: "mineral", catalogueId: null, replacementId: null, sources: ["mobilgear600xpSeries"] },
+    { id: "idx-mobilgear-600-xp-680", brand: "Mobil", name: "Mobilgear 600 XP 680", aliases: ["Mobilgear 600XP 680"], discontinued: false, app: "gear", isoVg: 680, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP", "ISO 12925-1 CKC"], specFamily: "clp", specRank: 1, baseOil: "mineral", catalogueId: null, replacementId: null, sources: ["mobilgear600xpSeries"] },
+    { id: "idx-omala-oil-220", brand: "Shell", name: "Omala Oil 220", aliases: ["Shell Omala Oils 220", "Shell Omala 220"], discontinued: true, app: "gear", isoVg: 220, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP", "ISO 12925-1 CKD"], specFamily: "clp", specRank: 2, baseOil: "mineral", catalogueId: null, replacementId: "idx-omala-s2-g-220", sources: ["omalaS2G220"] },
+    { id: "idx-omala-s2-g-220", brand: "Shell", name: "Omala S2 G 220", aliases: ["Shell Omala S2 G 220"], discontinued: true, app: "gear", isoVg: 220, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP", "ISO 12925-1 CKD"], specFamily: "clp", specRank: 2, baseOil: "mineral", catalogueId: null, replacementId: "idx-omala-s2-gx-220", sources: ["omalaS2G220", "omalaS2GxFromS2G"], warn: "⚠ Omala S2 G 220 → Omala S2 GX 220 is from a distributor page, not a Shell supersession notice found on 29 Dec 2026." },
+    { id: "idx-omala-f-220", brand: "Shell", name: "Omala F 220", aliases: ["Shell Omala F 220"], discontinued: true, app: "gear", isoVg: 220, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP"], specFamily: "clp", specRank: 1, baseOil: "mineral", catalogueId: null, replacementId: "idx-omala-s2-gx-220", sources: ["omalaS2GxFromS2G"], warn: "⚠ Omala F 220 → Omala S2 GX 220 is from a distributor page, not a Shell supersession notice found on 29 Dec 2026." },
+    { id: "idx-omala-s2-gx-150", brand: "Shell", name: "Omala S2 GX 150", aliases: ["Shell Omala S2 GX 150"], discontinued: false, app: "gear", isoVg: 150, typeLabel: "enclosed gear EP", standards: ["ISO 12925-1 CKD"], specFamily: "clp", specRank: 2, baseOil: "mineral", catalogueId: "omala-s2-gx-150", replacementId: null, sources: ["omalaS2Gx150"] },
+    { id: "idx-omala-s2-gx-220", brand: "Shell", name: "Omala S2 GX 220", aliases: ["Shell Omala S2 GX 220", "Omala 220 GX", "Omala 220", "Shell Omala 220"], discontinued: false, app: "gear", isoVg: 220, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP", "DIN 51517-4 CLPX", "ISO 12925-1 CKD"], specFamily: "clp", specRank: 2, baseOil: "mineral", catalogueId: "omala-s2-gx-220", replacementId: null, sources: ["omalaS2GX220"] },
+    { id: "idx-omala-s4-we-220", brand: "Shell", name: "Omala S4 WE 220", aliases: ["Shell Omala S4 WE 220", "Shell Tivela S 220", "Tivela S 220"], discontinued: false, app: "gear", isoVg: 220, typeLabel: "enclosed gear PAG (worm)", standards: ["DIN 51517-3 CLP"], specFamily: "clp", specRank: 1, baseOil: "pag", catalogueId: "omala-s4-we-220", replacementId: null, sources: ["omalaS4WE220"] },
+    { id: "idx-tivela-s", brand: "Shell", name: "Tivela S 220", aliases: ["Shell Tivela S", "Tivela S"], discontinued: true, app: "gear", isoVg: 220, typeLabel: "enclosed gear PAG (worm)", standards: ["DIN 51517-3 CLP"], specFamily: "clp", specRank: 1, baseOil: "pag", catalogueId: null, replacementId: "idx-omala-s4-we-220", sources: ["omalaS4WE220"] },
+    { id: "idx-alpha-sp-150", brand: "Castrol", name: "Alpha SP 150", aliases: ["Castrol Alpha SP 150"], discontinued: false, app: "gear", isoVg: 150, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP"], specFamily: "clp", specRank: 1, baseOil: "mineral", catalogueId: "alpha-sp-150", replacementId: null, sources: ["alphaSpRange"] },
+    { id: "idx-alpha-sp-220", brand: "Castrol", name: "Alpha SP 220", aliases: ["Castrol Alpha SP 220", "AlphaSP 220"], discontinued: false, app: "gear", isoVg: 220, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP"], specFamily: "clp", specRank: 1, baseOil: "mineral", catalogueId: "alpha-sp-220", replacementId: null, sources: ["alphaSP"] },
+    { id: "idx-alpha-sp-320", brand: "Castrol", name: "Alpha SP 320", aliases: ["Castrol Alpha SP 320"], discontinued: false, app: "gear", isoVg: 320, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP"], specFamily: "clp", specRank: 1, baseOil: "mineral", catalogueId: "alpha-sp-320", replacementId: null, sources: ["alphaSpRange"] },
+    { id: "idx-carter-ep-220", brand: "TotalEnergies", name: "Carter EP 220", aliases: ["Total Carter EP 220", "TotalEnergies Carter EP 220"], discontinued: false, app: "gear", isoVg: 220, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP", "ISO 12925-1 CKD"], specFamily: "clp", specRank: 2, baseOil: "mineral", catalogueId: "carter-ep-220", replacementId: null, sources: ["carterEp"] },
+    { id: "idx-renolin-clp-220", brand: "Fuchs", name: "Renolin CLP 220", aliases: ["FUCHS RENOLIN CLP 220"], discontinued: false, app: "gear", isoVg: 220, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP", "ISO 12925-1 CKD"], specFamily: "clp", specRank: 2, baseOil: "mineral", catalogueId: "renolin-clp-220", replacementId: null, sources: ["renolinClp220"] },
+    { id: "idx-gem-1-220-n", brand: "Klüber", name: "Klüberoil GEM 1-220 N", aliases: ["Kluberoil GEM 1-220 N", "GEM 1-220 N"], discontinued: false, app: "gear", isoVg: 220, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP", "ISO 12925-1 CKC 220"], specFamily: "clp", specRank: 1, baseOil: "mineral", catalogueId: "kluberoil-gem-1-220-n", replacementId: null, sources: ["kluberoilGem1N", "kluberoilGem1NPage"] },
+    { id: "idx-glygoyle-220", brand: "Mobil", name: "Glygoyle 220", aliases: ["Mobil Glygoyle 220"], discontinued: false, app: "gear", isoVg: 220, typeLabel: "enclosed gear PAG", standards: ["DIN 51517-3 CLP", "ISO 12925-1 CKPG"], specFamily: "clp", specRank: 1, baseOil: "pag", catalogueId: "glygoyle-220", replacementId: null, sources: ["glygoyleSeries"] },
+    { id: "idx-gh-6-220", brand: "Klüber", name: "Klübersynth GH 6-220", aliases: ["Klubersynth GH 6-220", "GH 6-220"], discontinued: false, app: "gear", isoVg: 220, typeLabel: "enclosed gear PAG", standards: ["DIN 51502 CLP PG 220", "ISO 12925-1 CKC 220"], specFamily: "clp", specRank: 1, baseOil: "pag", catalogueId: "klubersynth-gh-6-220", replacementId: null, sources: ["klubersynthGh6", "klubersynthGh6Page"] },
+    { id: "idx-unisyn-clp-220", brand: "Fuchs", name: "Renolin Unisyn CLP 220", aliases: ["RENOLIN UNISYN CLP 220"], discontinued: false, app: "gear", isoVg: 220, typeLabel: "enclosed gear EP", standards: ["DIN 51517-3 CLP", "ISO 12925-1 CKD"], specFamily: "clp", specRank: 2, baseOil: "pao", catalogueId: "renolin-unisyn-clp-220", replacementId: null, sources: ["renolinUnisynClp220"] },
+    { id: "idx-tellus-oil-46", brand: "Shell", name: "Tellus Oil 46", aliases: ["Shell Tellus Oils 46", "Shell Tellus 46", "Tellus 46"], discontinued: true, app: "hydraulic", isoVg: 46, typeLabel: "hydraulic HM / HLP", standards: ["ISO 11158 HM", "DIN 51524-2 HLP"], specFamily: "hlp", specRank: 1, baseOil: "mineral", catalogueId: null, replacementId: "idx-tellus-s2-m-46", sources: ["tellusS2M46"] },
+    { id: "idx-tellus-s2-m-46", brand: "Shell", name: "Tellus S2 M 46", aliases: ["Shell Tellus S2 M 46"], discontinued: true, app: "hydraulic", isoVg: 46, typeLabel: "hydraulic HM / HLP", standards: ["ISO 11158 HM", "DIN 51524-2 HLP"], specFamily: "hlp", specRank: 1, baseOil: "mineral", catalogueId: null, replacementId: "idx-tellus-s2-mx-46", sources: ["tellusS2M46", "tellusS2MxReplace"] },
+    { id: "idx-tellus-s2-mx-32", brand: "Shell", name: "Tellus S2 MX 32", aliases: ["Shell Tellus S2 MX 32"], discontinued: false, app: "hydraulic", isoVg: 32, typeLabel: "hydraulic HM / HLP", standards: ["ISO 11158 HM", "DIN 51524-2 HLP"], specFamily: "hlp", specRank: 1, baseOil: "mineral", catalogueId: "tellus-s2-mx-32", replacementId: null, sources: ["tellusS2Mx32"] },
+    { id: "idx-tellus-s2-mx-46", brand: "Shell", name: "Tellus S2 MX 46", aliases: ["Shell Tellus S2 MX 46"], discontinued: false, app: "hydraulic", isoVg: 46, typeLabel: "hydraulic HM / HLP", standards: ["ISO 11158 HM", "DIN 51524-2 HLP"], specFamily: "hlp", specRank: 1, baseOil: "mineral", catalogueId: "tellus-s2-mx-46", replacementId: null, sources: ["tellusS2MX46"] },
+    { id: "idx-hyspin-aws-46", brand: "Castrol", name: "Hyspin AWS 46", aliases: ["Castrol Hyspin AWS 46"], discontinued: false, app: "hydraulic", isoVg: 46, typeLabel: "hydraulic HM / HLP", standards: ["DIN 51524-2 HLP", "ISO 11158 HM"], specFamily: "hlp", specRank: 1, baseOil: "mineral", catalogueId: "hyspin-aws-46", replacementId: null, sources: ["hyspinAWS"] },
+    { id: "idx-dte-25", brand: "Mobil", name: "DTE 25", aliases: ["Mobil DTE 25", "Mobil DTE 20 Series 25"], discontinued: false, app: "hydraulic", isoVg: 46, typeLabel: "hydraulic HM / HLP", standards: ["DIN 51524-2 HLP"], specFamily: "hlp", specRank: 1, baseOil: "mineral", catalogueId: "dte-25", replacementId: null, sources: ["mobilDte20"] },
+    { id: "idx-dte-10-excel-46", brand: "Mobil", name: "DTE 10 Excel 46", aliases: ["Mobil DTE 10 Excel 46"], discontinued: false, app: "hydraulic", isoVg: 46, typeLabel: "hydraulic HV / HVLP", standards: ["DIN 51524-2 HLP", "DIN 51524-3 HVLP", "ISO 11158 L-HM", "ISO 11158 L-HV"], specFamily: "hvlp", specRank: 2, baseOil: "synthetic", catalogueId: "dte-10-excel-46", replacementId: null, sources: ["mobilDte10Excel"] },
+    { id: "idx-azolla-zs-46", brand: "TotalEnergies", name: "Azolla ZS 46", aliases: ["Total Azolla ZS 46"], discontinued: false, app: "hydraulic", isoVg: 46, typeLabel: "hydraulic HM / HLP", standards: ["ISO 11158 HM", "DIN 51524-2 HLP"], specFamily: "hlp", specRank: 1, baseOil: "mineral", catalogueId: "azolla-zs-46", replacementId: null, sources: ["azollaZs"] },
+    { id: "idx-renolin-b-46", brand: "Fuchs", name: "Renolin B 15 VG 46", aliases: ["RENOLIN B 46", "Fuchs Renolin B 15"], discontinued: false, app: "hydraulic", isoVg: 46, typeLabel: "hydraulic HM / HLP", standards: ["DIN 51524-2 HLP", "ISO 6743-4 HM"], specFamily: "hlp", specRank: 1, baseOil: "mineral", catalogueId: "renolin-b-15-vg-46", replacementId: null, sources: ["renolinB15Vg46"] },
+    { id: "idx-corena-s3-r-46", brand: "Shell", name: "Corena S3 R 46", aliases: ["Shell Corena S3 R 46"], discontinued: false, app: "compressor-rotary", isoVg: 46, typeLabel: "rotary compressor", standards: ["ISO 6743-3 L-DAH"], specFamily: "dah", specRank: 2, baseOil: "unknown", catalogueId: "corena-s3-r-46", replacementId: null, sources: ["corenaS3R46"] },
+    { id: "idx-corena-s4-r-46", brand: "Shell", name: "Corena S4 R 46", aliases: ["Shell Corena S4 R 46"], discontinued: false, app: "compressor-rotary", isoVg: 46, typeLabel: "rotary compressor", standards: ["ISO 6743-3 L-DAJ"], specFamily: "daj", specRank: 3, baseOil: "synthetic", catalogueId: "corena-s4-r-46", replacementId: null, sources: ["corenaS4R46"] },
+    { id: "idx-corena-p-100", brand: "Shell", name: "Corena P 100", aliases: ["Shell Corena P", "Shell Corena P 100"], discontinued: true, app: "compressor-piston", isoVg: 100, typeLabel: "piston compressor", standards: ["DIN 51506 VBL", "ISO 6743-3 L-DAA"], specFamily: "vbl", specRank: 1, baseOil: "unknown", catalogueId: null, replacementId: "idx-corena-s2-p-100", sources: ["corenaS2P100"] },
+    { id: "idx-corena-s2-p-100", brand: "Shell", name: "Corena S2 P 100", aliases: ["Shell Corena S2 P 100"], discontinued: false, app: "compressor-piston", isoVg: 100, typeLabel: "piston compressor", standards: ["DIN 51506 VBL", "ISO 6743-3 L-DAA"], specFamily: "vbl", specRank: 1, baseOil: "unknown", catalogueId: "corena-s2-p-100", replacementId: null, sources: ["corenaS2P100"] },
+    { id: "idx-corena-s4-p-100", brand: "Shell", name: "Corena S4 P 100", aliases: ["Shell Corena S4 P 100"], discontinued: false, app: "compressor-piston", isoVg: 100, typeLabel: "piston compressor", standards: ["DIN 51506 VDL 100", "ISO 6743-3 L-DAB"], specFamily: "vdl", specRank: 3, baseOil: "ester", catalogueId: "corena-s4-p-100", replacementId: null, sources: ["corenaS4P100"] },
+    { id: "idx-rarus-427", brand: "Mobil", name: "Rarus 427", aliases: ["Mobil Rarus 427"], discontinued: false, app: "compressor-piston", isoVg: 100, typeLabel: "piston compressor", standards: ["China GB/T 12691-2021 L-DAB"], specFamily: "dab", specRank: 2, baseOil: "mineral", catalogueId: "rarus-427", replacementId: null, sources: ["mobilRarus400"] },
+    { id: "idx-aircol-pd-46", brand: "Castrol", name: "Aircol PD 46", aliases: ["Castrol Aircol PD 46"], discontinued: false, app: "compressor-rotary", isoVg: 46, typeLabel: "rotary compressor", standards: ["DIN 51506 VDL", "ISO 6743-3 DAG"], specFamily: "dag", specRank: 1, baseOil: "mineral", catalogueId: "aircol-pd-46", replacementId: null, sources: ["aircolPd"] },
+    { id: "idx-dacnis-sh-46", brand: "TotalEnergies", name: "Dacnis SH 46", aliases: ["Total Dacnis SH 46"], discontinued: false, app: "compressor-rotary", isoVg: 46, typeLabel: "rotary compressor", standards: ["ISO 6743-3 DAJ", "DIN 51506 VDL"], specFamily: "daj", specRank: 3, baseOil: "pao", catalogueId: "dacnis-sh-46", replacementId: null, sources: ["dacnisSh"] },
+    { id: "idx-unisyn-ol-46", brand: "Fuchs", name: "Renolin Unisyn OL 46", aliases: ["RENOLIN UNISYN OL 46"], discontinued: false, app: "compressor-rotary", isoVg: 46, typeLabel: "rotary compressor", standards: ["DIN 51506 VDL"], specFamily: "vdl", specRank: 3, baseOil: "pao", catalogueId: "renolin-unisyn-ol-46", replacementId: null, sources: ["renolinUnisynOl46"] },
+    { id: "idx-summit-ps-200", brand: "Klüber", name: "Summit PS 200", aliases: ["Klüber Summit PS 200", "Kluber Summit PS 200"], discontinued: false, app: "compressor-rotary", isoVg: 46, typeLabel: "compressor", standards: [], specFamily: "compressor", specRank: 1, baseOil: "ester", catalogueId: "summit-ps-200", replacementId: null, sources: ["kluberSummitPs"] },
+    { id: "idx-dte-746", brand: "Mobil", name: "DTE 746", aliases: ["Mobil DTE 746", "Mobil DTE Light"], discontinued: false, app: "turbine", isoVg: 46, typeLabel: "turbine", standards: ["DIN 51515-1", "DIN 51515-2"], specFamily: "turbine", specRank: 1, baseOil: "mineral", catalogueId: "dte-746", replacementId: null, sources: ["mobilDte700"] },
+    { id: "idx-turbo-t-46", brand: "Shell", name: "Turbo Oil T 46", aliases: ["Shell Turbo T 46", "Shell Turbo Oil T 46"], discontinued: false, app: "turbine", isoVg: 46, typeLabel: "turbine", standards: ["ISO 8068 L-TSA", "DIN 51515-1 L-TD"], specFamily: "turbine", specRank: 1, baseOil: "mineral", catalogueId: "turbo-t-46", replacementId: null, sources: ["turboT46"] },
+    { id: "idx-perfecto-t-46", brand: "Castrol", name: "Perfecto T 46", aliases: ["Castrol Perfecto T 46"], discontinued: false, app: "turbine", isoVg: 46, typeLabel: "turbine", standards: ["DIN 51515-1 L-TD"], specFamily: "turbine", specRank: 1, baseOil: "mineral", catalogueId: "perfecto-t-46", replacementId: null, sources: ["perfectoT"] },
+    { id: "idx-preslia-46", brand: "TotalEnergies", name: "Preslia 46", aliases: ["Total Preslia 46"], discontinued: false, app: "turbine", isoVg: 46, typeLabel: "turbine", standards: ["ISO 8068", "DIN 51515"], specFamily: "turbine", specRank: 1, baseOil: "mineral", catalogueId: "preslia-46", replacementId: null, sources: ["preslia46"] },
+    { id: "idx-cassida-gl-220", brand: "Fuchs Cassida", name: "Cassida Fluid GL 220", aliases: ["Cassida GL 220"], discontinued: false, app: "gear", isoVg: 220, typeLabel: "enclosed gear, NSF H1", standards: [], specFamily: "h1-gear", specRank: 1, baseOil: "unknown", catalogueId: "cassida-gl-220", replacementId: null, sources: ["nsfWhite"] },
+    { id: "idx-optileb-gt-220", brand: "Castrol", name: "Optileb GT 220", aliases: ["Castrol Optileb GT 220"], discontinued: false, app: "gear", isoVg: 220, typeLabel: "enclosed gear, NSF H1", standards: [], specFamily: "h1-gear", specRank: 1, baseOil: "unknown", catalogueId: "optileb-gt-220", replacementId: null, sources: ["nsfWhite"] },
+    { id: "idx-shc-cibus-220", brand: "Mobil", name: "SHC Cibus 220", aliases: ["Mobil SHC Cibus 220"], discontinued: false, app: "gear", isoVg: 220, typeLabel: "enclosed gear, NSF H1", standards: [], specFamily: "h1-gear", specRank: 1, baseOil: "unknown", catalogueId: "shc-cibus-220", replacementId: null, sources: ["nsfWhite"] },
+    { id: "idx-cassida-hf-46", brand: "Fuchs Cassida", name: "Cassida Fluid HF 46", aliases: ["Cassida HF 46"], discontinued: false, app: "hydraulic", isoVg: 46, typeLabel: "hydraulic, NSF H1", standards: [], specFamily: "h1-hyd", specRank: 1, baseOil: "unknown", catalogueId: "cassida-hf-46", replacementId: null, sources: ["nsfWhite"] },
+    { id: "idx-optileb-hy-46", brand: "Castrol", name: "Optileb HY 46", aliases: ["Castrol Optileb HY 46"], discontinued: false, app: "hydraulic", isoVg: 46, typeLabel: "hydraulic, NSF H1", standards: [], specFamily: "h1-hyd", specRank: 1, baseOil: "unknown", catalogueId: "optileb-hy-46", replacementId: null, sources: ["nsfWhite"] }
+  ];
+
+  const oilGaps = [
+    "Not every legacy or regional oil name is listed. If a search finds nothing, use the equipment plate and the current maker data sheet.",
+    "Grease equivalents are not in this section yet.",
+    "The equipment maker's approved-lubricant list wins over any match shown here.",
+    "Old→new names are taken from maker data sheets where those sheets print a previous name. Distributor cross-references are marked ⚠."
+  ];
+
   const wrasRead = "8 Dec 2026";
 
   const nsfRead = "28 Nov 2026, 00:15 Eastern Time";
 
   return { sources, terms, isoVg, agma, saeGear, saeIsoApprox, nlgi, din51502temp,
     thickeners, compatIds, compat, products, machines, fittingTypes, threads, calc,
-    wras, wrasRead, nsfRead };
+    wras, wrasRead, nsfRead, oilIndex, oilGaps };
 })();
 
 if (typeof module !== "undefined") module.exports = { LUBE_DATA };
@@ -5195,6 +6101,208 @@ const LubeLogic = (() => {
     return today > exp;
   }
 
+  /* ---------- equivalent oil finder ---------- */
+  const OIL_INDEX = D.oilIndex || [];
+  const OIL_BY_ID = Object.fromEntries(OIL_INDEX.map((o) => [o.id, o]));
+
+  function oilNorm(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/[™®©]/g, '')
+      .replace(/klüber/g, 'kluber')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
+
+  function oilCompact(s) { return oilNorm(s).replace(/\s+/g, ''); }
+
+  function levenshtein(a, b) {
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let prev = i - 1;
+      row[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const cur = row[j];
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + cost);
+        prev = cur;
+      }
+    }
+    return row[b.length];
+  }
+
+  function oilNames(entry) {
+    return [entry.brand + ' ' + entry.name, entry.name].concat(entry.aliases || []);
+  }
+
+  function oilScore(entry, query) {
+    const q = oilNorm(query);
+    const qc = oilCompact(query);
+    if (!q) return 0;
+    let best = 0;
+    for (const name of oilNames(entry)) {
+      const n = oilNorm(name);
+      const nc = oilCompact(name);
+      if (!n) continue;
+      if (n === q || nc === qc) best = Math.max(best, 100);
+      else if (n.startsWith(q) || nc.startsWith(qc)) best = Math.max(best, 90);
+      else if (n.includes(q) || nc.includes(qc)) best = Math.max(best, 80);
+      else {
+        const qTokens = q.split(/\s+/);
+        const nTokens = n.split(/\s+/);
+        if (qTokens.every((t) => nTokens.some((nt) => nt === t || nt.startsWith(t) || t.startsWith(nt)))) {
+          best = Math.max(best, 70);
+        } else if (qc.length >= 4 && nc.length >= 4) {
+          const dist = levenshtein(qc, nc);
+          const allow = qc.length <= 8 ? 1 : 2;
+          if (dist <= allow) best = Math.max(best, 60 - dist);
+        }
+      }
+    }
+    return best;
+  }
+
+  function searchOils(query, limit) {
+    const q = String(query || '').trim();
+    if (!q) return [];
+    return OIL_INDEX
+      .map((entry) => ({ entry, score: oilScore(entry, q) }))
+      .filter((x) => x.score >= 60)
+      .sort((a, b) => b.score - a.score || Number(a.entry.discontinued) - Number(b.entry.discontinued) || a.entry.name.localeCompare(b.entry.name))
+      .slice(0, limit || 8);
+  }
+
+  function oilById(id) { return OIL_BY_ID[id] || null; }
+
+  function productForOil(entry) {
+    return entry && entry.catalogueId ? PRODUCTS[entry.catalogueId] || null : null;
+  }
+
+  function oilIsH1(entry) {
+    const p = productForOil(entry);
+    if (p) return isH1(p);
+    return !!(entry && String(entry.specFamily || '').startsWith('h1'));
+  }
+
+  function oilIsWras(entry) {
+    const p = productForOil(entry);
+    return p ? isWras(p) : false;
+  }
+
+  function baseFamily(base) {
+    const b = String(base || '').toLowerCase();
+    if (!b || b === 'unknown') return 'unknown';
+    if (b.includes('pag') || b.includes('polyalkylene') || b.includes('polyglycol')) return 'pag';
+    if (b.includes('pao') || b.includes('polyalpha')) return 'pao';
+    if (b.includes('ester')) return 'ester';
+    if (b.includes('mineral') || b.includes('group ii') || b.includes('hydrotreated')) return 'mineral';
+    if (b.includes('synthetic')) return 'synthetic';
+    return 'unknown';
+  }
+
+  function basesCompatible(a, b) {
+    const fa = baseFamily(a);
+    const fb = baseFamily(b);
+    if (fa === 'pag' || fb === 'pag') return fa === 'pag' && fb === 'pag';
+    if (fa === 'unknown' || fb === 'unknown') return true;
+    if (fa === 'ester' || fb === 'ester') return fa === fb || fa === 'mineral' || fb === 'mineral' || fa === 'synthetic' || fb === 'synthetic';
+    // mineral, PAO and unnamed synthetics are treated as hydrocarbon-compatible, with a mix warning.
+    return true;
+  }
+
+  function specCompatible(query, cand) {
+    if (query.specFamily && String(query.specFamily).startsWith('h1')) {
+      return cand.specFamily === query.specFamily || oilIsH1(cand);
+    }
+    if (!query.specFamily || query.specFamily === 'compressor') {
+      return cand.app === query.app;
+    }
+    if (query.app !== cand.app) return false;
+    const qRank = Number(query.specRank || 0);
+    const cRank = Number(cand.specRank || 0);
+    if (query.specFamily === 'clp' || query.specFamily === 'hlp' || query.specFamily === 'hvlp') {
+      if (query.specFamily === 'hvlp') return cand.specFamily === 'hvlp' && cRank >= qRank;
+      if (cand.specFamily === 'hvlp' && query.specFamily === 'hlp') return true;
+      return (cand.specFamily === query.specFamily || cand.specFamily === 'clp' || cand.specFamily === 'hlp') && cRank >= qRank;
+    }
+    if (['dag', 'dah', 'daj', 'vbl', 'dab', 'vdl', 'daa'].includes(query.specFamily)) {
+      const order = { dag: 1, dah: 2, daj: 3, vbl: 1, daa: 1, dab: 2, vdl: 3 };
+      const q = order[query.specFamily] || qRank;
+      const c = order[cand.specFamily] || cRank;
+      return c >= q;
+    }
+    return cand.specFamily === query.specFamily;
+  }
+
+  function catalogueOils() {
+    return OIL_INDEX.filter((o) => o.catalogueId && PRODUCTS[o.catalogueId] && !o.discontinued);
+  }
+
+  function matchOils(entry) {
+    if (!entry) return [];
+    const target = entry.discontinued && entry.replacementId ? (oilById(entry.replacementId) || entry) : entry;
+    const qH1 = oilIsH1(entry) || oilIsH1(target);
+    const qWras = oilIsWras(entry) || oilIsWras(target);
+    return catalogueOils().filter((cand) => {
+      if (cand.id === target.id || cand.id === entry.id) return false;
+      if (cand.app !== entry.app) return false;
+      if (Number(cand.isoVg) !== Number(entry.isoVg)) return false;
+      if (qH1 !== oilIsH1(cand)) return false;
+      if (qWras !== oilIsWras(cand)) return false;
+      if (!specCompatible(entry, cand)) return false;
+      if (!basesCompatible(entry.baseOil, cand.baseOil)) return false;
+      return true;
+    });
+  }
+
+  function oilWarnings(entry, matches) {
+    const target = entry && entry.discontinued && entry.replacementId ? (oilById(entry.replacementId) || entry) : entry;
+    const out = [];
+    out.push('Check the equipment maker’s approved-lubricant list before changing product. Drain and flush rather than mixing brands.');
+    const fam = baseFamily(target && target.baseOil);
+    if (fam === 'pag') {
+      out.push('PAG oil is not miscible with mineral oil or PAO. Do not top up a mineral or PAO fill with PAG, or the reverse. Drain, flush and refill.');
+    } else if ((matches || []).some((m) => baseFamily(m.baseOil) === 'pag')) {
+      out.push('A PAG product is listed only when the search oil is also PAG.');
+    }
+    if (fam === 'mineral' || fam === 'pao' || fam === 'synthetic') {
+      out.push('Mineral and PAO oils are generally treated as mixable, but dilution can change performance. Prefer a drain and flush.');
+    }
+    if (oilIsH1(entry) || oilIsH1(target)) {
+      out.push('This oil is treated as NSF H1. Only other H1 products of the same application and ISO VG are listed.');
+    } else {
+      out.push('NSF H1 products are listed only when the search oil is itself H1.');
+    }
+    if (oilIsWras(entry) || oilIsWras(target)) {
+      out.push('This oil is WRAS-listed. Only other WRAS-listed products are shown.');
+    } else {
+      out.push('WRAS-listed products are shown only when the search oil is itself WRAS-listed.');
+    }
+    return out;
+  }
+
+  function findEquivalent(query) {
+    const hits = searchOils(query, 8);
+    if (!hits.length) return { query: String(query || ''), hits: [], best: null, replacement: null, matches: [], warnings: [], product: null };
+    const best = hits[0].entry;
+    const replacement = best.replacementId ? oilById(best.replacementId) : null;
+    const basis = replacement || best;
+    const matches = matchOils(best);
+    return {
+      query: String(query || ''),
+      hits,
+      best,
+      replacement,
+      matches,
+      warnings: oilWarnings(best, matches),
+      product: productForOil(basis) || productForOil(best),
+      replacementProduct: replacement ? productForOil(replacement) : null,
+    };
+  }
+
   return {
     D, PRODUCTS, MACHINES, THREADS, THICK, ISO,
     source, isWras, isH1, isFoodish, isWrasOrFood, badges,
@@ -5202,6 +6310,7 @@ const LubeLogic = (() => {
     decode, isoGrade, agmaForIso, saeForIso,
     compat, greaseQty, greaseInterval, intervalSchedule, todayLocalISO, formatUkDate, interpLog,
     threadConflicts, searchThreads, searchWras, wrasExpired, round,
+    oilNorm, searchOils, oilById, productForOil, matchOils, findEquivalent, oilWarnings, baseFamily, oilIsH1, oilIsWras,
   };
 })();
 
@@ -5310,6 +6419,7 @@ const LubeUI = (() => {
     startISO: L.todayLocalISO(),
     decode: '',
     catQ: '',
+    equivQ: '',
     wrasQ: '',
     fitQ: '',
     fitType: 'hyd-a',
@@ -5539,6 +6649,94 @@ const LubeUI = (() => {
     '</section>';
   }
 
+  function baseLabel(base) {
+    const b = String(base || '').toLowerCase();
+    if (!b || b === 'unknown') return 'not stated on the cited sheet';
+    if (b === 'pag' || b.indexOf('glycol') >= 0) return 'PAG (polyalkylene glycol)';
+    if (b === 'pao') return 'PAO';
+    if (b === 'mineral') return 'mineral';
+    if (b === 'ester' || b.indexOf('ester') >= 0) return 'ester';
+    return base;
+  }
+
+  function oilKv(entry, product) {
+    const h1 = L.oilIsH1 ? L.oilIsH1(entry) : false;
+    const wras = product && L.isWras(product);
+    const rows = [
+      ['Type', entry.typeLabel || '—'],
+      ['ISO VG', entry.isoVg != null ? String(entry.isoVg) : '—'],
+      ['Standard', (entry.standards && entry.standards.length) ? entry.standards.join('; ') : 'Not stated on the cited sheet'],
+      ['Base oil', baseLabel(entry.baseOil)],
+      ['Status', entry.discontinued ? 'Discontinued / legacy name' : 'Current name in this index'],
+    ];
+    return '<dl class="kv">' + rows.map((r) => '<dt>'+esc(r[0])+'</dt><dd>'+esc(r[1])+'</dd>').join('') +
+      '</dl>' +
+      (product ? badgeHtml(product) : '') +
+      (h1 && !(product && L.isH1(product)) ? '<span class="badge badge-h1">NSF H1 (index)</span>' : '') +
+      (wras ? '' : '');
+  }
+
+  function viewEquiv() {
+    const q = state.equivQ;
+    const suggestions = q ? L.searchOils(q, 8) : [];
+    const result = q ? L.findEquivalent(q) : null;
+    const best = result && result.best;
+    const product = result && result.product;
+    const repl = result && result.replacement;
+    const matches = (result && result.matches) || [];
+    let body = '';
+    if (q && !best) {
+      body = '<p class="empty">No oil in this index matches that name. Try the brand and grade, for example Mobilgear 630 or Omala 220.</p>';
+    } else if (best) {
+      body = '<article class="prod"><h3>'+esc(best.brand)+' '+esc(best.name)+'</h3>' +
+        oilKv(best, L.productForOil(best)) +
+        (best.warn ? '<p class="warn">'+esc(best.warn)+'</p>' : '') +
+        '<p class="src">'+srcLinks(best.sources)+'</p></article>';
+      if (repl) {
+        body += '<h3>Maker’s current replacement</h3>' +
+          '<article class="prod"><h3>'+esc(repl.brand)+' '+esc(repl.name)+'</h3>' +
+          oilKv(repl, L.productForOil(repl)) +
+          (repl.warn ? '<p class="warn">'+esc(repl.warn)+'</p>' : '') +
+          (result.replacementProduct ? '<p class="note">'+esc(result.replacementProduct.use)+'</p>' : '') +
+          '<p class="src">'+srcLinks(repl.sources)+'</p></article>';
+      }
+      body += '<h3>Catalogue products that match on spec</h3>' +
+        '<p class="note">Same application, same ISO VG, same or at-least-equivalent standard, and a compatible base oil. H1 matches only H1. WRAS matches only WRAS-listed products.</p>' +
+        (matches.length ? matches.map((m) => {
+          const p = L.productForOil(m);
+          return '<article class="prod"><h3>'+esc(m.brand)+' '+esc(m.name)+' '+(p ? badgeHtml(p) : '')+'</h3>' +
+            oilKv(m, p) +
+            (p && p.use ? '<p class="note">'+esc(p.use)+'</p>' : '') +
+            '<p class="src">'+srcLinks(m.sources)+'</p></article>';
+        }).join('') : '<p class="empty">No other catalogue product meets the matching rules for this oil.</p>');
+      body += (result.warnings || []).map((w) => '<p class="warn">'+esc(w)+'</p>').join('');
+    }
+    return '<section class="card"><h2>Equivalent oil</h2>' +
+      '<p class="note">Type a branded or discontinued oil name. Matching ignores case, spacing and ™. Suggestions appear as you type.</p>' +
+      '<div class="field"><label for="lr-equivQ">Oil name</label>' +
+      '<input id="lr-equivQ" type="search" value="'+esc(q)+'" placeholder="Mobilgear 630, Omala 220, Alpha SP 220…" autocomplete="off"></div>' +
+      (suggestions.length ? '<div class="suggest" id="lr-equivSuggest">' + suggestions.map((s) =>
+        '<button type="button" data-oil="'+esc(s.entry.name)+'">'+esc(s.entry.brand)+' '+esc(s.entry.name)+(s.entry.discontinued ? ' · discontinued' : '')+'</button>'
+      ).join('') + '</div>' : '') +
+      body +
+      '<h3>Known gaps</h3><ul class="plain">'+(D.oilGaps || []).map((g) => '<li>'+esc(g)+'</li>').join('')+'</ul>' +
+    '</section>';
+  }
+
+  function viewSources() {
+    const ids = Object.keys(D.sources);
+    return '<section class="card"><h2>Sources</h2>' +
+      '<p class="note">Every figure in this app comes from one of these, in our own wording. ⚠ marks values that vary by maker, are partial, derived, or that we couldn’t confirm — the note next to each says what to check.</p>' +
+      '<ol class="src-list">' + ids.map((id) => {
+        const s = D.sources[id];
+        return '<li><b>'+esc(id)+'</b> — '+esc(s.title)+
+          (s.url ? '<br><a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.url)+'</a>' : '') +
+          (s.read ? '<div class="src">Read '+esc(s.read)+'</div>' : '') +
+          (s.note ? '<div class="note">'+esc(s.note)+'</div>' : '') +
+        '</li>';
+      }).join('') + '</ol></section>';
+  }
+
   function viewWras() {
     const rows = L.searchWras(state.wrasQ);
     return '<section class="card"><h2>WRAS section 5160 — lubricants</h2>' +
@@ -5557,7 +6755,7 @@ const LubeUI = (() => {
       '<p class="src">'+srcLinks(['wrasDir'])+'</p></section>';
   }
 
-  const views = { machine: viewMachine, decode: viewDecode, charts: viewCharts, calc: viewCalc, fittings: viewFittings, catalogue: viewCatalogue, wras: viewWras };
+  const views = { machine: viewMachine, decode: viewDecode, charts: viewCharts, calc: viewCalc, fittings: viewFittings, catalogue: viewCatalogue, equiv: viewEquiv, sources: viewSources, wras: viewWras };
 
   function render() {
     main.innerHTML = (views[state.mode] || viewMachine)();
@@ -5608,6 +6806,11 @@ const LubeUI = (() => {
     const fq = $('lr-fitQ'); if (fq) fq.oninput = () => { state.fitQ = fq.value; const start = fq.selectionStart; main.innerHTML = viewFittings(); bind(); const n = $('lr-fitQ'); if (n) { n.focus(); n.setSelectionRange(start, start); } };
     const cq = $('lr-catQ'); if (cq) cq.oninput = () => { state.catQ = cq.value; const start = cq.selectionStart; main.innerHTML = viewCatalogue(); bind(); const n = $('lr-catQ'); if (n) { n.focus(); n.setSelectionRange(start, start); } };
     const wq = $('lr-wrasQ'); if (wq) wq.oninput = () => { state.wrasQ = wq.value; const start = wq.selectionStart; main.innerHTML = viewWras(); bind(); const n = $('lr-wrasQ'); if (n) { n.focus(); n.setSelectionRange(start, start); } };
+    const eq = $('lr-equivQ'); if (eq) eq.oninput = () => { state.equivQ = eq.value; const start = eq.selectionStart; main.innerHTML = viewEquiv(); bind(); const n = $('lr-equivQ'); if (n) { n.focus(); n.setSelectionRange(start, start); } };
+    const sug = $('lr-equivSuggest'); if (sug) sug.onclick = (e) => {
+      const b = e.target.closest('button[data-oil]'); if (!b) return;
+      state.equivQ = b.dataset.oil; render();
+    };
   }
 
   document.getElementById('lr-modeSeg').addEventListener('click', (e) => {

@@ -94,6 +94,19 @@
   .lr-app .c-no { background: #f7d4d0; color: #8e1e16; font-weight: 700; }
   .lr-app .c-test { background: #f7ebc8; color: #7a5a00; font-weight: 700; }
   .lr-app .empty { color: var(--muted); font-style: italic; }
+  .lr-app .suggest { display: grid; gap: 6px; margin: 0 0 10px; }
+  .lr-app .suggest button {
+    width: 100%; text-align: left; padding: 9px 10px; border: 1px solid #b9c3cf; border-radius: 7px;
+    background: #fff; color: var(--ink); font-size: .95rem; cursor: pointer;
+  }
+  .lr-app .kv { display: grid; grid-template-columns: 7.2rem 1fr; gap: 4px 10px; margin: 8px 0; }
+  .lr-app .kv dt { color: var(--muted); font-size: .82rem; font-weight: 700; }
+  .lr-app .kv dd { margin: 0; overflow-wrap: anywhere; }
+  .lr-app .src-list { margin: 6px 0 0; padding-left: 18px; }
+  .lr-app .src-list li { margin: 0 0 8px; overflow-wrap: anywhere; }
+  @media (max-width: 420px) {
+    .lr-app .kv { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body class="lr-app">
@@ -120,6 +133,8 @@
     <button type="button" data-mode="calc">🧮 Calculator</button>
     <button type="button" data-mode="fittings">🔩 Fittings</button>
     <button type="button" data-mode="catalogue">📖 Catalogue</button>
+    <button type="button" data-mode="equiv">🛢️ Equivalent oil</button>
+    <button type="button" data-mode="sources">📚 Sources</button>
     <button type="button" data-mode="wras">🚰 WRAS list</button>
   </div>
 </nav>
@@ -157,6 +172,7 @@ const LubeUI = (() => {
     startISO: L.todayLocalISO(),
     decode: '',
     catQ: '',
+    equivQ: '',
     wrasQ: '',
     fitQ: '',
     fitType: 'hyd-a',
@@ -386,6 +402,94 @@ const LubeUI = (() => {
     '</section>';
   }
 
+  function baseLabel(base) {
+    const b = String(base || '').toLowerCase();
+    if (!b || b === 'unknown') return 'not stated on the cited sheet';
+    if (b === 'pag' || b.indexOf('glycol') >= 0) return 'PAG (polyalkylene glycol)';
+    if (b === 'pao') return 'PAO';
+    if (b === 'mineral') return 'mineral';
+    if (b === 'ester' || b.indexOf('ester') >= 0) return 'ester';
+    return base;
+  }
+
+  function oilKv(entry, product) {
+    const h1 = L.oilIsH1 ? L.oilIsH1(entry) : false;
+    const wras = product && L.isWras(product);
+    const rows = [
+      ['Type', entry.typeLabel || '—'],
+      ['ISO VG', entry.isoVg != null ? String(entry.isoVg) : '—'],
+      ['Standard', (entry.standards && entry.standards.length) ? entry.standards.join('; ') : 'Not stated on the cited sheet'],
+      ['Base oil', baseLabel(entry.baseOil)],
+      ['Status', entry.discontinued ? 'Discontinued / legacy name' : 'Current name in this index'],
+    ];
+    return '<dl class="kv">' + rows.map((r) => '<dt>'+esc(r[0])+'</dt><dd>'+esc(r[1])+'</dd>').join('') +
+      '</dl>' +
+      (product ? badgeHtml(product) : '') +
+      (h1 && !(product && L.isH1(product)) ? '<span class="badge badge-h1">NSF H1 (index)</span>' : '') +
+      (wras ? '' : '');
+  }
+
+  function viewEquiv() {
+    const q = state.equivQ;
+    const suggestions = q ? L.searchOils(q, 8) : [];
+    const result = q ? L.findEquivalent(q) : null;
+    const best = result && result.best;
+    const product = result && result.product;
+    const repl = result && result.replacement;
+    const matches = (result && result.matches) || [];
+    let body = '';
+    if (q && !best) {
+      body = '<p class="empty">No oil in this index matches that name. Try the brand and grade, for example Mobilgear 630 or Omala 220.</p>';
+    } else if (best) {
+      body = '<article class="prod"><h3>'+esc(best.brand)+' '+esc(best.name)+'</h3>' +
+        oilKv(best, L.productForOil(best)) +
+        (best.warn ? '<p class="warn">'+esc(best.warn)+'</p>' : '') +
+        '<p class="src">'+srcLinks(best.sources)+'</p></article>';
+      if (repl) {
+        body += '<h3>Maker’s current replacement</h3>' +
+          '<article class="prod"><h3>'+esc(repl.brand)+' '+esc(repl.name)+'</h3>' +
+          oilKv(repl, L.productForOil(repl)) +
+          (repl.warn ? '<p class="warn">'+esc(repl.warn)+'</p>' : '') +
+          (result.replacementProduct ? '<p class="note">'+esc(result.replacementProduct.use)+'</p>' : '') +
+          '<p class="src">'+srcLinks(repl.sources)+'</p></article>';
+      }
+      body += '<h3>Catalogue products that match on spec</h3>' +
+        '<p class="note">Same application, same ISO VG, same or at-least-equivalent standard, and a compatible base oil. H1 matches only H1. WRAS matches only WRAS-listed products.</p>' +
+        (matches.length ? matches.map((m) => {
+          const p = L.productForOil(m);
+          return '<article class="prod"><h3>'+esc(m.brand)+' '+esc(m.name)+' '+(p ? badgeHtml(p) : '')+'</h3>' +
+            oilKv(m, p) +
+            (p && p.use ? '<p class="note">'+esc(p.use)+'</p>' : '') +
+            '<p class="src">'+srcLinks(m.sources)+'</p></article>';
+        }).join('') : '<p class="empty">No other catalogue product meets the matching rules for this oil.</p>');
+      body += (result.warnings || []).map((w) => '<p class="warn">'+esc(w)+'</p>').join('');
+    }
+    return '<section class="card"><h2>Equivalent oil</h2>' +
+      '<p class="note">Type a branded or discontinued oil name. Matching ignores case, spacing and ™. Suggestions appear as you type.</p>' +
+      '<div class="field"><label for="lr-equivQ">Oil name</label>' +
+      '<input id="lr-equivQ" type="search" value="'+esc(q)+'" placeholder="Mobilgear 630, Omala 220, Alpha SP 220…" autocomplete="off"></div>' +
+      (suggestions.length ? '<div class="suggest" id="lr-equivSuggest">' + suggestions.map((s) =>
+        '<button type="button" data-oil="'+esc(s.entry.name)+'">'+esc(s.entry.brand)+' '+esc(s.entry.name)+(s.entry.discontinued ? ' · discontinued' : '')+'</button>'
+      ).join('') + '</div>' : '') +
+      body +
+      '<h3>Known gaps</h3><ul class="plain">'+(D.oilGaps || []).map((g) => '<li>'+esc(g)+'</li>').join('')+'</ul>' +
+    '</section>';
+  }
+
+  function viewSources() {
+    const ids = Object.keys(D.sources);
+    return '<section class="card"><h2>Sources</h2>' +
+      '<p class="note">Every figure in this app comes from one of these, in our own wording. ⚠ marks values that vary by maker, are partial, derived, or that we couldn’t confirm — the note next to each says what to check.</p>' +
+      '<ol class="src-list">' + ids.map((id) => {
+        const s = D.sources[id];
+        return '<li><b>'+esc(id)+'</b> — '+esc(s.title)+
+          (s.url ? '<br><a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.url)+'</a>' : '') +
+          (s.read ? '<div class="src">Read '+esc(s.read)+'</div>' : '') +
+          (s.note ? '<div class="note">'+esc(s.note)+'</div>' : '') +
+        '</li>';
+      }).join('') + '</ol></section>';
+  }
+
   function viewWras() {
     const rows = L.searchWras(state.wrasQ);
     return '<section class="card"><h2>WRAS section 5160 — lubricants</h2>' +
@@ -404,7 +508,7 @@ const LubeUI = (() => {
       '<p class="src">'+srcLinks(['wrasDir'])+'</p></section>';
   }
 
-  const views = { machine: viewMachine, decode: viewDecode, charts: viewCharts, calc: viewCalc, fittings: viewFittings, catalogue: viewCatalogue, wras: viewWras };
+  const views = { machine: viewMachine, decode: viewDecode, charts: viewCharts, calc: viewCalc, fittings: viewFittings, catalogue: viewCatalogue, equiv: viewEquiv, sources: viewSources, wras: viewWras };
 
   function render() {
     main.innerHTML = (views[state.mode] || viewMachine)();
@@ -455,6 +559,11 @@ const LubeUI = (() => {
     const fq = $('lr-fitQ'); if (fq) fq.oninput = () => { state.fitQ = fq.value; const start = fq.selectionStart; main.innerHTML = viewFittings(); bind(); const n = $('lr-fitQ'); if (n) { n.focus(); n.setSelectionRange(start, start); } };
     const cq = $('lr-catQ'); if (cq) cq.oninput = () => { state.catQ = cq.value; const start = cq.selectionStart; main.innerHTML = viewCatalogue(); bind(); const n = $('lr-catQ'); if (n) { n.focus(); n.setSelectionRange(start, start); } };
     const wq = $('lr-wrasQ'); if (wq) wq.oninput = () => { state.wrasQ = wq.value; const start = wq.selectionStart; main.innerHTML = viewWras(); bind(); const n = $('lr-wrasQ'); if (n) { n.focus(); n.setSelectionRange(start, start); } };
+    const eq = $('lr-equivQ'); if (eq) eq.oninput = () => { state.equivQ = eq.value; const start = eq.selectionStart; main.innerHTML = viewEquiv(); bind(); const n = $('lr-equivQ'); if (n) { n.focus(); n.setSelectionRange(start, start); } };
+    const sug = $('lr-equivSuggest'); if (sug) sug.onclick = (e) => {
+      const b = e.target.closest('button[data-oil]'); if (!b) return;
+      state.equivQ = b.dataset.oil; render();
+    };
   }
 
   document.getElementById('lr-modeSeg').addEventListener('click', (e) => {
