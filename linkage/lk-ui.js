@@ -194,8 +194,13 @@
     fillMaterial();
     var result = Logic.compute(state);
     if (!playing) {
-      if (result.mech === 'fourbar') state.angle = String(Math.round(result.theta));
-      if (result.mech === 'slider') state.csAngle = String(Math.round(result.theta));
+      /* Keep the asked angle so a base-plate hit still warns after the field shows the clamp. */
+      if (result.mech === 'fourbar' && !(result.warns || []).some(function (w) { return /Hits base plate at/.test(w); })) {
+        state.angle = String(Math.round(result.theta));
+      }
+      if (result.mech === 'slider' && !(result.warns || []).some(function (w) { return /Hits base plate at/.test(w); })) {
+        state.csAngle = String(Math.round(result.theta));
+      }
     }
     var range = result.range || { full: true, min: 0, max: 360 };
     var slider = $('in-angle');
@@ -209,9 +214,7 @@
       $('sl-val').textContent = Math.round(result.theta) + '°';
       var angleField = $(state.mech === 'slider' ? 'in-cs-ang' : 'in-angle-n');
       if (angleField && document.activeElement !== angleField) {
-        angleField.value = playing
-          ? String(Math.round(result.theta))
-          : (state.mech === 'slider' ? state.csAngle : state.angle);
+        angleField.value = String(Math.round(result.theta > 360 ? result.theta - 360 : result.theta));
       }
     } else {
       var bellField = $('in-bc-ang');
@@ -342,6 +345,11 @@
   document.addEventListener('change', function (e) {
     if (e.target.id === 'in-mat') { pauseAnim(); state.material = e.target.value; refresh(false); }
     if (e.target.id === 'in-bc-mode') { pauseAnim(); state.bcMode = e.target.value; refresh(true); }
+  });
+  document.addEventListener('focusout', function (e) {
+    if (e.target.id === 'in-angle-n' || e.target.id === 'in-cs-ang' || e.target.id === 'in-bc-ang' || e.target.id === 'in-angle') {
+      refresh(false);
+    }
   });
   window.addEventListener('beforeprint', function () { pauseAnim(); });
 
