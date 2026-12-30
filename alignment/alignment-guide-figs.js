@@ -80,7 +80,7 @@
     s += '<rect x="197" y="107" width="6" height="49" fill="#94a3b8" stroke="' + INK + '" stroke-width="0.8"/>';
     // Loosen arrow above right bolt
     s += '<path d="M184 90 A16 8 0 1 1 216 90" fill="none" stroke="' + AMBER + '" stroke-width="2" marker-end="url(#@a)"/>';
-    s += t(170, 42, 'Loosen ONLY this bolt', { s: 11.5, w: 700, f: AMBER, a: 'start' });
+    s += t(14, 42, 'Loosen ONLY this bolt', { s: 11.5, w: 700, f: AMBER, a: 'start' });
     s += '<line x1="200" y1="47" x2="200" y2="80" stroke="' + AMBER + '" stroke-width="1.2" stroke-dasharray="2 2"/>';
 
     // Magnetic base clamped firmly to STATIONARY BASEPLATE on the right (post on right edge so label sits cleanly left)
@@ -91,9 +91,8 @@
     // Dial indicator resting on top of right motor foot (y=114)
     s += dial(238, 84, 13, 'down');
     s += '<line x1="238" y1="97" x2="238" y2="114" stroke="' + INK + '" stroke-width="2.2"/>';
-    s += t(295, 76, 'DTI on foot top', { s: 10.5, f: INK, w: 700 });
-    s += t(304, 102, 'Mag base on', { s: 10, f: MUTED, w: 600 });
-    s += t(304, 114, 'baseplate', { s: 10, f: MUTED, w: 600 });
+    s += t(300, 50, 'DTI on foot top', { s: 10.5, f: INK, w: 700, a: 'start' });
+    s += t(344, 116, 'Mag base', { s: 10, f: MUTED, w: 600, a: 'end' });
 
     // Upward lift arrow beside foot
     s += '<line x1="264" y1="138" x2="264" y2="116" stroke="' + RED + '" stroke-width="2.2" marker-end="url(#@r)"/>';
@@ -170,6 +169,7 @@
     s += '<line x1="330" y1="160" x2="336" y2="153" stroke="' + RED + '" stroke-width="1.6"/>';
     s += '<circle cx="330" cy="160" r="1.8" fill="' + INK + '"/>';
     s += '<line x1="330" y1="148" x2="330" y2="144" stroke="' + INK + '" stroke-width="2.2"/>';
+    s += '<circle cx="330" cy="144" r="1.8" fill="' + INK + '"/>';
     s += '<line x1="284" y1="192" x2="284" y2="212" stroke="' + RED + '" stroke-width="2" marker-end="url(#@r)"/>';
     s += t(295, 232, 'Bar sag', { s: 12.5, w: 800, f: RED });
     s += t(295, 248, '(e.g. −0.08 mm)', { s: 12, w: 700, f: RED });
@@ -188,10 +188,10 @@
     s += '<rect x="14" y="56" width="96" height="80" rx="6" fill="#5eead4" stroke="' + TEAL + '" stroke-width="1.5"/>';
     s += t(62, 92, 'FIXED', { s: 12, w: 800, f: '#134e4a' });
     s += t(62, 107, 'PUMP', { s: 12, w: 800, f: '#134e4a' });
-    s += '<rect x="110" y="86" width="36" height="20" fill="url(#@steel)" stroke="' + MUTED + '"/>';
-    s += '<rect x="146" y="72" width="11" height="48" fill="#cbd5e1" stroke="' + INK + '"/>';
-    s += '<rect x="157" y="72" width="11" height="48" fill="#e2e8f0" stroke="' + INK + '"/>';
-    s += '<rect x="168" y="86" width="42" height="20" fill="url(#@steel)" stroke="' + MUTED + '"/>';
+    s += '<rect x="110" y="88" width="16" height="16" fill="url(#@steel)" stroke="' + MUTED + '"/>';
+    s += '<rect x="126" y="74" width="14" height="44" fill="#99f6e4" stroke="' + INK + '"/>';
+    s += '<rect x="162" y="74" width="14" height="44" fill="#bfdbfe" stroke="' + INK + '"/>';
+    s += '<rect x="176" y="88" width="34" height="16" fill="url(#@steel)" stroke="' + MUTED + '"/>';
     s += '<rect x="210" y="50" width="176" height="86" rx="8" fill="#bfdbfe" stroke="' + BLUE + '" stroke-width="1.5"/>';
     s += t(298, 92, 'MOVEABLE', { s: 12, w: 800, f: '#1e3a8a' });
     s += t(298, 107, 'MOTOR', { s: 12, w: 800, f: '#1e3a8a' });
@@ -209,62 +209,65 @@
     var s = '';
     s += t(200, 22, 'Rim & Face — dimensions', { s: 13, w: 800 });
     s += machineSide();
-    // rim DTI bracket from pump shaft to motor hub top
-    s += '<path d="M128 86 L128 36 L184 36 L184 46" fill="none" stroke="#334155" stroke-width="2.6"/>';
-    s += '<circle cx="184" cy="54" r="8" fill="#fff" stroke="' + INK + '" stroke-width="1.5"/>';
-    s += '<line x1="184" y1="62" x2="184" y2="72" stroke="' + INK + '" stroke-width="1.5"/>';
-    s += t(112, 44, 'Rim DTI', { s: 11, w: 700, a: 'end' });
-    // face DTI: bracket from pump shaft, dial below, plunger axial to motor coupling face
-    s += '<path d="M124 106 L124 128 L126 128" fill="none" stroke="#334155" stroke-width="2.6"/>';
-    s += '<rect x="118" y="122" width="14" height="12" rx="2" fill="#fff" stroke="' + INK + '" stroke-width="1.4"/>';
-    s += '<line x1="132" y1="128" x2="157" y2="128" stroke="' + INK + '" stroke-width="1.6"/>';
-    s += t(124, 146, 'Face DTI', { s: 11, w: 700 });
-    // D swing diameter: vertical double arrow at coupling face plane from top of face dial to mirrored top
-    s += '<line x1="176" y1="64" x2="176" y2="128" stroke="' + AMBER + '" stroke-width="1.6" marker-start="url(#@a)" marker-end="url(#@a)"/>';
-    s += '<line x1="166" y1="64" x2="182" y2="64" stroke="' + AMBER + '" stroke-dasharray="3 2"/>';
-    s += t(182, 100, 'D', { s: 13, w: 800, f: AMBER, a: 'start' });
-    s += t(196, 50, '', {});
-    // reference lines
-    var cpl = 168, front = 247, rear = 359;
-    s += '<line x1="' + cpl + '" y1="120" x2="' + cpl + '" y2="206" stroke="' + LINE + '" stroke-dasharray="3 3"/>';
+    /* Bracket clamped on the pump shaft. Rim plunger radial on the motor hub OD.
+       Face plunger axial on the motor hub face, near the outer edge. */
+    s += '<rect x="114" y="84" width="12" height="24" fill="#334155"/>';
+    s += '<path d="M120 84 L120 40 L169 40 L169 50" fill="none" stroke="#334155" stroke-width="2.6" stroke-linejoin="round"/>';
+    s += '<circle cx="169" cy="58" r="8" fill="#fff" stroke="' + INK + '" stroke-width="1.5"/>';
+    s += '<line x1="169" y1="66" x2="169" y2="74" stroke="' + INK + '" stroke-width="1.6"/>';
+    s += '<circle cx="169" cy="74" r="1.8" fill="' + INK + '"/>';
+    s += t(198, 34, 'Rim DTI', { s: 11, w: 700, a: 'start' });
+    s += t(198, 46, 'radial', { s: 10, f: MUTED, a: 'start' });
+    /* Face DTI in the coupling gap: plunger axial onto the motor hub face, near the lower edge. */
+    s += '<path d="M120 108 L120 112 L144 112" fill="none" stroke="#334155" stroke-width="2.6" stroke-linejoin="round"/>';
+    s += '<circle cx="151" cy="112" r="6" fill="#fff" stroke="' + INK + '" stroke-width="1.4"/>';
+    s += '<line x1="157" y1="112" x2="162" y2="112" stroke="' + INK + '" stroke-width="1.6"/>';
+    s += '<circle cx="162" cy="112" r="1.8" fill="' + INK + '"/>';
+    s += t(112, 140, 'Face DTI · axial', { s: 10, w: 700, a: 'start' });
+    var cpl = 162, front = 247, rear = 359;
+    s += '<line x1="' + cpl + '" y1="118" x2="' + cpl + '" y2="206" stroke="' + LINE + '" stroke-dasharray="3 3"/>';
     s += '<line x1="' + front + '" y1="150" x2="' + front + '" y2="206" stroke="' + LINE + '" stroke-dasharray="3 3"/>';
     s += '<line x1="' + rear + '" y1="150" x2="' + rear + '" y2="206" stroke="' + LINE + '" stroke-dasharray="3 3"/>';
     s += dim(cpl, front, 200, 'A');
     s += dim(front, rear, 200, 'B');
     s += t(14, 228, 'D = face dial swing Ø (2 × radius from', { s: 11.5, a: 'start' });
     s += t(14, 243, 'shaft centreline to Face DTI button)', { s: 11.5, a: 'start' });
-    s += t(386, 228, 'A = coupling face → front bolts', { s: 11.5, a: 'end', f: MUTED });
-    s += t(386, 243, 'B = front → rear bolts', { s: 11.5, a: 'end', f: MUTED });
-    // label D next to arrow
-    s += t(180, 128 + 0, '', {});
-    return svg('fig-dimensions-rf', 400, 254, 'Rim and Face dimensions A, B and D', s);
+    s += t(14, 260, 'A = coupling face → front bolts', { s: 11.5, a: 'start', f: MUTED });
+    s += t(14, 275, 'B = front → rear bolts', { s: 11.5, a: 'start', f: MUTED });
+    return svg('fig-dimensions-rf', 400, 286, 'Rim and Face dimensions A, B and D', s);
   }
   function dimReverse() {
     var s = '';
     s += t(200, 22, 'Reverse Dial — dimensions', { s: 13, w: 800 });
     s += machineSide();
-    // S dial: on fixed shaft sweeping moveable hub (right of coupling)
-    s += '<path d="M128 86 L128 40 L186 40 L186 54" fill="none" stroke="#334155" stroke-width="2.6"/>';
-    s += '<circle cx="186" cy="62" r="8" fill="#fff" stroke="' + INK + '" stroke-width="1.5"/>';
-    s += '<line x1="186" y1="70" x2="186" y2="86" stroke="' + INK + '" stroke-width="1.5"/>';
-    s += t(206, 38, 'S dial', { s: 11, w: 700, a: 'start' });
-    // M dial: on moveable shaft sweeping fixed shaft (left of coupling)
-    s += '<path d="M200 86 L200 52 L138 52 L138 70" fill="none" stroke="#7c3aed" stroke-width="2.6"/>';
-    s += '<circle cx="138" cy="77" r="7" fill="#fff" stroke="#7c3aed" stroke-width="1.5"/>';
-    s += '<line x1="138" y1="84" x2="138" y2="86" stroke="#7c3aed" stroke-width="1.5"/>';
-    s += t(118, 40, 'M dial', { s: 11, w: 700, f: '#7c3aed', a: 'end' });
-    var mP = 138, sP = 186, front = 247, rear = 359;
-    s += '<line x1="' + mP + '" y1="106" x2="' + mP + '" y2="206" stroke="#c4b5fd" stroke-dasharray="3 3"/>';
-    s += '<line x1="' + sP + '" y1="106" x2="' + sP + '" y2="206" stroke="' + LINE + '" stroke-dasharray="3 3"/>';
-    s += '<line x1="' + front + '" y1="150" x2="' + front + '" y2="206" stroke="' + LINE + '" stroke-dasharray="3 3"/>';
-    s += '<line x1="' + rear + '" y1="150" x2="' + rear + '" y2="206" stroke="' + LINE + '" stroke-dasharray="3 3"/>';
-    s += dim(mP, sP, 200, 'S', '#7c3aed');
-    s += dim(sP, front, 200, 'A');
-    s += dim(front, rear, 200, 'B');
-    s += t(14, 228, 'S = span between S and M dial planes', { s: 11.5, a: 'start' });
-    s += t(14, 243, 'A = S dial plane → front bolts', { s: 11.5, a: 'start', f: MUTED });
-    s += t(386, 243, 'B = front → rear bolts', { s: 11.5, a: 'end', f: MUTED });
-    return svg('fig-dimensions-rd', 400, 254, 'Reverse Dial dimensions Span S, A and B', s);
+    /* S dial: clamp on pump shaft, plunger radial on motor hub rim.
+       M dial: clamp on motor shaft, plunger radial on pump hub rim.
+       Bars at different heights so they do not cross. */
+    s += '<rect x="114" y="84" width="12" height="24" fill="#334155"/>';
+    s += '<path d="M120 84 L120 36 L169 36 L169 44" fill="none" stroke="#334155" stroke-width="2.6" stroke-linejoin="round"/>';
+    s += '<circle cx="169" cy="52" r="7" fill="#fff" stroke="' + INK + '" stroke-width="1.5"/>';
+    s += '<line x1="169" y1="59" x2="169" y2="74" stroke="' + INK + '" stroke-width="1.6"/>';
+    s += '<circle cx="169" cy="74" r="1.8" fill="' + INK + '"/>';
+    s += t(184, 34, 'S dial', { s: 11, w: 700, a: 'start' });
+    s += t(184, 46, 'motor hub rim', { s: 10, f: MUTED, a: 'start' });
+    s += '<rect x="186" y="84" width="12" height="24" fill="#6d28d9"/>';
+    s += '<path d="M192 108 L192 140 L133 140 L133 134" fill="none" stroke="#7c3aed" stroke-width="2.6" stroke-linejoin="round"/>';
+    s += '<circle cx="133" cy="128" r="6" fill="#fff" stroke="#7c3aed" stroke-width="1.5"/>';
+    s += '<line x1="133" y1="122" x2="133" y2="118" stroke="#7c3aed" stroke-width="1.6"/>';
+    s += '<circle cx="133" cy="118" r="1.8" fill="#7c3aed"/>';
+    s += t(14, 188, 'M dial · pump hub rim', { s: 10, w: 700, f: '#7c3aed', a: 'start' });
+    var mP = 133, sP = 169, front = 247, rear = 359;
+    s += '<line x1="' + mP + '" y1="148" x2="' + mP + '" y2="220" stroke="#c4b5fd" stroke-dasharray="3 3"/>';
+    s += '<line x1="' + sP + '" y1="118" x2="' + sP + '" y2="220" stroke="' + LINE + '" stroke-dasharray="3 3"/>';
+    s += '<line x1="' + front + '" y1="150" x2="' + front + '" y2="220" stroke="' + LINE + '" stroke-dasharray="3 3"/>';
+    s += '<line x1="' + rear + '" y1="150" x2="' + rear + '" y2="220" stroke="' + LINE + '" stroke-dasharray="3 3"/>';
+    s += dim(mP, sP, 214, 'S', '#7c3aed');
+    s += dim(sP, front, 214, 'A');
+    s += dim(front, rear, 214, 'B');
+    s += t(14, 242, 'S = span between S and M dial planes', { s: 11.5, a: 'start' });
+    s += t(14, 257, 'A = S dial plane → front bolts', { s: 11.5, a: 'start', f: MUTED });
+    s += t(14, 272, 'B = front → rear bolts', { s: 11.5, a: 'start', f: MUTED });
+    return svg('fig-dimensions-rd', 400, 286, 'Reverse Dial dimensions Span S, A and B', s);
   }
 
   /* ---------- 4. Clock & sign ---------- */
@@ -278,17 +281,17 @@
     s += '<circle cx="' + cx + '" cy="' + cy + '" r="16" fill="' + STEEL + '" stroke="' + INK + '"/>';
     // clock labels
     s += t(cx, cy - r - 8, '12 · Zero 0.00', { s: 12.5, w: 800, f: GREEN });
-    s += t(cx + r + 10, cy + 4, '3', { s: 13, w: 800, a: 'start' });
-    s += t(cx + r + 10, cy + 18, 'Right', { s: 11, f: MUTED, a: 'start' });
+    s += t(cx + r + 22, cy + 4, '3', { s: 13, w: 800, a: 'start' });
+    s += t(cx + r + 22, cy + 18, 'Right · 90°', { s: 11, f: MUTED, a: 'start' });
     s += t(cx, cy + r + 18, '6 · Bottom', { s: 12.5, w: 800 });
     s += t(cx - r - 10, cy + 4, '9', { s: 13, w: 800, a: 'end' });
-    s += t(cx - r - 10, cy + 18, 'Left', { s: 11, f: MUTED, a: 'end' });
+    s += t(cx - r - 10, cy + 18, 'Left · 270°', { s: 11, f: MUTED, a: 'end' });
     // tick marks
     [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(function (d) {
       s += '<line x1="' + (cx + d[0] * (r - 8)) + '" y1="' + (cy + d[1] * (r - 8)) + '" x2="' + (cx + d[0] * r) + '" y2="' + (cy + d[1] * r) + '" stroke="' + RED + '" stroke-width="2.5"/>';
     });
     // CW arrow from 12 toward 3 (outside)
-    s += '<path d="M262 92 A86 86 0 0 1 286 150" fill="none" stroke="' + AMBER + '" stroke-width="2.4" marker-end="url(#@a)"/>';
+    s += '<path d="M258 96 A78 78 0 0 1 276 138" fill="none" stroke="' + AMBER + '" stroke-width="2.4" marker-end="url(#@a)"/>';
     s += t(296, 104, '12 → 3', { s: 11.5, w: 700, f: AMBER, a: 'start' });
     s += t(296, 118, '→ 6 → 9', { s: 11.5, w: 700, f: AMBER, a: 'start' });
     s += t(200, 262, 'Rotate BOTH shafts together', { s: 12.5, w: 800 });
@@ -342,7 +345,7 @@
     s += t(200, 38, 'Side view', { s: 11.5, f: MUTED });
     // pump
     s += '<rect x="14" y="70" width="80" height="66" rx="6" fill="#5eead4" stroke="' + TEAL + '" stroke-width="1.5"/>';
-    s += t(54, 107, 'PUMP', { s: 12, w: 800, f: '#134e4a' });
+    s += t(54, 92, 'PUMP', { s: 12, w: 800, f: '#134e4a' });
     s += '<rect x="94" y="94" width="26" height="18" fill="url(#@steel)" stroke="' + MUTED + '"/>';
     s += '<rect x="120" y="84" width="9" height="38" fill="' + STEEL + '" stroke="' + INK + '"/>';
     s += '<rect x="129" y="84" width="9" height="38" fill="#e2e8f0" stroke="' + INK + '"/>';
@@ -350,7 +353,7 @@
     s += '<line x1="8" y1="103" x2="392" y2="103" stroke="' + GREEN + '" stroke-width="1.3" stroke-dasharray="10 3 2 3"/>';
     // motor
     s += '<rect x="170" y="64" width="210" height="72" rx="8" fill="#bfdbfe" stroke="' + BLUE + '" stroke-width="1.5"/>';
-    s += t(275, 104, 'MOTOR', { s: 13, w: 800, f: '#1e3a8a' });
+    s += t(275, 92, 'MOTOR', { s: 13, w: 800, f: '#1e3a8a' });
     [[190, 226], [326, 362]].forEach(function (f) {
       s += '<rect x="' + f[0] + '" y="136" width="' + (f[1] - f[0]) + '" height="12" fill="#64748b" stroke="' + RED + '" stroke-width="1.6"/>';
       s += '<rect x="' + (f[0] - 4) + '" y="148" width="' + (f[1] - f[0] + 8) + '" height="7" fill="#f59e0b" stroke="#b45309" stroke-width="0.8"/>';
@@ -378,19 +381,22 @@
     s += t(386, 60, 'as seen looking motor → pump', { s: 11, f: MUTED, a: 'end' });
     // pump
     s += '<rect x="14" y="90" width="80" height="66" rx="6" fill="#5eead4" stroke="' + TEAL + '" stroke-width="1.5"/>';
-    s += t(54, 127, 'PUMP', { s: 12, w: 800, f: '#134e4a' });
-    s += '<rect x="94" y="114" width="26" height="18" fill="url(#@steel)" stroke="' + MUTED + '"/>';
-    s += '<rect x="120" y="104" width="9" height="38" fill="' + STEEL + '" stroke="' + INK + '"/>';
-    s += '<rect x="129" y="104" width="9" height="38" fill="#e2e8f0" stroke="' + INK + '"/>';
-    s += '<rect x="138" y="114" width="32" height="18" fill="url(#@steel)" stroke="' + MUTED + '"/>';
+    s += t(54, 112, 'PUMP', { s: 12, w: 800, f: '#134e4a' });
+    s += '<rect x="94" y="116" width="22" height="14" fill="url(#@steel)" stroke="' + MUTED + '"/>';
+    s += '<rect x="116" y="106" width="10" height="34" fill="#99f6e4" stroke="' + INK + '"/>';
+    s += '<rect x="132" y="106" width="10" height="34" fill="#bfdbfe" stroke="' + INK + '"/>';
+    s += '<rect x="142" y="116" width="28" height="14" fill="url(#@steel)" stroke="' + MUTED + '"/>';
     s += '<line x1="8" y1="123" x2="392" y2="123" stroke="' + GREEN + '" stroke-width="1.3" stroke-dasharray="10 3 2 3"/>';
     // motor
     s += '<rect x="170" y="84" width="210" height="78" rx="8" fill="#bfdbfe" stroke="' + BLUE + '" stroke-width="1.5"/>';
-    s += t(275, 127, 'MOTOR', { s: 13, w: 800, f: '#1e3a8a' });
-    // DTI at 3 o'clock (right side, drawn bottom)
-    s += '<rect x="146" y="142" width="12" height="16" rx="2" fill="#fff" stroke="' + INK + '" stroke-width="1.4"/>';
-    s += '<line x1="152" y1="142" x2="152" y2="134" stroke="' + INK + '" stroke-width="1.6"/>';
-    s += t(150, 176, 'DTI at 3 or 9', { s: 11, w: 700 });
+    s += t(275, 112, 'MOTOR', { s: 13, w: 800, f: '#1e3a8a' });
+    /* Rim DTI clamped on the pump shaft, plunger radial on the motor hub at 3 o'clock (drawn toward RIGHT / bottom). */
+    s += '<rect x="100" y="128" width="10" height="14" fill="#334155"/>';
+    s += '<path d="M105 142 L105 158 L137 158" fill="none" stroke="#334155" stroke-width="2.4" stroke-linejoin="round"/>';
+    s += '<circle cx="137" cy="158" r="7" fill="#fff" stroke="' + INK + '" stroke-width="1.4"/>';
+    s += '<line x1="137" y1="151" x2="137" y2="140" stroke="' + INK + '" stroke-width="1.6"/>';
+    s += '<circle cx="137" cy="140" r="1.8" fill="' + INK + '"/>';
+    s += t(96, 182, 'DTI at 3 or 9', { s: 11, w: 700 });
     // feet marks
     [208, 344].forEach(function (x) {
       s += '<circle cx="' + x + '" cy="123" r="4" fill="' + RED + '"/>';

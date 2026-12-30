@@ -257,7 +257,9 @@
       var arm = result.lengths && result.lengths.arm;
       var swing = result.swing;
       if (!(Lin > 0 && Lout > 0 && arm > 0 && arm < 180) || !(swing > 1e-6)) return none;
-      return { canPlay: true, full: false, min: 0, max: swing, wrap: false };
+      var playMax = result.playMax != null ? result.playMax : swing;
+      if (!(playMax > 1e-6)) return none;
+      return { canPlay: true, full: false, min: 0, max: playMax, wrap: false };
     }
     var lens = result.lengths || {};
     if (result.mech === 'slider') {
@@ -451,6 +453,48 @@
     };
   }
 
+  /* Ground / base plate is the line y = 0 through the fixed pivots.
+     A pose hits when a moving pin or a point on a moving link centre-line
+     goes below that line. Grounded pivots sit on the line and are allowed. */
+  var GROUND_EPS = 1e-6;
+  function belowGround(y) { return y < -GROUND_EPS; }
+  function segHitsGround(a, b) {
+    if (!a || !b) return false;
+    return belowGround(a.y) || belowGround(b.y);
+  }
+  function fourBarHitsGround(pose, along, offset) {
+    if (!pose || !pose.ok) return false;
+    if (belowGround(pose.p2.y) || belowGround(pose.p3.y)) return true;
+    if (segHitsGround(pose.p1, pose.p2) || segHitsGround(pose.p2, pose.p3) || segHitsGround(pose.p3, pose.p4)) return true;
+    if (along != null) {
+      var C = couplerPoint(pose.p2, pose.p3, along, offset || 0);
+      if (belowGround(C.y)) return true;
+    }
+    return false;
+  }
+  function sliderHitsGround(pose) {
+    if (!pose || !pose.ok) return false;
+    return belowGround(pose.p2.y) || belowGround(pose.p3.y) || segHitsGround(pose.p1, pose.p2) || segHitsGround(pose.p2, pose.p3);
+  }
+  function bellHitsGround(pose) {
+    if (!pose) return false;
+    return belowGround(pose.p2.y) || belowGround(pose.p3.y);
+  }
+  function rangeText(range) {
+    if (!range || range.empty) return 'none';
+    if (range.full) return '0°–360°';
+    var a = range.min, b = range.max;
+    if (b > 360) return fmt(a, 0) + '°–' + fmt(b - 360, 0) + '° (wrap)';
+    return fmt(a, 0) + '°–' + fmt(b, 0) + '°';
+  }
+  function groundNote(asked, theta, range, hitAsked) {
+    var notes = [];
+    if (hitAsked) notes.push('Hits base plate at ' + fmt(asked, 0) + '°.');
+    if (range && !range.full && !range.empty) notes.push('Usable range ' + rangeText(range) + '.');
+    if (range && range.empty) notes.push('Hits base plate through the whole motion.');
+    return notes;
+  }
+
   function computeFourBar(state, fab) {
     var g = num(state.ground, 250);
     var a = num(state.crank, 80);
@@ -462,17 +506,25 @@
     var errors = [];
     if (!(g > 0 && a > 0 && b > 0 && c > 0)) errors.push('All four link lengths must be greater than zero.');
     var klass = classifyFourBar(g, a, b, c);
-    var range = scanRange(function (th) { return fourBarPose(g, a, b, c, th, branch).ok; }, num(state.angle, 60));
-    var theta = angleInRange(num(state.angle, 60), range);
+    var asked = num(state.angle, 60);
+    var kinRange = scanRange(function (th) { return fourBarPose(g, a, b, c, th, branch).ok; }, asked);
+    var range = scanRange(function (th) {
+      var p = fourBarPose(g, a, b, c, th, branch);
+      return p.ok && !fourBarHitsGround(p, along, offset);
+    }, asked);
+    var askedPose = fourBarPose(g, a, b, c, asked, branch);
+    var hitAsked = askedPose.ok && fourBarHitsGround(askedPose, along, offset);
+    var theta = angleInRange(asked, range.empty ? kinRange : range);
     if (!range.full && theta > 360) theta = wrap360(theta);
     var pose = fourBarPose(g, a, b, c, theta, branch);
     if (!pose.ok) errors.push(pose.reason || 'This four-bar cannot be assembled at the current angle.');
+    if (range.empty && pose.ok) errors.push('Every assembled pose hits the base plate.');
     var warns = [];
     if (klass.changePoint) warns.push('Change-point lengths: the links can line up and the output may reverse.');
     if (!klass.inputFull) warns.push('The input can only rock. The slider is limited to the reachable angles.');
     var mu = pose.ok ? transmissionAngle(pose.p2, pose.p3, pose.p4) : NaN;
     var mus = [], swings = [], path = [];
-    sampleAngles(range.full ? { full: true, min: 0, max: 360 } : range).forEach(function (th) {
+    sampleAngles(kinRange.full ? { full: true, min: 0, max: 360 } : kinRange).forEach(function (th) {
       var p = fourBarPose(g, a, b, c, th, branch);
       if (!p.ok) return;
       mus.push(transmissionAngle(p.p2, p.p3, p.p4));
@@ -496,9 +548,10 @@
     }
     if (klass.type === 'Double-crank') swing = 360;
     var C = pose.ok ? couplerPoint(pose.p2, pose.p3, along, offset) : null;
-    var clashHits = fab.ok && pose.ok ? fourBarClash(g, a, b, c, branch, fab.width, range) : [];
+    var clashHits = fab.ok && pose.ok ? fourBarClash(g, a, b, c, branch, fab.width, kinRange) : [];
     if (muMin < 5 || muMax > 175) warns.push('Transmission angle comes close to 0° or 180°. The linkage can jam at a toggle.');
     if (clashHits.length) warns.push('Clash: ' + clashHits[0].pair + ' overlap in the same plane near ' + fmt(clashHits[0].th, 0) + '°.');
+    groundNote(asked, theta, range, hitAsked).forEach(function (n) { warns.push(n); });
     var pins = pose.ok ? [
       { id: 'P1', desc: 'Crank ground pivot · Datum A', x: pose.p1.x, y: pose.p1.y },
       { id: 'P2', desc: 'Crank pin', x: pose.p2.x, y: pose.p2.y },
@@ -519,9 +572,12 @@
       warns: warns,
       theta: theta,
       range: range,
+      kinRange: kinRange,
       pose: pose,
       C: C,
       path: path,
+      groundHit: pose.ok ? fourBarHitsGround(pose, along, offset) : false,
+      asked: asked,
       klass: klass,
       mu: mu,
       muMin: muMin,
@@ -546,14 +602,22 @@
     var errors = [];
     if (!(r > 0 && L > 0)) errors.push('Crank and connecting-rod lengths must be greater than zero.');
     var full = r + Math.abs(e) <= L + 1e-8;
-    var range = scanRange(function (th) { return sliderPose(r, L, e, th, branch).ok; }, num(state.csAngle, 40));
-    var theta = angleInRange(num(state.csAngle, 40), range);
+    var asked = num(state.csAngle, 40);
+    var kinRange = scanRange(function (th) { return sliderPose(r, L, e, th, branch).ok; }, asked);
+    var range = scanRange(function (th) {
+      var p = sliderPose(r, L, e, th, branch);
+      return p.ok && !sliderHitsGround(p);
+    }, asked);
+    var askedPose = sliderPose(r, L, e, asked, branch);
+    var hitAsked = askedPose.ok && sliderHitsGround(askedPose);
+    var theta = angleInRange(asked, range.empty ? kinRange : range);
     if (theta > 360) theta = wrap360(theta);
     var pose = sliderPose(r, L, e, theta, branch);
     if (!pose.ok) errors.push(pose.reason);
+    if (range.empty && pose.ok) errors.push('Every assembled pose hits the base plate.');
     var strokeInfo = full ? sliderStroke(r, L, e) : { ok: false };
     var xs = [];
-    sampleAngles(range).forEach(function (th) {
+    sampleAngles(kinRange).forEach(function (th) {
       var p = sliderPose(r, L, e, th, branch);
       if (p.ok) xs.push(p.p3.x);
     });
@@ -563,7 +627,7 @@
     if (!full) warns.push('The crank cannot turn a full circle with this rod and offset. The slider is limited to the reachable angles.');
     var mu = pose.ok ? sliderTransmission(pose.p2, pose.p3) : NaN;
     var mus = [];
-    sampleAngles(range).forEach(function (th) {
+    sampleAngles(kinRange).forEach(function (th) {
       var p = sliderPose(r, L, e, th, branch);
       if (p.ok) mus.push(sliderTransmission(p.p2, p.p3));
     });
@@ -572,7 +636,7 @@
     var rating = rateTransmission(muMin, muMax);
     var clashHits = [];
     if (fab.ok && pose.ok) {
-      sampleAngles(range).forEach(function (th) {
+      sampleAngles(kinRange).forEach(function (th) {
         var p = sliderPose(r, L, e, th, branch);
         if (!p.ok) return;
         var crank = { a: p.p1, b: p.p2 };
@@ -582,6 +646,7 @@
     }
     if (clashHits.length) warns.push('Clash: crank and slider overlap in the same plane near ' + fmt(clashHits[0].th, 0) + '°.');
     if (muMin < 5) warns.push('Transmission angle comes close to 0°. The slider-crank can jam near a dead centre if it is driven from the slider.');
+    groundNote(asked, theta, range, hitAsked).forEach(function (n) { warns.push(n); });
     var pins = pose.ok ? [
       { id: 'P1', desc: 'Crank ground pivot · Datum A', x: 0, y: 0 },
       { id: 'P2', desc: 'Crank pin', x: pose.p2.x, y: pose.p2.y },
@@ -594,7 +659,10 @@
       warns: warns,
       theta: theta,
       range: range,
+      kinRange: kinRange,
       pose: pose,
+      groundHit: pose.ok ? sliderHitsGround(pose) : false,
+      asked: asked,
       klass: { type: Math.abs(e) < 1e-9 ? 'Inline crank-slider' : 'Offset crank-slider', plain: full ? 'The crank can turn a full circle.' : 'The crank can only rock.', inputFull: full },
       mu: mu,
       muMin: muMin,
@@ -630,14 +698,34 @@
     } else {
       swing = num(state.bcSwing, 30);
     }
-    var theta = num(state.bcAngle, 0);
+    var asked = num(state.bcAngle, 0);
+    var theta = asked;
+    var hitAsked = bellHitsGround(bellPose(Lin, Lout, arm, asked));
+    if (hitAsked) {
+      var step = asked >= 0 ? -0.5 : 0.5;
+      var t = asked;
+      var guard = 0;
+      while (hitAsked && guard++ < 720) {
+        t += step;
+        if (!bellHitsGround(bellPose(Lin, Lout, arm, t))) { theta = t; break; }
+      }
+    }
     var pose = bellPose(Lin, Lout, arm, theta);
+    var playMax = swing;
+    if (swing > 0) {
+      for (var bs = 0; bs <= swing + 1e-9; bs += 0.5) {
+        if (bellHitsGround(bellPose(Lin, Lout, arm, bs))) { playMax = Math.max(0, bs - 0.5); break; }
+      }
+    }
     var force = num(state.bcForce, 100);
     var inTravel = Math.abs(Lin * rad(swing));
     var outTravel = Math.abs(Lout * rad(swing));
     var outForce = Lin > 0 ? force * Lin / Lout : NaN;
     var warns = [];
     warns.push('Ideal output force assumes both forces act perpendicular to their arms, with no friction.');
+    if (hitAsked) warns.push('Hits base plate at ' + fmt(asked, 0) + '°.');
+    if (playMax + 1e-9 < swing) warns.push('Usable range 0°–' + fmt(playMax, 0) + '°.');
+    if (hitAsked && Math.abs(theta - asked) < 1e-9) errors.push('This bell-crank pose hits the base plate.');
     var pins = [
       { id: 'P1', desc: 'Bell-crank pivot · Datum A', x: 0, y: 0 },
       { id: 'P2', desc: 'Input pin', x: pose.p2.x, y: pose.p2.y },
@@ -649,8 +737,11 @@
       errors: errors.concat(fab.errors),
       warns: warns,
       theta: theta,
-      range: { full: true, min: -180, max: 180 },
+      range: { full: false, min: 0, max: playMax, wrap: false },
       pose: pose,
+      groundHit: bellHitsGround(pose),
+      asked: asked,
+      playMax: playMax,
       klass: { type: 'Bell crank', plain: 'A rigid lever: both arms swing through the same angle.', inputFull: false },
       mu: NaN,
       rating: { label: '—', tone: 'muted' },
@@ -847,6 +938,9 @@
     coordsText: coordsText,
     wrap360: wrap360,
     animMotion: animMotion,
-    stepAnim: stepAnim
+    stepAnim: stepAnim,
+    fourBarHitsGround: fourBarHitsGround,
+    sliderHitsGround: sliderHitsGround,
+    bellHitsGround: bellHitsGround
   };
 })(typeof window !== 'undefined' ? window : global);
