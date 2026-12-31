@@ -13,13 +13,15 @@ ctx.FLANGE_TABLES = require('./vendor/flange-data.js').FLANGE_TABLES;
   'vendor/pumps-data.js',
   'vendor/pumps-logic.js',
   'ww-data.js',
-  'ww-logic.js'
+  'ww-logic.js',
+  'ww-draw.js'
 ].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), ctx);
 });
 
 var L = ctx.WetWellLogic;
 var D = ctx.WetWellData;
+var Draw = ctx.WetWellDraw;
 var P = ctx.PumpLogic;
 var fails = 0;
 function check(name, cond, detail) {
@@ -151,6 +153,48 @@ check('no dry well rises then goes +z', walkedUp.end.y > 1 && walkedUp.end.y < 4
 var st = L.computeStation(state);
 check('computeStation modules hook', typeof L.registerModule === 'function' && st.depthM === 4.5);
 check('known curve presets exist', ctx.PumpData.PRESETS.length >= 3);
+
+var half = D.wallHalfM(state.well);
+var padR = L.benchGeom(state).padR;
+var hWall = L.benchSurfaceHeightM(state, half);
+var hMid = L.benchSurfaceHeightM(state, (half + padR) / 2);
+var hPad = L.benchSurfaceHeightM(state, padR);
+check('bench height falls from wall to pad', hWall > hMid && hMid > hPad && hPad === 0, hWall + ' ' + hMid + ' ' + hPad);
+check('bench is highest at the wall', hWall === L.benchGeom(state).heightM, hWall);
+
+var run = st.pipeRun;
+check('pipe run count matches builder list', run.parts.length === run.builderCount, run.parts.length + ' vs ' + run.builderCount);
+function nearPt(a, b) {
+  return Math.abs(a.x - b.x) < 0.02 && Math.abs(a.y - b.y) < 0.02 && Math.abs(a.z - b.z) < 0.02;
+}
+var chainOk = true;
+st.chains.forEach(function (ch) {
+  for (var i = 1; i < ch.segs.length; i++) {
+    if (!nearPt(ch.segs[i - 1].to, ch.segs[i].from)) chainOk = false;
+  }
+});
+for (var hi = 1; hi < st.header.segs.length; hi++) {
+  if (!nearPt(st.header.segs[hi - 1].to, st.header.segs[hi].from)) chainOk = false;
+}
+check('3D pipework node chain is continuous', chainOk);
+check('riser starts at pedestal outlet', nearPt(st.chains[0].segs[0].from, { x: st.pumps[0].x, y: L.PEDESTAL.outletY, z: st.pumps[0].z + L.PEDESTAL.outletZ }));
+check('manifolds join pump outlets to the header', st.manifolds.length === st.pumps.length && nearPt(st.manifolds[0].to, st.header.segs[0].from));
+
+var plan = Draw.planSvg(st);
+var section = Draw.sectionSvg(st);
+check('plan labels pumps valves hatch inlet', ['P1', 'P2', 'FM1', 'NRV1', 'IV1', 'Hatch', 'Inlet', 'Dry well', 'Pedestal', 'Rails', 'Riser'].every(function (t) { return plan.indexOf(t) >= 0; }));
+check('section labels levels with units', ['Cover 4.50 m', 'HLA 3.00 m', 'Duty 2.20 m', 'Invert 0.00 m', 'Water'].every(function (t) { return section.indexOf(t) >= 0; }));
+check('section uses valve tags', section.indexOf('NRV1') >= 0 && section.indexOf('IV1') >= 0 && section.indexOf('FM1') >= 0);
+check('drawings include P&ID key', plan.indexOf('Gate / IV') >= 0 && section.indexOf('Bauer + cap') >= 0);
+var sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
+check('cache bumped to v9', sw.indexOf('wetwell-builder-v9') >= 0);
+var detail = Draw.detailSvg(st);
+check('section has pump connection detail', detail.indexOf('Pump connection detail') >= 0 && detail.indexOf('Discharge flange') >= 0 && detail.indexOf('Rail spigots') >= 0 && detail.indexOf('Lifting chain') >= 0 && detail.indexOf('Inlet face') >= 0);
+var ui = fs.readFileSync(path.join(__dirname, 'ww-ui.js'), 'utf8');
+check('3D panel is on the layout results', ui.indexOf('Change the inputs and the 3D model updates.') >= 0 && ui.indexOf('view3dPanel') >= 0);
+var src3d = fs.readFileSync(path.join(__dirname, 'ww-3d.js'), 'utf8');
+check('3D benching is a hopper wide at the wall', src3d.indexOf('CylinderGeometry(half - 0.02, b.padR') >= 0);
+check('3D draws builder pipe parts', src3d.indexOf('result.pipeRun') >= 0 && src3d.indexOf('drawPart') >= 0);
 
 if (fails) {
   console.log('\n' + fails + ' failed');
