@@ -106,7 +106,8 @@ function viewLayout() {
     '<p class="note-line">Depth is cover RL minus invert RL. Schematic layout only.</p></section>' +
     view3dPanel() +
     '<section class="panel"><h2 class="section-title">Plan</h2><div class="svg-box">' + Draw.planSvg(result) + '</div></section>' +
-    '<section class="panel"><h2 class="section-title">Section</h2><div class="svg-box">' + Draw.sectionSvg(result) + '</div></section>';
+    '<section class="panel"><h2 class="section-title">Section</h2><div class="svg-box">' + Draw.sectionSvg(result) + '</div></section>' +
+    '<section class="panel"><h2 class="section-title">Pump connection detail</h2><div class="svg-box">' + Draw.detailSvg(result) + '</div></section>';
 }
 
 function view3dPanel() {
@@ -154,7 +155,8 @@ function viewRails() {
     '</div>' +
     '<div class="btn-row"><button type="button" class="btn btn-teal" id="btn-lower">Animate pump lowering</button></div>' +
     '<p class="note-line">BOM includes the face seal, sliding bracket and upper guide holder. Flygt bar sizes are nominal; rail OD is not published on the Issue 7 sheet. Sulzer XFP twin-rail sheets call up 2″ EN 10255-M guide tube. ⚠</p></section>' +
-    '<section class="panel"><h2 class="section-title">Section</h2><div class="svg-box">' + Draw.sectionSvg(result) + '</div></section>';
+    '<section class="panel"><h2 class="section-title">Section</h2><div class="svg-box">' + Draw.sectionSvg(result) + '</div></section>' +
+    '<section class="panel"><h2 class="section-title">Pump connection detail</h2><div class="svg-box">' + Draw.detailSvg(result) + '</div></section>';
 }
 
 function viewPipe() {
@@ -178,7 +180,8 @@ function viewPipe() {
     '<div class="kpi" style="margin-top:8px"><div><div class="k">Chain length</div><div class="v">' + fmt(L.chainLengthM(chain), 2) + ' m</div></div>' +
     '<div><div class="k">ΣK incl. entry/exit</div><div class="v">' + fmt(L.chainSumK(chain), 2) + '</div></div></div></section>' +
     '<section class="panel"><h2 class="section-title">Plan of pipework</h2><div class="svg-box">' + Draw.planSvg(result) + '</div></section>' +
-    '<section class="panel"><h2 class="section-title">Pipework section</h2><div class="svg-box">' + Draw.sectionSvg(result) + '</div></section>';
+    '<section class="panel"><h2 class="section-title">Pipework section</h2><div class="svg-box">' + Draw.sectionSvg(result) + '</div></section>' +
+    '<section class="panel"><h2 class="section-title">Pump connection detail</h2><div class="svg-box">' + Draw.detailSvg(result) + '</div></section>';
 }
 
 function dirOptions(p) {
@@ -190,7 +193,8 @@ function dirOptions(p) {
 function viewViews() {
   return view3dPanel() +
     '<section class="panel"><h2 class="section-title">Plan</h2><div class="svg-box">' + Draw.planSvg(result) + '</div></section>' +
-    '<section class="panel"><h2 class="section-title">Section</h2><div class="svg-box">' + Draw.sectionSvg(result) + '</div></section>';
+    '<section class="panel"><h2 class="section-title">Section</h2><div class="svg-box">' + Draw.sectionSvg(result) + '</div></section>' +
+    '<section class="panel"><h2 class="section-title">Pump connection detail</h2><div class="svg-box">' + Draw.detailSvg(result) + '</div></section>';
 }
 
 function viewControl() {
@@ -437,7 +441,7 @@ function printSheet() {
   recompute();
   if (!simOut) simOut = L.simulate(state);
   $('print-sheet').innerHTML = '<h1>Wet-Well &amp; Pumping Station Builder</h1><p>DJK · planning aid only</p>' +
-    Draw.planSvg(result) + Draw.sectionSvg(result) + viewBom() +
+    Draw.planSvg(result) + Draw.sectionSvg(result) + Draw.detailSvg(result) + viewBom() +
     '<p>Duty ' + (result.duty.ok ? fmt(result.duty.qLs, 2) + ' L/s at ' + fmt(result.duty.hM, 2) + ' m' : 'not found') + '</p>';
   window.print();
 }

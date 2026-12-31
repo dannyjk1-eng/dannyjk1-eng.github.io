@@ -1,5 +1,5 @@
 /* sw.js — Wet-Well & Pumping Station Builder offline support (scope: ./wetwell/ only). */
-const CACHE = 'wetwell-builder-v8';
+const CACHE = 'wetwell-builder-v9';
 const FILES = [
   './',
   './index.html',

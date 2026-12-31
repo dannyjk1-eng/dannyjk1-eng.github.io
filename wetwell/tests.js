@@ -187,7 +187,9 @@ check('section labels levels with units', ['Cover 4.50 m', 'HLA 3.00 m', 'Duty 2
 check('section uses valve tags', section.indexOf('NRV1') >= 0 && section.indexOf('IV1') >= 0 && section.indexOf('FM1') >= 0);
 check('drawings include P&ID key', plan.indexOf('Gate / IV') >= 0 && section.indexOf('Bauer + cap') >= 0);
 var sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-check('cache bumped to v8', sw.indexOf('wetwell-builder-v8') >= 0);
+check('cache bumped to v9', sw.indexOf('wetwell-builder-v9') >= 0);
+var detail = Draw.detailSvg(st);
+check('section has pump connection detail', detail.indexOf('Pump connection detail') >= 0 && detail.indexOf('Discharge flange') >= 0 && detail.indexOf('Rail spigots') >= 0 && detail.indexOf('Lifting chain') >= 0 && detail.indexOf('Inlet face') >= 0);
 var ui = fs.readFileSync(path.join(__dirname, 'ww-ui.js'), 'utf8');
 check('3D panel is on the layout results', ui.indexOf('Change the inputs and the 3D model updates.') >= 0 && ui.indexOf('view3dPanel') >= 0);
 var src3d = fs.readFileSync(path.join(__dirname, 'ww-3d.js'), 'utf8');

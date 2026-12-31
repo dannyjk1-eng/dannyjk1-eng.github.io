@@ -256,17 +256,90 @@
       txt(16, 20, title, { size: 13, fill: '#0b5cad', weight: '700' }) + body + key.svg + '</svg>';
   }
 
+  function callout(labelX, labelY, featureX, featureY, text, anchor) {
+    var startX = anchor === 'end' ? labelX - text.length * 5.6 - 6 : labelX + text.length * 5.6 + 6;
+    var elbowX = anchor === 'end' ? Math.min(startX - 10, featureX + 18) : Math.max(startX + 8, featureX - 18);
+    return '<polyline points="' + startX.toFixed(1) + ',' + (labelY - 3).toFixed(1) + ' ' +
+      elbowX.toFixed(1) + ',' + (labelY - 3).toFixed(1) + ' ' +
+      elbowX.toFixed(1) + ',' + featureY.toFixed(1) + ' ' +
+      featureX.toFixed(1) + ',' + featureY.toFixed(1) + '" fill="none" stroke="#64748b" stroke-width="1"/>' +
+      txt(labelX, labelY, text, { anchor: anchor || 'start', size: 10, fill: '#334155', weight: '700' });
+  }
+
+  function pumpDetail(result, x, y, w) {
+    var s = result.state;
+    var h = 340;
+    var body = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#fff" stroke="#cbd5e1" rx="6"/>';
+    body += txt(x + 12, y + 20, 'Pump connection detail', { size: 13, fill: '#0b5cad', weight: '700' });
+    if (s.mount !== 'wet') {
+      body += txt(x + 12, y + 48, 'Dry-mounted pumps do not use the claw and pedestal connection.', { size: 11, fill: '#475569' });
+      return { svg: body, h: h };
+    }
+    var floor = y + 300;
+    var pumpX = x + 250;
+    var pedX = x + 390;
+    /* Larger-scale Flygt / Sulzer connection. Sizes are schematic. ⚠ */
+    body += '<line x1="' + (x + 40) + '" y1="' + floor + '" x2="' + (x + w - 40) + '" y2="' + floor + '" stroke="#64748b" stroke-width="2"/>';
+    body += '<line x1="' + pumpX + '" y1="' + (y + 42) + '" x2="' + pumpX + '" y2="' + (floor - 168) + '" stroke="#a8a29e" stroke-width="2.4"/>';
+    body += '<rect x="' + (pumpX - 22) + '" y="' + (floor - 168) + '" width="44" height="58" rx="4" fill="#134e4a"/>';
+    body += '<ellipse cx="' + pumpX + '" cy="' + (floor - 78) + '" rx="36" ry="28" fill="#0f766e" stroke="#134e4a" stroke-width="1.5"/>';
+    body += '<rect x="' + (pumpX - 12) + '" y="' + (floor - 48) + '" width="24" height="16" fill="#115e59"/>';
+    body += '<rect x="' + (pumpX + 34) + '" y="' + (floor - 92) + '" width="22" height="28" fill="#0f766e" stroke="#134e4a"/>';
+    body += '<rect x="' + (pumpX + 56) + '" y="' + (floor - 96) + '" width="8" height="36" fill="#115e59"/>';
+    body += '<rect x="' + (pumpX + 66) + '" y="' + (floor - 100) + '" width="28" height="44" fill="#14b8a6" stroke="#115e59"/>';
+    body += '<path d="M' + (pumpX + 70) + ' ' + (floor - 100) + ' h20 v-12 h-20 z" fill="#0f766e"/>';
+    body += '<rect x="' + (pedX - 28) + '" y="' + (floor - 14) + '" width="16" height="14" fill="#475569"/>';
+    body += '<rect x="' + (pedX + 16) + '" y="' + (floor - 14) + '" width="16" height="14" fill="#475569"/>';
+    body += '<rect x="' + (pedX - 18) + '" y="' + (floor - 78) + '" width="14" height="64" fill="#64748b"/>';
+    body += '<rect x="' + (pedX - 22) + '" y="' + (floor - 92) + '" width="10" height="40" fill="#1e293b"/>';
+    body += '<path d="M' + (pedX - 8) + ' ' + (floor - 78) + ' h36 v-28 h-16 v-22 h-20 z" fill="#64748b" stroke="#334155"/>';
+    body += '<rect x="' + (pedX - 4) + '" y="' + (floor - 136) + '" width="28" height="8" fill="#1e293b"/>';
+    body += '<rect x="' + (pedX + 6) + '" y="' + (y + 48) + '" width="10" height="' + (floor - 136 - (y + 48)) + '" fill="#c2410c"/>';
+    body += '<line x1="' + (pedX - 16) + '" y1="' + (y + 56) + '" x2="' + (pedX - 16) + '" y2="' + (floor - 70) + '" stroke="#57534e" stroke-width="3"/>';
+    body += '<line x1="' + (pedX + 28) + '" y1="' + (y + 56) + '" x2="' + (pedX + 28) + '" y2="' + (floor - 70) + '" stroke="#78716c" stroke-width="3"/>';
+    body += '<rect x="' + (pedX - 22) + '" y="' + (floor - 78) + '" width="10" height="12" fill="#334155"/>';
+    body += '<rect x="' + (pedX + 24) + '" y="' + (floor - 78) + '" width="10" height="12" fill="#334155"/>';
+    body += '<rect x="' + (pedX - 24) + '" y="' + (y + 48) + '" width="64" height="8" fill="#78716c"/>';
+
+    var leftLabels = [
+      { t: 'Lifting chain', fy: y + 78, fx: pumpX },
+      { t: 'Motor', fy: floor - 140, fx: pumpX - 22 },
+      { t: 'Volute', fy: floor - 78, fx: pumpX - 36 }
+    ];
+    leftLabels.forEach(function (lb) {
+      body += callout(x + 14, lb.fy + 3, lb.fx, lb.fy, lb.t, 'start');
+    });
+    var rightLabels = [
+      { t: 'Rails', fy: y + 120, fx: pedX + 28 },
+      { t: 'Top outlet flange', fy: floor - 132, fx: pedX + 24 },
+      { t: '90° bend', fy: floor - 108, fx: pedX + 12 },
+      { t: 'Discharge flange', fy: floor - 78, fx: pumpX + 60 },
+      { t: 'Claw', fy: floor - 78, fx: pumpX + 80 },
+      { t: 'Inlet face', fy: floor - 70, fx: pedX - 22 },
+      { t: 'Rail spigots', fy: floor - 72, fx: pedX + 29 },
+      { t: 'Feet', fy: floor - 6, fx: pedX + 24 }
+    ];
+    var prev = y + 40;
+    rightLabels.forEach(function (lb) {
+      var ly = Math.max(lb.fy + 3, prev + 16);
+      prev = ly;
+      body += callout(x + w - 14, ly, lb.fx, lb.fy, lb.t, 'end');
+    });
+    body += txt(x + 12, y + h - 12, 'Schematic sizes. Confirm the maker drawing for this pump and pedestal. ⚠', { size: 10, fill: '#92400e' });
+    return { svg: body, h: h };
+  }
+
   function sectionSvg(result) {
     var s = result.state;
     var well = s.well;
-    var W = 760;
+    var W = 800;
     var depth = result.depthM;
-    var left = 54, top = 58, bot = 390;
+    var left = 168, top = 58, bot = 560;
     var halfZ = wellHalfZ(well);
     var zMin = -halfZ;
     var zMax = halfZ + (well.dryWell ? well.dryWidthM : 0.8);
     if (result.header && result.header.end) zMax = Math.max(zMax, result.header.end.z + 0.25);
-    var plotRight = 548;
+    var plotRight = 575;
     var scaleY = (bot - top) / Math.max(depth, 1);
     function yOf(levelM) { return bot - levelM * scaleY; }
     function xOf(z) { return left + (z - zMin) / (zMax - zMin) * (plotRight - left); }
@@ -284,7 +357,7 @@
     var water = Math.min(depth, Math.max(0, s.levels.dutyStartM));
     body += '<rect x="' + (left + 2) + '" y="' + yOf(water) + '" width="' + (wallX - left - 4) + '" height="' + (bot - yOf(water) - 1) + '" fill="#7dd3fc" opacity="0.55"/>';
     body += '<line x1="' + (left + 2) + '" y1="' + yOf(water) + '" x2="' + (wallX - 2) + '" y2="' + yOf(water) + '" stroke="#0369a1" stroke-width="2"/>';
-    body += txt(left + 8, yOf(water) - 4, 'Water ' + water.toFixed(2) + ' m', { size: 9, fill: '#0369a1', weight: '700' });
+    body += txt(wallX - 8, yOf(water) - 8, 'Water ' + water.toFixed(2) + ' m', { anchor: 'end', size: 9, fill: '#0369a1', weight: '700' });
 
     if (well.dryWell) {
       body += '<rect x="' + wallX + '" y="' + (top + 28) + '" width="' + (plotRight - wallX) + '" height="' + (bot - top - 28) + '" fill="#f1f5f9" stroke="#475569" stroke-width="2"/>';
@@ -304,8 +377,7 @@
     }
 
     var inletLevel = Math.min(depth - 0.35, s.levels.dutyStartM - 0.15);
-    body += '<rect x="' + (left - 16) + '" y="' + (yOf(inletLevel) - 5) + '" width="22" height="10" fill="#0369a1"/>';
-    body += txt(left - 16, yOf(inletLevel) - 8, 'Inlet', { size: 9, fill: '#0369a1', weight: '700' });
+    body += '<rect x="' + (left - 14) + '" y="' + (yOf(inletLevel) - 5) + '" width="20" height="10" fill="#0369a1"/>';
 
     /* Level sensor at the cover and backup floats. */
     body += '<rect x="' + (left + 16) + '" y="' + (top + 2) + '" width="10" height="8" fill="#0f172a"/>';
@@ -330,7 +402,6 @@
       if (s.rails.useIntermediate) {
         var midY = (railTop + bot) / 2;
         body += '<rect x="' + (pedX - 10) + '" y="' + (midY - 3) + '" width="36" height="6" fill="#a8a29e"/>';
-        body += txt(left + 8, midY + 3, 'Intermediate bracket', { size: 8, fill: '#44403c' });
       }
 
       /* Pump: chain, motor, volute, discharge flange, bottom suction. */
@@ -354,12 +425,26 @@
 
       /* Riser straight up from the top outlet. */
       body += '<rect x="' + (pedX + 2) + '" y="' + yOf(2.05) + '" width="5" height="' + (yOf(0.50) - yOf(2.05)) + '" fill="#c2410c"/>';
-      body += txt(pedX + 12, yOf(1.55), 'Riser', { size: 8, fill: '#9a3412', weight: '700' });
-      body += txt(pumpX - 28, bot - 30, 'Pump', { size: 8, fill: '#134e4a' });
-      body += txt(pumpX + 16, bot - 46, 'Claw', { size: 8, fill: '#115e59' });
-      body += txt(pedX - 8, bot + 14, 'Pedestal', { anchor: 'middle', size: 8, fill: '#334155' });
-      body += txt(pedX - 22, railTop + 28, 'Rails', { size: 8, fill: '#44403c' });
     }
+
+    var notes = [];
+    notes.push({ t: 'Inlet', fx: left - 14, fy: yOf(inletLevel) });
+    if (s.mount === 'wet') {
+      notes.push({ t: 'Rails', fx: pedX - 5, fy: railTop + 36 });
+      if (s.rails.useIntermediate) notes.push({ t: 'Intermediate bracket', fx: pedX - 10, fy: (railTop + bot) / 2 });
+      notes.push({ t: 'Riser', fx: pedX + 4, fy: yOf(1.4) });
+      notes.push({ t: 'Claw', fx: pumpX + 24, fy: bot - 32 });
+      notes.push({ t: 'Pump', fx: pumpX - 14, fy: bot - 32 });
+      notes.push({ t: 'Pedestal', fx: pedX, fy: bot - 16 });
+    }
+    notes.sort(function (a, b) { return a.fy - b.fy; });
+    var placed = [];
+    notes.forEach(function (n) {
+      var ly = n.fy + 3;
+      placed.forEach(function (py) { if (Math.abs(ly - py) < 16) ly = py + 16; });
+      placed.push(ly);
+      body += callout(8, ly, n.fx, n.fy, n.t, 'start');
+    });
 
     /* Discharge through the wall into the dry well, fittings spaced on the run. */
     var ch = result.chains[0];
@@ -420,17 +505,25 @@
       var ly = m.y;
       if (ly - lastY < 14) ly = lastY + 14;
       lastY = ly;
-      body += leader(wallX + 12, m.y, 572, ly);
-      body += txt(576, ly + 3, m.name + ' ' + m.v.toFixed(2) + ' m', { size: 10 });
+      body += leader(wallX + 12, m.y, 600, ly);
+      body += txt(604, ly + 3, m.name + ' ' + m.v.toFixed(2) + ' m', { size: 10 });
     });
 
-    body += txt(16, bot + 28, 'Section through P1. P2 uses the same pedestal, claw and rails beside P1. ⚠', { size: 9, fill: '#92400e' });
-    var key = keyBox(16, bot + 40, W - 32);
-    var H = bot + 40 + key.h + 14;
+    body += txt(16, bot + 24, 'Section through P1. P2 uses the same pedestal, claw and rails beside P1. ⚠', { size: 9, fill: '#92400e' });
+    var key = keyBox(16, bot + 36, W - 32);
+    var H = bot + 36 + key.h + 14;
     return '<svg class="draw" viewBox="0 0 ' + W + ' ' + H.toFixed(0) + '" width="100%" role="img" aria-label="Section view">' +
       '<rect width="' + W + '" height="' + H.toFixed(0) + '" fill="#f8fafc"/>' +
       txt(16, 20, 'Section · south to the right', { size: 13, fill: '#0b5cad', weight: '700' }) +
       body + key.svg + '</svg>';
+  }
+
+  function detailSvg(result) {
+    var W = 800;
+    var detail = pumpDetail(result, 8, 8, W - 16);
+    var H = detail.h + 16;
+    return '<svg class="draw" viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Pump connection detail">' +
+      '<rect width="' + W + '" height="' + H + '" fill="#f8fafc"/>' + detail.svg + '</svg>';
   }
 
   function simChart(sim, levels, pumpCount) {
@@ -485,5 +578,5 @@
       '<rect width="' + W + '" height="' + H + '" fill="#f8fafc"/>' + legend + body + '</svg>';
   }
 
-  root.WetWellDraw = { planSvg: planSvg, sectionSvg: sectionSvg, simChart: simChart };
+  root.WetWellDraw = { planSvg: planSvg, sectionSvg: sectionSvg, detailSvg: detailSvg, simChart: simChart };
 })(typeof window !== 'undefined' ? window : global);
