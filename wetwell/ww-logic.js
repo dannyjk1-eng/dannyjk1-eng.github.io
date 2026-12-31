@@ -42,10 +42,35 @@
   function benchAngleDeg(well) {
     return well && well.benchFinish === 'smooth' ? 45 : 60;
   }
+  /* Schematic pedestal outlet, used by the pipe origin, the drawings and 3D. ⚠ */
+  var PEDESTAL = { outletY: 0.50, outletZ: 0.18, inletY: 0.26 };
+
+  function benchPadRadiusM(state) {
+    var pumps = pumpPositions(state);
+    var padR = 0.38; /* schematic pad under the inlet ⚠ */
+    pumps.forEach(function (p) {
+      padR = Math.max(padR, Math.sqrt(p.x * p.x + p.z * p.z) + 0.30);
+    });
+    return Math.min(D.wallHalfM(state.well) - 0.18, padR);
+  }
+
+  /* Bench surface: 0 on the flat pad, rising to bench height at the wall.
+   * radiusM is distance from the well centre. */
+  function benchSurfaceHeightM(state, radiusM) {
+    var b = benchGeom(state);
+    if (!b.on) return 0;
+    var half = D.wallHalfM(state.well);
+    var padR = b.padR;
+    var r = Math.max(0, radiusM);
+    if (r <= padR) return 0;
+    if (r >= half) return b.heightM;
+    return b.heightM * (r - padR) / Math.max(0.05, half - padR);
+  }
+
   function benchGeom(state) {
     var well = state.well;
     var half = D.wallHalfM(well);
-    var padR = 0.38; /* schematic pad under the inlet ⚠ */
+    var padR = benchPadRadiusM(state);
     var angle = benchAngleDeg(well) * Math.PI / 180;
     var run = Math.max(0.15, half - padR);
     var height = Math.min(wellDepthM(well) * 0.55, run * Math.tan(angle));
@@ -235,6 +260,25 @@
       else L += fittingLengthM(p.type, p.dn);
     });
     return L;
+  }
+
+  /* P&ID tags used on the plan, section and 3D identify. Numbered in flow order. */
+  function tagFittings(chains, header) {
+    var n = { meter: 0, nrv: 0, gate: 0, puddle: 0, tee: 0, bauer: 0, returntee: 0 };
+    function tagSegs(segs) {
+      (segs || []).forEach(function (seg) {
+        if (seg.type === 'meter') { n.meter += 1; seg.tag = 'FM' + n.meter; }
+        else if (seg.type === 'nrv') { n.nrv += 1; seg.tag = 'NRV' + n.nrv; }
+        else if (seg.type === 'gate') { n.gate += 1; seg.tag = 'IV' + n.gate; }
+        else if (seg.type === 'puddle') { n.puddle += 1; seg.tag = 'PF' + n.puddle; }
+        else if (seg.type === 'tee') { n.tee += 1; seg.tag = 'Tee' + n.tee; }
+        else if (seg.type === 'bauer') { n.bauer += 1; seg.tag = 'Bauer'; }
+        else if (seg.type === 'returntee') { n.returntee += 1; seg.tag = 'Return'; }
+        else seg.tag = '';
+      });
+    }
+    (chains || []).forEach(function (ch) { tagSegs(ch.segs); });
+    if (header) tagSegs(header.segs);
   }
 
   function chainSumK(chain, returnOpen) {
@@ -678,8 +722,8 @@
     for (var i = 0; i < s.pumpCount; i++) {
       var origin = {
         x: pumps[i].x,
-        y: s.mount === 'wet' ? 0.58 : 0.45,
-        z: pumps[i].z + (s.mount === 'wet' ? 0.16 : 0)
+        y: s.mount === 'wet' ? PEDESTAL.outletY : 0.45,
+        z: pumps[i].z + (s.mount === 'wet' ? PEDESTAL.outletZ : 0)
       };
       if (s.mount === 'dry' && s.well.dryWell) {
         origin.z = (s.well.shape === 'rect' ? num(s.well.widthM, 2.2) / 2 : num(s.well.diameterM, 2.4) / 2) + 0.4;
@@ -693,7 +737,18 @@
       headerOrigin = { x: 0, y: last.y, z: last.z };
     }
     var header = walkChain(s.header || [], headerOrigin);
+    tagFittings(chains, header);
+    var manifolds = [];
+    chains.forEach(function (ch) {
+      if (Math.abs(ch.end.x - headerOrigin.x) > 0.02 || Math.abs(ch.end.z - headerOrigin.z) > 0.02) {
+        manifolds.push({
+          from: { x: ch.end.x, y: ch.end.y, z: ch.end.z },
+          to: { x: headerOrigin.x, y: ch.end.y, z: headerOrigin.z }
+        });
+      }
+    });
     var bench = benchGeom(s);
+    var pipeRun = stationPipeRun(s, chains, header, manifolds);
     return {
       state: s,
       depthM: depth,
@@ -706,6 +761,8 @@
       railLines: pumps.map(function (p) { return railLine(s, p); }),
       chains: chains,
       header: header,
+      manifolds: manifolds,
+      pipeRun: pipeRun,
       rails: railsBom(s),
       bom: collectBom(s),
       duty: dutyAtLevel(s, midLevel, 0),
@@ -713,6 +770,33 @@
       levelsOk: levelOrderOk(s.levels),
       plc: plcHandoff(s),
       flange: flangeRow(s.dn, s.pn)
+    };
+  }
+
+  /* Ordered builder parts with inlet/outlet. 3D draws this list end to end. */
+  function stationPipeRun(state, chains, header, manifolds) {
+    var parts = [];
+    function pushSeg(seg, group, index) {
+      parts.push({
+        group: group,
+        index: index,
+        type: seg.type,
+        tag: seg.tag || '',
+        dn: seg.dn,
+        inlet: { x: seg.from.x, y: seg.from.y, z: seg.from.z },
+        outlet: { x: seg.to.x, y: seg.to.y, z: seg.to.z }
+      });
+    }
+    (chains || []).forEach(function (ch, ci) {
+      (ch.segs || []).forEach(function (seg, si) { pushSeg(seg, 'pump' + (ci + 1), si); });
+    });
+    (header && header.segs || []).forEach(function (seg, si) { pushSeg(seg, 'header', si); });
+    return {
+      parts: parts,
+      manifolds: manifolds || [],
+      builderCount: (state.pipework || []).slice(0, state.pumpCount).reduce(function (n, ch) {
+        return n + ((ch && ch.length) || 0);
+      }, 0) + ((state.header && state.header.length) || 0)
     };
   }
 
@@ -725,9 +809,10 @@
   root.WetWellLogic = {
     num: num, clamp: clamp, clone: clone,
     wellDepthM: wellDepthM, planAreaM2: planAreaM2, wellVolumeM3: wellVolumeM3,
-    benchGeom: benchGeom, surfaceAreaM2: surfaceAreaM2, storageVolumeM3: storageVolumeM3,
+    benchGeom: benchGeom, benchPadRadiusM: benchPadRadiusM, benchSurfaceHeightM: benchSurfaceHeightM, surfaceAreaM2: surfaceAreaM2, storageVolumeM3: storageVolumeM3,
+    PEDESTAL: PEDESTAL, stationPipeRun: stationPipeRun,
     pumpPositions: pumpPositions, hatchSize: hatchSize, railLine: railLine, flangeRow: flangeRow, partMeta: partMeta,
-    walkChain: walkChain, chainLengthM: chainLengthM, chainSumK: chainSumK,
+    walkChain: walkChain, chainLengthM: chainLengthM, chainSumK: chainSumK, tagFittings: tagFittings,
     ensurePipework: ensurePipework, railCutLengthM: railCutLengthM, packStock: packStock,
     intermediateCount: intermediateCount, railsBom: railsBom, collectBom: collectBom,
     systemFromPipework: systemFromPipework, staticLiftM: staticLiftM, curveById: curveById,

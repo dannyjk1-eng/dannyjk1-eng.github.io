@@ -74,7 +74,7 @@ function setTab(name) {
     else if (tab === 'bom') host.innerHTML = viewBom();
     else host.innerHTML = viewNotes();
     bind();
-    if (tab === 'views') mount3d();
+    mount3d();
   }
 
 function viewLayout() {
@@ -104,7 +104,28 @@ function viewLayout() {
     '<p class="note-line">Storage uses benching volume, not a plain cylinder. Pad size under the inlet is schematic. ⚠ Inflow is drawn submerged.</p>' +
     (result.overlaps.length ? '<div class="warn-box" style="margin-top:8px">' + result.overlaps.map(esc).join('<br>') + '</div>' : '') +
     '<p class="note-line">Depth is cover RL minus invert RL. Schematic layout only.</p></section>' +
-    '<section class="panel"><h2 class="section-title">Plan</h2><div class="svg-box">' + Draw.planSvg(result) + '</div></section>';
+    view3dPanel() +
+    '<section class="panel"><h2 class="section-title">Plan</h2><div class="svg-box">' + Draw.planSvg(result) + '</div></section>' +
+    '<section class="panel"><h2 class="section-title">Section</h2><div class="svg-box">' + Draw.sectionSvg(result) + '</div></section>';
+}
+
+function view3dPanel() {
+  return '<section class="panel" id="panel-3d"><h2 class="section-title">3D view</h2>' +
+    '<p class="note-line">Change the inputs and the 3D model updates.</p>' +
+    '<p class="note-line">Drag to orbit, pinch or wheel to zoom, two-finger or right-drag to pan. Tap a part to identify it.</p>' +
+    '<div class="view3d" id="view3d"></div>' +
+    '<p class="note-line" id="view3d-pick">Tap a part to identify it.</p>' +
+    '<div class="btn-row">' +
+    '<button type="button" class="btn btn-sm" id="btn-reset-view">Reset view</button>' +
+    '<button type="button" class="btn btn-sm" data-preset="3d">3D</button>' +
+    '<button type="button" class="btn btn-sm" data-preset="side">Side</button>' +
+    '<button type="button" class="btn btn-sm" data-preset="plan">Plan</button>' +
+    '<button type="button" class="btn btn-sm" data-preset="detail">Detail</button>' +
+    '<button type="button" class="btn btn-sm" id="btn-seethrough" aria-pressed="true">See-through walls</button>' +
+    '<button type="button" class="btn btn-sm" id="btn-explode-3d">Exploded view</button>' +
+    '<button type="button" class="btn btn-sm" id="btn-lower-3d">Lower pump</button>' +
+    '</div>' +
+    '<p class="note-line">The 3D pipe run follows the pipework builder list, joined flange to flange. Pedestal, claw and rails follow Flygt and Sulzer wet-well practice. ⚠ Solids are schematic.</p></section>';
 }
 
 function viewRails() {
@@ -156,7 +177,8 @@ function viewPipe() {
     '<div style="margin-top:10px">' + rows + '</div>' +
     '<div class="kpi" style="margin-top:8px"><div><div class="k">Chain length</div><div class="v">' + fmt(L.chainLengthM(chain), 2) + ' m</div></div>' +
     '<div><div class="k">ΣK incl. entry/exit</div><div class="v">' + fmt(L.chainSumK(chain), 2) + '</div></div></div></section>' +
-    '<section class="panel"><h2 class="section-title">Plan of pipework</h2><div class="svg-box">' + Draw.planSvg(result) + '</div></section>';
+    '<section class="panel"><h2 class="section-title">Plan of pipework</h2><div class="svg-box">' + Draw.planSvg(result) + '</div></section>' +
+    '<section class="panel"><h2 class="section-title">Pipework section</h2><div class="svg-box">' + Draw.sectionSvg(result) + '</div></section>';
 }
 
 function dirOptions(p) {
@@ -166,13 +188,7 @@ function dirOptions(p) {
 }
 
 function viewViews() {
-  return '<section class="panel"><h2 class="section-title">3D view</h2>' +
-    '<p class="note-line">One-finger orbit, pinch zoom, two-finger pan. Reset restores the isometric.</p>' +
-    '<div class="view3d" id="view3d"></div>' +
-    '<div class="btn-row"><button type="button" class="btn btn-sm" id="btn-reset-view">Reset view</button>' +
-    '<button type="button" class="btn btn-sm" id="btn-explode-3d">Exploded view</button>' +
-    '<button type="button" class="btn btn-sm" id="btn-lower-3d">Lower pump</button></div>' +
-    '<p class="note-line">Exploded view separates pump, claw and pedestal along the discharge. Lowering bolts the claw to the pump, then drops both down the rails until the hook seats on the pedestal inlet face. Lifting chain is on the pump top.</p></section>' +
+  return view3dPanel() +
     '<section class="panel"><h2 class="section-title">Plan</h2><div class="svg-box">' + Draw.planSvg(result) + '</div></section>' +
     '<section class="panel"><h2 class="section-title">Section</h2><div class="svg-box">' + Draw.sectionSvg(result) + '</div></section>';
 }
@@ -267,9 +283,18 @@ function mount3d() {
     viewer.host = host;
     viewer.controls.domElement = viewer.renderer.domElement;
   }
+  viewer.onPick = (name) => {
+    const el = $('view3d-pick');
+    if (el) el.textContent = name;
+  };
   viewer.build(result);
+  viewer.resize();
+  const see = $('btn-seethrough');
+  if (see) see.setAttribute('aria-pressed', viewer.seeThrough ? 'true' : 'false');
   const shot = new URLSearchParams(location.search).get('shot');
   if (shot === 'explode') viewer.setExploded(true);
+  if (shot === 'seethrough') viewer.setSeeThrough(true);
+  if (shot === 'side' || shot === 'planview' || shot === 'detail') viewer.setPreset(shot === 'planview' ? 'plan' : shot);
 }
 
 function bind() {
@@ -301,6 +326,15 @@ function bind() {
   on('btn-lower-3d', 'onclick', () => viewer && viewer.playLower());
   on('btn-explode-3d', 'onclick', () => viewer && viewer.setExploded(!viewer.exploded));
   on('btn-reset-view', 'onclick', () => viewer && viewer.resetView());
+  on('btn-seethrough', 'onclick', () => {
+    if (!viewer) return;
+    viewer.setSeeThrough(!viewer.seeThrough);
+    const see = $('btn-seethrough');
+    if (see) see.setAttribute('aria-pressed', viewer.seeThrough ? 'true' : 'false');
+  });
+  document.querySelectorAll('[data-preset]').forEach((b) => {
+    b.onclick = () => viewer && viewer.setPreset(b.getAttribute('data-preset'));
+  });
   document.querySelectorAll('[data-pump]').forEach((b) => { b.onclick = () => { const v = b.getAttribute('data-pump'); pipePump = v === 'header' ? 'header' : parseInt(v, 10); render(); }; });
   on('in-return', 'onchange', (e) => { state.returnOpen = e.target.checked; simOut = null; render(); });
   on('in-bench', 'onchange', (e) => { state.well.benching = e.target.checked; simOut = null; render(); });
